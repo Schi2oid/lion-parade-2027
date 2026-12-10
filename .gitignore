@@ -25,6 +25,7 @@ backup/
 Thumbs.db
 .github-token
 .dev-test/
+部署密钥.local.txt
 
 # EdgeOne / 其他平台的本地部署状态
 .edgeone/

@@ -9,6 +9,9 @@
 const base = (process.argv[2] || 'http://127.0.0.1:3002').replace(/\/+$/, '');
 const withWrite = process.argv.includes('--write');
 
+/** 写入链路创建的记录 id，供管理后台清理使用 */
+let createdId = null;
+
 const results = [];
 function record(name, ok, detail = '') {
   results.push({ name, ok, detail });
@@ -86,6 +89,7 @@ async function main() {
     );
 
     if (created.ok) {
+      createdId = createdBody.avatar?.id ?? null;
       const setCookies =
         typeof created.headers.getSetCookie === 'function'
           ? created.headers.getSetCookie()
@@ -145,6 +149,16 @@ async function main() {
         review.ok && reviewBody.item?.reviewStatus === 'approved',
         `status=${reviewBody.item?.reviewStatus}`,
       );
+    }
+
+    // 把冒烟测试写入的记录驳回，避免测试数据出现在公共广场
+    if (createdId) {
+      const cleanup = await fetch(`${base}/api/admin/avatars/${createdId}`, {
+        method: 'PATCH',
+        headers: { cookie: sessionCookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ reviewStatus: 'rejected', reviewNote: '冒烟测试记录，已自动隐藏' }),
+      });
+      record('清理测试记录（驳回隐藏）', cleanup.ok, `id=${createdId}`);
     }
   }
 
