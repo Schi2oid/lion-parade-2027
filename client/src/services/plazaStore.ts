@@ -195,7 +195,7 @@ const SEED_AVATARS: PlazaAvatar[] = [
   },
   {
     id: 'seed-14',
-    blessing: '在攻城狮大游行的今天，祝晚会现场的所有朋友锦鲤附体，今晚抽奖必中特等奖！',
+    blessing: '在攻城狮游园会的今天，祝晚会现场的所有朋友锦鲤附体，今晚抽奖必中特等奖！',
     config: {
       headwear: 'tiger_hat',
       outfit: 'red_cape',

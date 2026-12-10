@@ -374,7 +374,7 @@ export function WorkshopPage() {
     setSubmitError(null);
     const nickCheck = validateText(nickname, '昵称', 16);
     if (!nickCheck.ok) {
-      setSubmitError(nickCheck.message ?? '请输入你的游行昵称');
+      setSubmitError(nickCheck.message ?? '请输入你的游园昵称');
       return;
     }
     const blessCheck = validateText(blessing, '新年祝福', BLESSING_MAX_LENGTH);
@@ -708,13 +708,13 @@ export function WorkshopPage() {
           ) : (
             <div className="flex flex-1 flex-col justify-between space-y-4">
               <div className="space-y-4">
-                {/* 游行昵称 + 一键随机 */}
+                {/* 游园昵称 + 一键随机 */}
                 <div className="space-y-1.5">
                   <label
                     htmlFor="workshop-nickname"
                     className="block text-xs font-semibold text-amber-200"
                   >
-                    游行昵称
+                    游园昵称
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -930,7 +930,7 @@ export function WorkshopPage() {
                       : '正在生成新年海报...'
                     : lastCreatedId
                       ? '保存修改 & 重新生成海报'
-                      : '生成海报 & 加入游行'}
+                      : '生成海报 & 加入游园'}
                 </span>
               </button>
             </div>
@@ -984,8 +984,8 @@ export function WorkshopPage() {
                 </h3>
                 <p className="text-xs text-amber-100/75">
                   {lastSubmitWasUpdate
-                    ? '已更新你在游行广场的攻城狮，保存贺岁海报分享给好友吧！'
-                    : '已加入游行广场，保存贺岁海报分享给好友吧！'}
+                    ? '已更新你在游园广场的攻城狮，保存贺岁海报分享给好友吧！'
+                    : '已加入游园广场，保存贺岁海报分享给好友吧！'}
                 </p>
               </div>
               <button
@@ -999,7 +999,7 @@ export function WorkshopPage() {
 
             {(photo || (lastSubmitWasUpdate && myAvatar?.hasPhoto)) && (
               <div className="relative z-10 border-b border-amber-300/20 bg-gradient-to-r from-amber-500/15 via-rose-600/15 to-amber-500/15 px-4 py-2.5 text-xs font-medium leading-relaxed text-amber-100 sm:px-5">
-                ✨ 提交的昵称与头像可能和你的小狮子一起出现在晚会现场，将你的祝福弹幕广播给大家！
+                ✨ 提交的昵称与头像可能和你的小狮子一起出现在信息科学技术学院新年晚会现场，将你的祝福弹幕广播给大家！
               </div>
             )}
 
@@ -1028,7 +1028,7 @@ export function WorkshopPage() {
                 }}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300/45 bg-rose-950/75 px-4 py-2.5 text-sm font-semibold text-amber-100 transition hover:bg-rose-900/85"
               >
-                <span>去游行广场看看</span>
+                <span>去游园广场看看</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>

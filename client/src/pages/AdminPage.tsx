@@ -364,7 +364,7 @@ export function AdminPage() {
             管理审核后台
           </h1>
           <p className="mt-1.5 text-center text-xs text-amber-100/65">
-            2027 攻城狮大游行 · 受保护的内部审核页面
+            信息科学技术学院 · 2027 攻城狮游园会 · 内部审核后台
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -444,10 +444,10 @@ export function AdminPage() {
           </div>
           <div>
             <h1 className="text-base font-extrabold text-amber-50 sm:text-lg">
-              2027 攻城狮大游行 · 后台审核中心
+              2027 攻城狮游园会 · 后台审核中心
             </h1>
             <p className="text-xs text-amber-100/65">
-              一图一档本地持久化存储 · 审核用户昵称、上传照片与形象搭配
+              信息科学技术学院新年晚会预热 · 审核用户昵称、上传照片与形象搭配
             </p>
           </div>
         </div>

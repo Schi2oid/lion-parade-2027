@@ -175,13 +175,13 @@ export function BlindBoxModal({
             <div className="animate-step-enter space-y-2 rounded-3xl border border-amber-300/35 bg-[#23060f]/70 px-7 py-5 shadow-[0_0_45px_rgba(251,191,36,0.25)] backdrop-blur-md">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-0.5 text-xs font-bold text-amber-200">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                <span>2027 新年星愿共鸣中</span>
+                <span>春信寄未名 · 丁未启华章</span>
               </div>
               <h3 className="text-xl font-extrabold text-amber-50 sm:text-2xl">
                 正在召唤你的 2027 新年形象…
               </h3>
               <p className="text-xs text-amber-100/80 sm:text-sm">
-                你的专属新年心愿流星正在划破夜空
+                信息科学技术学院新年晚会预热 · 专属星愿流星划破夜空
               </p>
             </div>
           ) : (

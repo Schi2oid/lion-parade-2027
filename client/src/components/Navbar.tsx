@@ -50,7 +50,7 @@ export function Navbar() {
     { to: '/', label: '首页', shortLabel: '首页', icon: Home },
     { to: '/workshop', label: '定制工坊', shortLabel: '工坊', icon: Sparkles },
     { to: '/guess-song', label: '新年猜歌', shortLabel: '猜歌', icon: Music },
-    { to: '/plaza', label: '游行广场', shortLabel: '广场', icon: Trees },
+    { to: '/plaza', label: '游园广场', shortLabel: '广场', icon: Trees },
   ];
 
   return (
@@ -60,10 +60,13 @@ export function Navbar() {
           <LionEmblemMark />
           <div className="flex items-center gap-2">
             <span className="whitespace-nowrap text-[13px] font-bold tracking-normal text-amber-50 transition group-hover:text-amber-200 sm:text-base sm:tracking-wider">
-              攻城狮大游行
+              攻城狮游园会
             </span>
-            <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-amber-300/30 bg-rose-950/65 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-amber-200/90 md:inline-flex">
-              2027 新年晚会
+            <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-amber-300/30 bg-rose-950/65 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-amber-200/90 md:inline-flex lg:hidden">
+              2027 新年晚会预热
+            </span>
+            <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-amber-300/30 bg-rose-950/65 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-amber-200/90 lg:inline-flex">
+              信息科学技术学院 · 2027 新年晚会预热
             </span>
           </div>
         </Link>

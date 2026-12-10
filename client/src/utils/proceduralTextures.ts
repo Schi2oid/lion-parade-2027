@@ -573,7 +573,7 @@ export function getVarsityPatchTexture(): THREE.CanvasTexture {
  * 潮酷棒球夹克背部圆形 "2027" 潮流毛巾绣大背章纹理
  */
 export function getVarsityBackPatchTexture(): THREE.CanvasTexture {
-  return createCachedCanvasTexture('varsity-back-patch-v1', 256, 256, (ctx, w, h) => {
+  return createCachedCanvasTexture('varsity-back-patch-v2', 256, 256, (ctx, w, h) => {
     const cx = w / 2;
     const cy = h / 2;
     ctx.fillStyle = '#064e3b';
@@ -616,7 +616,7 @@ export function getVarsityBackPatchTexture(): THREE.CanvasTexture {
     ctx.font = 'bold 20px "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('LION PARADE', cx, 84);
+    ctx.fillText('EECS LION', cx, 84);
 
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 62px "PingFang SC", sans-serif';

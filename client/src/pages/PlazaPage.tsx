@@ -596,10 +596,10 @@ export function PlazaPage() {
         <div className="flex max-w-full flex-col items-start gap-2">
           <div className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-2xl border border-amber-300/35 bg-[#290710]/85 px-3 py-2 backdrop-blur-md sm:gap-2.5 sm:px-4 sm:py-2.5">
             <span className="truncate text-xs font-bold text-amber-100 sm:text-sm">
-              2027 燕园新年游行广场
+              2027 燕园新年游园广场
             </span>
             <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200 sm:px-2.5 sm:text-xs">
-              {visibleLions.length} 只巡游中
+              {visibleLions.length} 只游园中
             </span>
           </div>
 

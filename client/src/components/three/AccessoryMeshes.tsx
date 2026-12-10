@@ -453,7 +453,7 @@ export function HeadwearMesh({
   const springRef = useRef<THREE.Group>(null);
   const tasselRef = useRef<THREE.Group>(null);
 
-  // 1) 呆萌小黄鸭：放大至 1.18 倍并增加天蓝白条纹游泳圈底座，与金色狮头形成高对比
+  // 1) 呆萌二进雉：放大至 1.18 倍并增加天蓝白条纹游泳圈底座，与金色狮头形成高对比
   const duckSurface = useMemo(() => {
     if (type !== 'little_duck') return null;
     const { anchorX, anchorZ, scale, bodyRadius, bodyScaleY, embed } =
@@ -781,7 +781,7 @@ export function HeadwearMesh({
               ))}
             </group>
 
-            {/* 饱满亮柠檬黄鸭身 */}
+            {/* 饱满亮柠檬黄二进雉身体 */}
             <mesh scale={[1.08, 0.96, 1.02]} castShadow={!lite}>
               <sphereGeometry args={[0.185, 24, 22]} />
               <meshPhysicalMaterial

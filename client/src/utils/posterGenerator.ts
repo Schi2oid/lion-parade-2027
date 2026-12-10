@@ -78,9 +78,9 @@ function drawSpacedText(
   cx: number,
   y: number,
   tracking: number,
-) {
+): number {
   const chars = Array.from(text);
-  if (chars.length === 0) return;
+  if (chars.length === 0) return 0;
   const widths = chars.map((ch) => ctx.measureText(ch).width);
   const totalWidth =
     widths.reduce((sum, w) => sum + w, 0) + tracking * Math.max(0, chars.length - 1);
@@ -92,6 +92,7 @@ function drawSpacedText(
     cursor += widths[i] + tracking;
   }
   ctx.restore();
+  return totalWidth;
 }
 
 function fitFontSize(
@@ -685,7 +686,7 @@ function drawStageFallbackEmblem(
 
   ctx.fillStyle = '#FDE68A';
   ctx.font = `bold 20px ${FONT_SANS}`;
-  ctx.fillText('2027 攻城狮大游行', cx, cy + 64);
+  ctx.fillText('2027 攻城狮游园会', cx, cy + 64);
   ctx.restore();
 }
 
@@ -845,24 +846,27 @@ export async function composeSharePoster(
   // Layer 2: 杂志级贺岁报头区 (y: 66..260)
   // =========================================================================
   ctx.save();
-  const eyebrow = '2027 学院新年晚会 · 贺岁典藏纪念';
-  ctx.font = `600 21px ${FONT_SANS}`;
+  const eyebrow = '信息科学技术学院 · 2027 新年晚会预热';
+  ctx.font = `600 20px ${FONT_SANS}`;
   ctx.fillStyle = '#FDE68A';
-  drawSpacedText(ctx, eyebrow, W / 2, 96, 3);
+  const eyebrowW = drawSpacedText(ctx, eyebrow, W / 2, 96, 2);
 
-  // 眉标两侧金线与小菱星
+  // 眉标两侧金线与小菱星（依据文字宽度动态贴靠，避免与两侧宫灯重叠）
+  const diamondOffset = Math.min(310, eyebrowW / 2 + 16);
+  const lineInner = diamondOffset + 8;
+  const lineOuter = Math.min(350, lineInner + 48);
   ctx.strokeStyle = 'rgba(253, 224, 71, 0.52)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(222, 89);
-  ctx.lineTo(286, 89);
-  ctx.moveTo(W - 286, 89);
-  ctx.lineTo(W - 222, 89);
+  ctx.moveTo(W / 2 - lineOuter, 89);
+  ctx.lineTo(W / 2 - lineInner, 89);
+  ctx.moveTo(W / 2 + lineInner, 89);
+  ctx.lineTo(W / 2 + lineOuter, 89);
   ctx.stroke();
-  drawDiamond(ctx, 294, 89, 3.5);
+  drawDiamond(ctx, W / 2 - diamondOffset, 89, 3.5);
   ctx.fillStyle = '#FDE047';
   ctx.fill();
-  drawDiamond(ctx, W - 294, 89, 3.5);
+  drawDiamond(ctx, W / 2 + diamondOffset, 89, 3.5);
   ctx.fill();
   ctx.restore();
 
@@ -874,10 +878,10 @@ export async function composeSharePoster(
   ctx.fillText('2027', W / 2, 184);
   ctx.restore();
 
-  // 雕塑感烫金主标题：2027 攻城狮大游行
+  // 雕塑感烫金主标题：2027 攻城狮游园会
   ctx.save();
   const yearPart = '2027 ';
-  const titlePart = '攻城狮大游行';
+  const titlePart = '攻城狮游园会';
   const yearFont = `bold 70px ${FONT_NUM}`;
   const mainFont = `bold 64px ${FONT_SERIF}`;
 
@@ -1417,7 +1421,7 @@ export async function composeSharePoster(
   ctx.save();
   const cardFootText = input.hasSubmittedPhoto
     ? '✦ 头像已收录 · 有机会与你的小狮子同登晚会现场 ✦'
-    : '✦ 2027 学院新年晚会 · 攻城狮大游行典藏留念 ✦';
+    : '✦ 春信寄未名 · 丁未启华章 · 攻城狮游园会典藏 ✦';
   ctx.font = `600 18px ${FONT_SANS}`;
   ctx.fillStyle = 'rgba(159, 18, 57, 0.85)';
   ctx.textAlign = 'center';
@@ -1484,26 +1488,26 @@ export async function composeSharePoster(
     100,
     1442,
     146,
-    `2027-lion-parade-${input.luckyNumber}-${input.config.headwear}-${input.config.outfit}`,
+    `2027-lion-garden-${input.luckyNumber}-${input.config.headwear}-${input.config.outfit}`,
   );
 
   // 右侧晚会引导文案
   ctx.save();
   ctx.textAlign = 'left';
   ctx.fillStyle = '#FFFBEB';
-  ctx.font = `bold 32px ${FONT_SERIF}`;
-  ctx.fillText('扫码定制你的 2027 攻城狮', 276, 1488);
+  ctx.font = `bold 30px ${FONT_SERIF}`;
+  ctx.fillText('扫码加入 2027 攻城狮游园会', 276, 1488);
 
   ctx.fillStyle = '#FDE68A';
-  ctx.font = `500 21px ${FONT_SANS}`;
-  ctx.fillText('学院新年晚会现场大屏游行见 · 一起来广场逛逛！', 276, 1530);
+  ctx.font = `600 21px ${FONT_SANS}`;
+  ctx.fillText('春信寄未名  丁未启华章 · 晚会现场大屏见！', 276, 1530);
 
   ctx.fillStyle = 'rgba(254, 243, 199, 0.78)';
   ctx.font = `500 17px ${FONT_SANS}`;
-  ctx.fillText('2027 学院新年晚会 · 扫码加入攻城狮大游行', 276, 1568);
+  ctx.fillText('信息科学技术学院 2027 新年晚会系列预热活动', 276, 1568);
   ctx.restore();
 
-  // 最右侧竖排题跋点缀：岁启新章
+  // 最右侧竖排题跋点缀：丁未华章
   ctx.save();
   const colX = 960;
   ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
@@ -1519,7 +1523,7 @@ export async function composeSharePoster(
   ctx.font = `bold 16px ${FONT_SERIF}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ['岁', '启', '新', '章'].forEach((ch, idx) => {
+  ['丁', '未', '华', '章'].forEach((ch, idx) => {
     ctx.fillText(ch, colX, 1479 + idx * 24);
   });
   ctx.restore();
@@ -1530,7 +1534,7 @@ export async function composeSharePoster(
 export function downloadPosterDataUrl(dataUrl: string, luckyNumber?: number): void {
   const link = document.createElement('a');
   const numTag = String(luckyNumber ?? 27).padStart(2, '0');
-  link.download = `2027攻城狮新年海报_NO${numTag}.png`;
+  link.download = `2027攻城狮游园会海报_NO${numTag}.png`;
   link.href = dataUrl;
   link.click();
 }

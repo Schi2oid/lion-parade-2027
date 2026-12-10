@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "2027 攻城狮大游行 · 新年晚会预热站（React + 3D 前端，Node 后端，PostgreSQL 持久化）",
+  "description": "2027 攻城狮游园会 · 信息科学技术学院新年晚会系列预热站（React + 3D 前端，Node 后端，PostgreSQL 持久化）",
   "engines": {
     "node": ">=20.0.0"
   },

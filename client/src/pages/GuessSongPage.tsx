@@ -409,9 +409,14 @@ export function GuessSongPage() {
           {/* 1. 头部战绩与称号卡 */}
           <div className="glass-lacquer rounded-3xl border border-amber-300/30 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-2xl font-extrabold tracking-tight text-amber-50 sm:text-3xl">
-                新年猜歌
-              </h1>
+              <div>
+                <div className="text-[11px] font-semibold tracking-[0.14em] text-amber-200/80">
+                  信息科学技术学院新年晚会预热 · 春信寄未名 丁未启华章
+                </div>
+                <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-amber-50 sm:text-3xl">
+                  新年猜歌
+                </h1>
+              </div>
 
               <div className="rounded-2xl border border-amber-300/35 bg-rose-950/75 px-4 py-2 text-right">
                 <div className="text-[11px] font-medium text-amber-200/75">

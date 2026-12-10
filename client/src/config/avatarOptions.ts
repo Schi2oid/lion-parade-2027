@@ -91,8 +91,8 @@ export const EXPRESSION_OPTIONS: SlotOption<ExpressionId>[] = [
 export const HEADWEAR_OPTIONS: SlotOption<HeadwearId>[] = [
   {
     id: 'little_duck',
-    label: '呆萌小黄鸭',
-    tag: '头顶灵感小伙伴',
+    label: '呆萌二进雉',
+    tag: '头顶灵感二进雉',
     accent: '#facc15',
     glbPath: '/assets/models/headwear/little_duck.glb',
   },
@@ -256,7 +256,7 @@ export const ANIMATION_OPTIONS: SlotOption<AnimationId>[] = [
   {
     id: 'Walk_Happy',
     label: '欢快小碎步',
-    tag: '轻盈赴约游行',
+    tag: '轻盈赴约游园',
     accent: '#f59e0b',
   },
   {
@@ -484,7 +484,8 @@ export const BLESSING_TIMES: string[] = [
   '烟花炸响的那一刻，',
   '钟声一响，好运开张，',
   '跨年倒数 3、2、1，',
-  '在攻城狮大游行的今天，',
+  '在攻城狮游园会的今天，',
+  '春信寄未名，丁未启华章，',
   '趁着晚会的热闹劲儿，',
   '期末周来临，',
 ];

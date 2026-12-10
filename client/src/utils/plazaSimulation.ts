@@ -158,7 +158,7 @@ function pickSmartWaypoint(
 }
 
 /**
- * 为游行广场初始化 18 只小狮子的空间位置与初始巡游航点（保证零重叠、不压线）
+ * 为游园广场初始化 18 只小狮子的空间位置与初始巡游航点（保证零重叠、不压线）
  */
 export function createPlazaAgents(avatars: PlazaAvatar[]): LionAgentState[] {
   const minSpawnR = WALK_MIN_R + 0.45;

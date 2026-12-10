@@ -311,7 +311,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
       )}
 
       <p className="text-[11px] leading-relaxed text-amber-100/60">
-        提交的昵称与头像可能和你的小狮子一起出现在晚会现场，将你的祝福弹幕广播给大家！
+        提交的昵称与头像可能和你的小狮子一起出现在信息科学技术学院新年晚会现场，将你的祝福弹幕广播给大家！
       </p>
 
       {error && (

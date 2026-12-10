@@ -635,7 +635,7 @@ function getPkuStageAssets(): PkuStageAssets {
 }
 
 /**
- * 北京大学 · 燕园新年夜景游行广场（未名湖、博雅塔、北大西门、未名石舫、汉白玉石栏与灯笼长廊）
+ * 北京大学 · 燕园新年夜景游园广场（未名湖、博雅塔、北大西门、未名石舫、汉白玉石栏与灯笼长廊）
  * 全景采用静态合批 + InstancedMesh + 自定义水波 Shader，总渲染 DrawCall < 35
  */
 export function PkuPlazaStage() {
@@ -766,7 +766,7 @@ export function PkuPlazaStage() {
         position={[0, -0.32, 0]}
       />
 
-      {/* 燕园青砖拼花游行广场 + 石砌驳岸 */}
+      {/* 燕园青砖拼花游园广场 + 石砌驳岸 */}
       <mesh geometry={assets.plazaFloorGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]}>
         <meshStandardMaterial map={floorTex} roughness={0.78} metalness={0.08} />
       </mesh>
