@@ -142,7 +142,7 @@ export function BlindBoxModal({
   ].filter(Boolean);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#5a0b1a]/95 via-[#320610]/96 to-[#180308]/98 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-gradient-to-b from-[#5a0b1a]/95 via-[#320610]/96 to-[#180308]/98 p-3 backdrop-blur-md sm:p-4">
       {/* 喜庆祥云窗格背景 + 红金柔光 */}
       <div className="bg-festive-pattern pointer-events-none absolute inset-0 opacity-85" />
       <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-amber-400/20 blur-3xl" />
@@ -201,7 +201,7 @@ export function BlindBoxModal({
           )}
         </div>
       ) : (
-        <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border-2 border-amber-300/60 bg-gradient-to-b from-[#490c1a]/92 via-[#2c0610]/94 to-[#1a040a]/96 p-5 shadow-[0_24px_80px_rgba(245,158,11,0.28)] sm:p-7">
+        <div className="relative z-10 my-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-3xl border-2 border-amber-300/60 bg-gradient-to-b from-[#490c1a]/92 via-[#2c0610]/94 to-[#1a040a]/96 p-4 shadow-[0_24px_80px_rgba(245,158,11,0.28)] sm:p-7">
           <div className="pointer-events-none absolute inset-[6px] rounded-[20px] border border-amber-200/20" />
           <CornerOrnaments />
 
@@ -259,7 +259,7 @@ export function BlindBoxModal({
                       type="button"
                       disabled={selectedChoiceIdx !== null}
                       onClick={(e) => handleSelectChoice(idx, e)}
-                      className={`group relative flex items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3.5 text-left transition-all duration-300 ${
+                      className={`group relative flex items-center gap-3 overflow-hidden rounded-2xl border px-3 py-2.5 text-left transition-all duration-300 sm:gap-3.5 sm:px-4 sm:py-3.5 ${
                         isSelected
                           ? 'animate-choice-pop border-amber-200 bg-gradient-to-r from-amber-400/40 via-rose-600/50 to-amber-500/35 shadow-[0_0_30px_rgba(251,191,36,0.5)]'
                           : isOtherDimmed
@@ -276,7 +276,7 @@ export function BlindBoxModal({
                       )}
 
                       {/* 左侧图标容器 + 扩散金色波纹 */}
-                      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-rose-900/50 text-2xl transition-transform duration-300 group-hover:scale-110">
+                      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/25 bg-rose-900/50 text-xl transition-transform duration-300 group-hover:scale-110 sm:h-11 sm:w-11 sm:text-2xl">
                         {isSelected && (
                           <span
                             aria-hidden="true"
@@ -290,7 +290,7 @@ export function BlindBoxModal({
                         <div className="text-sm font-bold text-amber-50 sm:text-[15px]">
                           {choice.title}
                         </div>
-                        <div className="mt-0.5 truncate text-xs text-amber-100/70">
+                        <div className="mt-0.5 line-clamp-2 text-xs text-amber-100/70 sm:truncate">
                           {choice.desc}
                         </div>
                       </div>
@@ -382,12 +382,12 @@ export function BlindBoxModal({
                       if (nicknameError) setNicknameError(null);
                     }}
                     placeholder="输入你的名字或点右侧随机一个…"
-                    className="flex-1 rounded-2xl border border-amber-300/35 bg-[#19040a]/95 px-4 py-3 text-sm text-white placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/25"
+                    className="min-w-0 flex-1 rounded-2xl border border-amber-300/35 bg-[#19040a]/95 px-4 py-3 text-base text-white placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/25 sm:text-sm"
                   />
                   <button
                     type="button"
                     onClick={handleRandomNickname}
-                    className="inline-flex items-center gap-1.5 rounded-2xl border border-amber-300/45 bg-rose-900/70 px-3.5 py-3 text-xs font-bold text-amber-100 transition hover:border-amber-200 hover:bg-rose-800/80"
+                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-300/45 bg-rose-900/70 px-3.5 py-3 text-xs font-bold text-amber-100 transition hover:border-amber-200 hover:bg-rose-800/80"
                   >
                     <Dices className="h-4 w-4 text-amber-300" />
                     <span>随机</span>
@@ -401,21 +401,21 @@ export function BlindBoxModal({
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="flex items-center justify-between gap-2.5 pt-1 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => {
                     setPhase('quiz');
                     setStep(2);
                   }}
-                  className="text-xs font-medium text-amber-200/75 transition hover:text-amber-100"
+                  className="shrink-0 whitespace-nowrap text-xs font-medium text-amber-200/75 transition hover:text-amber-100"
                 >
                   ← 返回改选
                 </button>
 
                 <button
                   type="submit"
-                  className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-200 via-amber-400 to-orange-500 px-5 py-3 text-sm font-extrabold text-rose-950 shadow-[0_12px_32px_rgba(245,158,11,0.4)] transition hover:brightness-105"
+                  className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-200 via-amber-400 to-orange-500 px-3.5 py-2.5 text-xs font-extrabold text-rose-950 shadow-[0_12px_32px_rgba(245,158,11,0.4)] transition hover:brightness-105 sm:px-5 sm:py-3 sm:text-sm"
                 >
                   <span
                     aria-hidden="true"

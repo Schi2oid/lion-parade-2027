@@ -275,6 +275,7 @@ function ResponsiveCameraRig() {
 
   useEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    camera.position.z = size.width < 640 ? 5.55 : 5.1;
     if (size.width >= 1024) {
       camera.setViewOffset(
         size.width,
@@ -350,6 +351,17 @@ export function HomePage() {
   const [manualLocked, setManualLocked] = useState(false);
   const [equipPulseKey, setEquipPulseKey] = useState(0);
   const [showcaseConfig, setShowcaseConfig] = useState<AvatarConfig>(INITIAL_CONFIG);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false,
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const currentStep = SHOWCASE_STEPS[stepIndex];
 
@@ -434,8 +446,215 @@ export function HomePage() {
     });
   };
 
+  const renderShowcaseCardContent = (isCompactMobile: boolean) => (
+    <>
+      {/* 顶部统一标题栏 */}
+      {currentStep.kind !== 'blessing' && (
+        <div className="mb-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="font-editorial-num text-[11px] font-bold text-amber-300/90">
+              {currentStep.indexNum}
+            </span>
+            <span className="text-xs font-bold tracking-wide text-amber-50">
+              {currentStep.windowTitle}
+            </span>
+          </div>
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-amber-300/30 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+            {isPaused || manualLocked ? '试穿中' : '换装中'}
+          </span>
+        </div>
+      )}
+
+      {/* 01 头饰：3 格图标色卡网格 */}
+      {currentStep.kind === 'headwear' && (
+        <div className={`grid grid-cols-3 gap-1.5 ${isCompactMobile ? 'w-full' : 'w-52'}`}>
+          {currentStep.choices.map((c) => {
+            const active = c.id === selectedChoiceId;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => handleSelectWidgetChoice(c)}
+                className={`flex flex-col items-center gap-1 rounded-xl border px-1.5 py-2 text-center transition-all duration-300 ${
+                  active
+                    ? 'border-amber-300 bg-gradient-to-b from-amber-400/25 to-rose-500/20 text-white shadow-[0_0_14px_rgba(251,191,36,0.22)]'
+                    : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
+                }`}
+              >
+                <span className="text-lg leading-none">{c.glyph}</span>
+                <span className="w-full truncate text-[10px] font-semibold">
+                  {c.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 02 战袍：双色面料色卡胶囊 */}
+      {currentStep.kind === 'outfit' && (
+        <div className={`space-y-1.5 ${isCompactMobile ? 'w-full' : 'w-48'}`}>
+          {currentStep.choices.map((c) => {
+            const active = c.id === selectedChoiceId;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => handleSelectWidgetChoice(c)}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all duration-300 ${
+                  active
+                    ? 'border-amber-300 bg-gradient-to-r from-amber-400/25 to-rose-500/20 text-white'
+                    : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <span
+                    className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/25"
+                    style={{
+                      background: `linear-gradient(135deg, ${c.accent}, ${c.secondaryAccent ?? c.accent})`,
+                    }}
+                  />
+                  <span className="truncate text-[11px] font-semibold">
+                    {c.label}
+                  </span>
+                </span>
+                {active ? (
+                  <Check className="h-3 w-3 shrink-0 text-amber-300" />
+                ) : (
+                  <span className="shrink-0 text-[10px] text-amber-100/40">
+                    {c.subLabel}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 03 表情：大字颜文字情绪胶囊 */}
+      {currentStep.kind === 'expression' && (
+        <div className={`grid grid-cols-3 gap-1.5 ${isCompactMobile ? 'w-full' : 'w-56'}`}>
+          {currentStep.choices.map((c) => {
+            const active = c.id === selectedChoiceId;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => handleSelectWidgetChoice(c)}
+                className={`flex flex-col items-center gap-1 rounded-xl border px-1.5 py-2 transition-all duration-300 ${
+                  active
+                    ? 'border-amber-300 bg-gradient-to-b from-amber-400/25 to-rose-500/20 text-white'
+                    : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
+                }`}
+              >
+                <span className="font-mono text-xs font-bold text-amber-200">
+                  {c.glyph}
+                </span>
+                <span className="text-[10px] font-medium">
+                  {c.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 04 手持：横向紧凑年货展示坞 */}
+      {currentStep.kind === 'handheld' && (
+        <div className={`grid grid-cols-3 gap-1.5 ${isCompactMobile ? 'w-full' : 'w-52'}`}>
+          {currentStep.choices.map((c) => {
+            const active = c.id === selectedChoiceId;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => handleSelectWidgetChoice(c)}
+                className={`flex flex-col items-center gap-1 rounded-xl border px-1.5 py-2 transition-all duration-300 ${
+                  active
+                    ? 'border-amber-300 bg-gradient-to-b from-amber-400/25 to-rose-500/20 text-white'
+                    : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
+                }`}
+              >
+                <span className="text-lg leading-none">{c.glyph}</span>
+                <span className="text-[10px] font-semibold">
+                  {c.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 05 坐骑与光环双区面板 */}
+      {currentStep.kind === 'animation' && (
+        <div className={`space-y-1.5 ${isCompactMobile ? 'w-full' : 'w-52'}`}>
+          {currentStep.choices.map((c) => {
+            const active = c.id === selectedChoiceId;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => handleSelectWidgetChoice(c)}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all duration-300 ${
+                  active
+                    ? 'border-amber-300 bg-gradient-to-r from-amber-400/25 to-rose-500/20 text-white'
+                    : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 truncate">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: c.accent }}
+                  />
+                  <span className="truncate text-[11px] font-semibold">
+                    {c.label}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[10px] text-amber-200/70">
+                  {c.subLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 06 晚会大屏实景祝福票卡 */}
+      {currentStep.kind === 'blessing' && (
+        <div className={`text-center ${isCompactMobile ? 'w-full' : 'w-56 sm:w-64'}`}>
+          <div className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-200">
+            <SparklesIcon className="h-3 w-3 text-amber-300" />
+            <span>{currentStep.windowTitle}</span>
+          </div>
+          <div className="mt-2 text-xs font-bold leading-relaxed text-amber-50 sm:text-sm">
+            “{currentStep.blessingText}”
+          </div>
+        </div>
+      )}
+
+      {/* 底部极简快捷入口 */}
+      <button
+        type="button"
+        onClick={() =>
+          handleEnterWorkshop(
+            currentStep.slotParam === 'blessing'
+              ? '?step=blessing'
+              : `?slot=${currentStep.slotParam}`,
+          )
+        }
+        className="mt-2.5 flex w-full items-center justify-between border-t border-amber-200/15 pt-2 text-[10px] font-semibold text-amber-200/80 transition hover:text-amber-100"
+      >
+        <span>点击可实时试穿</span>
+        <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-amber-300">
+          进入工坊
+          <ArrowRight className="h-2.5 w-2.5" />
+        </span>
+      </button>
+    </>
+  );
+
   return (
-    <main className="relative min-h-[calc(100vh-3.5rem)] w-full overflow-hidden">
+    <main className="min-h-screen-nav relative w-full overflow-hidden">
       {/* 顶部左右琉璃宫灯（克制点缀） */}
       <HangingLantern
         label="福"
@@ -448,7 +667,7 @@ export function HomePage() {
       />
 
       {/* 3D 全幅无边界舞台（移动端上方展示，桌面端铺满背景右移构图） */}
-      <div className="relative h-[430px] w-full sm:h-[490px] lg:absolute lg:inset-0 lg:h-full">
+      <div className="relative h-[320px] w-full sm:h-[490px] lg:absolute lg:inset-0 lg:h-full">
         <Canvas
           shadows
           dpr={[1, 2]}
@@ -484,253 +703,54 @@ export function HomePage() {
             <LionAvatar3D config={showcaseConfig} position={[0, -0.75, 0]} />
           </AnimatedShowcaseLion>
 
-          {/* 6 套高定空间定制浮窗：直接悬浮于攻城狮对应部位 */}
-          <group position={currentStep.anchor}>
-            <Html center zIndexRange={[10, 0]}>
-              <div
-                key={currentStep.key}
-                onMouseEnter={() => {
-                  setIsPaused(true);
-                  setExiting(false);
-                }}
-                onMouseLeave={() => setIsPaused(false)}
-                className={`select-none ${
-                  exiting && !isPaused ? 'animate-callout-out' : 'animate-callout-in'
-                }`}
-              >
+          {/* 6 套高定空间定制浮窗：平板/桌面端悬浮于攻城狮部位，手机端于舞台下方文档流展示 */}
+          {!isMobile && (
+            <group position={currentStep.anchor}>
+              <Html center zIndexRange={[10, 0]}>
                 <div
-                  className={`flex items-center gap-2 ${
-                    currentStep.align === 'left'
-                      ? 'flex-row-reverse'
-                      : currentStep.align === 'center'
-                        ? 'flex-col-reverse'
-                        : 'flex-row'
+                  key={currentStep.key}
+                  onMouseEnter={() => {
+                    setIsPaused(true);
+                    setExiting(false);
+                  }}
+                  onMouseLeave={() => setIsPaused(false)}
+                  className={`select-none ${
+                    exiting && !isPaused ? 'animate-callout-out' : 'animate-callout-in'
                   }`}
                 >
-                  {/* 发光锚点 */}
-                  <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">
-                    <span className="animate-pulse-ring absolute h-4 w-4 rounded-full bg-amber-300/75" />
-                    <span className="h-2.5 w-2.5 rounded-full border border-amber-50 bg-amber-300 shadow-[0_0_14px_rgba(253,230,138,1)]" />
-                  </div>
-
-                  {/* 纤细导引金线 */}
                   <div
-                    className={
-                      currentStep.align === 'center'
-                        ? 'h-4 w-px bg-gradient-to-t from-amber-300 to-amber-200/25'
-                        : 'hidden h-px w-6 bg-gradient-to-r from-amber-300/85 to-amber-200/20 sm:block'
-                    }
-                  />
+                    className={`flex items-center gap-2 ${
+                      currentStep.align === 'left'
+                        ? 'flex-row-reverse'
+                        : currentStep.align === 'center'
+                          ? 'flex-col-reverse'
+                          : 'flex-row'
+                    }`}
+                  >
+                    {/* 发光锚点 */}
+                    <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+                      <span className="animate-pulse-ring absolute h-4 w-4 rounded-full bg-amber-300/75" />
+                      <span className="h-2.5 w-2.5 rounded-full border border-amber-50 bg-amber-300 shadow-[0_0_14px_rgba(253,230,138,1)]" />
+                    </div>
 
-                  {/* 差异化高定玻璃小窗 */}
-                  <div className="glass-lacquer scale-90 rounded-2xl border border-amber-200/35 p-3 text-left sm:scale-100">
-                    {/* 顶部统一标题栏 */}
-                    {currentStep.kind !== 'blessing' && (
-                      <div className="mb-2.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-editorial-num text-[11px] font-bold text-amber-300/90">
-                            {currentStep.indexNum}
-                          </span>
-                          <span className="text-xs font-bold tracking-wide text-amber-50">
-                            {currentStep.windowTitle}
-                          </span>
-                        </div>
-                        <span className="rounded-full border border-amber-300/30 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
-                          {isPaused ? '试穿中' : '换装中'}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* 01 头饰：3 格图标色卡网格 */}
-                    {currentStep.kind === 'headwear' && (
-                      <div className="grid w-52 grid-cols-3 gap-1.5">
-                        {currentStep.choices.map((c) => {
-                          const active = c.id === selectedChoiceId;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => handleSelectWidgetChoice(c)}
-                              className={`flex flex-col items-center gap-1 rounded-xl border px-1.5 py-2 text-center transition-all duration-300 ${
-                                active
-                                  ? 'border-amber-300 bg-gradient-to-b from-amber-400/25 to-rose-500/20 text-white shadow-[0_0_14px_rgba(251,191,36,0.22)]'
-                                  : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
-                              }`}
-                            >
-                              <span className="text-lg leading-none">{c.glyph}</span>
-                              <span className="w-full truncate text-[10px] font-semibold">
-                                {c.shortLabel}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* 02 战袍：双色面料色卡胶囊 */}
-                    {currentStep.kind === 'outfit' && (
-                      <div className="w-48 space-y-1.5">
-                        {currentStep.choices.map((c) => {
-                          const active = c.id === selectedChoiceId;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => handleSelectWidgetChoice(c)}
-                              className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all duration-300 ${
-                                active
-                                  ? 'border-amber-300 bg-gradient-to-r from-amber-400/25 to-rose-500/20 text-white'
-                                  : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2 truncate">
-                                <span
-                                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/25"
-                                  style={{
-                                    background: `linear-gradient(135deg, ${c.accent}, ${c.secondaryAccent ?? c.accent})`,
-                                  }}
-                                />
-                                <span className="truncate text-[11px] font-semibold">
-                                  {c.label}
-                                </span>
-                              </span>
-                              {active ? (
-                                <Check className="h-3 w-3 shrink-0 text-amber-300" />
-                              ) : (
-                                <span className="shrink-0 text-[10px] text-amber-100/40">
-                                  {c.subLabel}
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* 03 表情：大字颜文字情绪胶囊 */}
-                    {currentStep.kind === 'expression' && (
-                      <div className="grid w-56 grid-cols-3 gap-1.5">
-                        {currentStep.choices.map((c) => {
-                          const active = c.id === selectedChoiceId;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => handleSelectWidgetChoice(c)}
-                              className={`flex flex-col items-center gap-1 rounded-xl border px-1.5 py-2 transition-all duration-300 ${
-                                active
-                                  ? 'border-amber-300 bg-gradient-to-b from-amber-400/25 to-rose-500/20 text-white'
-                                  : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
-                              }`}
-                            >
-                              <span className="font-mono text-xs font-bold text-amber-200">
-                                {c.glyph}
-                              </span>
-                              <span className="text-[10px] font-medium">
-                                {c.label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* 04 手持：横向紧凑年货展示坞 */}
-                    {currentStep.kind === 'handheld' && (
-                      <div className="grid w-52 grid-cols-3 gap-1.5">
-                        {currentStep.choices.map((c) => {
-                          const active = c.id === selectedChoiceId;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => handleSelectWidgetChoice(c)}
-                              className={`flex flex-col items-center gap-1 rounded-xl border px-1.5 py-2 transition-all duration-300 ${
-                                active
-                                  ? 'border-amber-300 bg-gradient-to-b from-amber-400/25 to-rose-500/20 text-white'
-                                  : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
-                              }`}
-                            >
-                              <span className="text-lg leading-none">{c.glyph}</span>
-                              <span className="text-[10px] font-semibold">
-                                {c.label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* 05 坐骑与光环双区面板 */}
-                    {currentStep.kind === 'animation' && (
-                      <div className="w-52 space-y-1.5">
-                        {currentStep.choices.map((c) => {
-                          const active = c.id === selectedChoiceId;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => handleSelectWidgetChoice(c)}
-                              className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all duration-300 ${
-                                active
-                                  ? 'border-amber-300 bg-gradient-to-r from-amber-400/25 to-rose-500/20 text-white'
-                                  : 'border-white/10 bg-black/25 text-amber-100/70 hover:border-amber-200/40 hover:text-white'
-                              }`}
-                            >
-                              <span className="flex items-center gap-1.5 truncate">
-                                <span
-                                  className="h-2 w-2 shrink-0 rounded-full"
-                                  style={{ backgroundColor: c.accent }}
-                                />
-                                <span className="truncate text-[11px] font-semibold">
-                                  {c.label}
-                                </span>
-                              </span>
-                              <span className="shrink-0 text-[10px] text-amber-200/70">
-                                {c.subLabel}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* 06 晚会大屏实景祝福票卡 */}
-                    {currentStep.kind === 'blessing' && (
-                      <div className="w-56 text-center sm:w-64">
-                        <div className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-200">
-                          <SparklesIcon className="h-3 w-3 text-amber-300" />
-                          <span>{currentStep.windowTitle}</span>
-                        </div>
-                        <div className="mt-2 text-xs font-bold leading-relaxed text-amber-50 sm:text-sm">
-                          “{currentStep.blessingText}”
-                        </div>
-                      </div>
-                    )}
-
-                    {/* 底部极简快捷入口 */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleEnterWorkshop(
-                          currentStep.slotParam === 'blessing'
-                            ? '?step=blessing'
-                            : `?slot=${currentStep.slotParam}`,
-                        )
+                    {/* 纤细导引金线 */}
+                    <div
+                      className={
+                        currentStep.align === 'center'
+                          ? 'h-4 w-px bg-gradient-to-t from-amber-300 to-amber-200/25'
+                          : 'hidden h-px w-6 bg-gradient-to-r from-amber-300/85 to-amber-200/20 sm:block'
                       }
-                      className="mt-2.5 flex w-full items-center justify-between border-t border-amber-200/15 pt-2 text-[10px] font-semibold text-amber-200/80 transition hover:text-amber-100"
-                    >
-                      <span>点击可实时试穿</span>
-                      <span className="inline-flex items-center gap-0.5 text-amber-300">
-                        进入工坊
-                        <ArrowRight className="h-2.5 w-2.5" />
-                      </span>
-                    </button>
+                    />
+
+                    {/* 差异化高定玻璃小窗 */}
+                    <div className="glass-lacquer scale-90 rounded-2xl border border-amber-200/35 p-3 text-left sm:scale-100">
+                      {renderShowcaseCardContent(false)}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Html>
-          </group>
+              </Html>
+            </group>
+          )}
 
           <OrbitControls
             enablePan={false}
@@ -748,8 +768,17 @@ export function HomePage() {
         <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[52%] bg-gradient-to-r from-[#160308]/88 via-[#160308]/45 to-transparent lg:block" />
       </div>
 
+      {/* 手机端试穿卡片：紧接 3D 舞台下方正常文档流展示，避免 3D Html 浮窗裁切 */}
+      {isMobile && (
+        <div className="relative z-20 mx-auto -mt-3 max-w-md px-4 sm:hidden">
+          <div className="glass-lacquer rounded-2xl border border-amber-200/35 p-3 text-left">
+            {renderShowcaseCardContent(true)}
+          </div>
+        </div>
+      )}
+
       {/* 左侧杂志感排版与行动区（桌面端悬浮左侧，移动端紧接舞台下方） */}
-      <section className="relative z-20 mx-auto flex w-full max-w-7xl flex-col px-5 pb-20 pt-2 sm:px-8 lg:pointer-events-none lg:min-h-[calc(100vh-3.5rem)] lg:justify-center lg:pb-16 lg:pt-0">
+      <section className="relative z-20 mx-auto flex w-full max-w-7xl flex-col px-4 pb-4 pt-4 sm:px-8 lg:pointer-events-none lg:min-h-[calc(100dvh-3.5rem)] lg:justify-center lg:pb-16 lg:pt-0">
         <div className="lg:pointer-events-auto lg:max-w-[460px]">
           {/* 眉标与小印章 */}
           <div className="flex items-center gap-3">
@@ -798,29 +827,29 @@ export function HomePage() {
               </span>
             </button>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => handleEnterWorkshop()}
-                className="glass-lacquer inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 px-4 py-2.5 text-xs font-semibold text-amber-100 transition hover:border-amber-300/70 hover:text-white sm:text-sm"
+                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300/30 px-2 py-2.5 text-xs font-semibold text-amber-100 transition hover:border-amber-300/70 hover:text-white sm:px-4 sm:text-sm"
               >
-                <SparklesIcon className="h-4 w-4 text-amber-300" />
+                <SparklesIcon className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
                 <span>直接去定制</span>
               </button>
 
               <Link
                 to="/guess-song"
-                className="glass-lacquer inline-flex items-center gap-1.5 rounded-full border border-amber-200/20 px-4 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:text-sm"
+                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
               >
-                <Music className="h-4 w-4 text-amber-300" />
+                <Music className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
                 <span>新年猜歌</span>
               </Link>
 
               <Link
                 to="/plaza"
-                className="glass-lacquer inline-flex items-center gap-1.5 rounded-full border border-amber-200/20 px-4 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:text-sm"
+                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
               >
-                <Trees className="h-4 w-4 text-amber-300" />
+                <Trees className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
                 <span>游行广场</span>
               </Link>
             </div>
@@ -829,8 +858,8 @@ export function HomePage() {
       </section>
 
       {/* 底部极简 6 幕交互式进度条 */}
-      <div className="pointer-events-auto absolute inset-x-0 bottom-4 z-20 mx-auto flex max-w-5xl justify-center px-4">
-        <div className="glass-lacquer flex flex-wrap items-center justify-center gap-1 rounded-full border border-amber-200/20 px-2.5 py-1.5 sm:gap-1.5">
+      <div className="pointer-events-auto relative z-20 mx-auto mt-2 flex max-w-5xl justify-center px-4 pb-6 lg:absolute lg:inset-x-0 lg:bottom-4 lg:mt-0 lg:pb-0">
+        <div className="glass-lacquer no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-amber-200/20 px-2 py-1.5 sm:flex-wrap sm:justify-center sm:gap-1.5 sm:px-2.5">
           {SHOWCASE_STEPS.map((step, idx) => {
             const active = idx === stepIndex;
             return (
@@ -838,7 +867,7 @@ export function HomePage() {
                 key={step.key}
                 type="button"
                 onClick={() => handleJumpStep(idx)}
-                className={`relative overflow-hidden rounded-full px-2.5 py-1 text-[11px] font-semibold transition sm:px-3 sm:text-xs ${
+                className={`relative shrink-0 overflow-hidden whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition sm:px-3 sm:text-xs ${
                   active
                     ? 'bg-amber-400/20 text-amber-100'
                     : 'text-amber-100/55 hover:text-amber-100'

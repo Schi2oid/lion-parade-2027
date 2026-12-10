@@ -358,7 +358,7 @@ export function GuessSongPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* 左半边：固定 3D 攻城狮形象舞台（默认眯眯眼、头戴耳机、手拿灯笼、站立姿态） */}
         <section className="lg:col-span-6">
-          <div className="relative h-[430px] overflow-hidden rounded-3xl border border-amber-300/30 bg-[#21060d] shadow-[0_20px_60px_rgba(127,29,29,0.45)] sm:h-[560px] lg:h-[640px]">
+          <div className="relative h-[280px] overflow-hidden rounded-3xl border border-amber-300/30 bg-[#21060d] shadow-[0_20px_60px_rgba(127,29,29,0.45)] sm:h-[460px] lg:h-[640px]">
             <CornerOrnaments />
 
             <Canvas
@@ -407,7 +407,7 @@ export function GuessSongPage() {
         {/* 右半边：新年猜歌规则、播放控制与答题区 */}
         <section className="flex flex-col gap-4 lg:col-span-6">
           {/* 1. 头部战绩与称号卡 */}
-          <div className="glass-lacquer rounded-3xl border border-amber-300/30 p-5">
+          <div className="glass-lacquer rounded-3xl border border-amber-300/30 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-2xl font-extrabold tracking-tight text-amber-50 sm:text-3xl">
                 新年猜歌
@@ -451,7 +451,7 @@ export function GuessSongPage() {
                 return (
                   <div
                     key={tier.minCorrect}
-                    className={`rounded-xl border px-2.5 py-2 transition ${
+                    className={`min-w-0 rounded-xl border px-2.5 py-2 transition ${
                       unlocked
                         ? 'border-amber-300/65 bg-amber-400/15 text-amber-50 shadow-[0_0_16px_rgba(251,191,36,0.16)]'
                         : 'border-white/10 bg-black/25 text-amber-100/45'
@@ -473,7 +473,7 @@ export function GuessSongPage() {
           </div>
 
           {/* 2. 当前题目规则介绍卡 */}
-          <div className="glass-lacquer rounded-3xl border border-amber-300/25 p-5">
+          <div className="glass-lacquer rounded-3xl border border-amber-300/25 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-editorial-num rounded-lg border border-amber-300/40 bg-amber-400/15 px-2.5 py-0.5 text-xs font-bold text-amber-200">
@@ -517,7 +517,7 @@ export function GuessSongPage() {
                   type="button"
                   onClick={handlePlay}
                   disabled={isPlaying}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
                     isPlaying
                       ? 'cursor-default border border-amber-300/60 bg-amber-400/25 text-amber-100'
                       : 'bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow-[0_6px_20px_rgba(245,158,11,0.35)] hover:brightness-105'
@@ -531,7 +531,7 @@ export function GuessSongPage() {
                   type="button"
                   onClick={handlePause}
                   disabled={!isPlaying}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition sm:text-sm ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-bold transition sm:text-sm ${
                     !isPlaying
                       ? 'cursor-default border-white/10 bg-black/25 text-amber-100/40'
                       : 'border-amber-300/50 bg-rose-900/70 text-amber-100 hover:border-amber-300 hover:bg-rose-800/80'
@@ -577,7 +577,7 @@ export function GuessSongPage() {
                     step={0.1}
                     value={currentTime}
                     onChange={(e) => handleSeek(Number(e.target.value))}
-                    className="relative z-10 h-4 w-full cursor-pointer appearance-none bg-transparent accent-amber-300"
+                    className="relative z-10 h-7 w-full cursor-pointer touch-none appearance-none bg-transparent accent-amber-300"
                   />
                 </div>
                 <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-amber-200/75">
@@ -596,23 +596,23 @@ export function GuessSongPage() {
                   value={answerInput}
                   onChange={(e) => setAnswerInput(e.target.value)}
                   placeholder="请输入歌名"
-                  className="flex-1 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-sm text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25"
+                  className="min-w-0 flex-1 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 px-5 py-2.5 text-sm font-extrabold text-rose-950 shadow-[0_8px_24px_rgba(245,158,11,0.35)] transition hover:brightness-105 sm:flex-none"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 px-5 py-2.5 text-sm font-extrabold text-rose-950 shadow-[0_8px_24px_rgba(245,158,11,0.35)] transition hover:brightness-105 sm:flex-none"
                   >
-                    <Send className="h-4 w-4" />
+                    <Send className="h-4 w-4 shrink-0" />
                     <span>提交答案</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleNextQuestion}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-amber-300/35 bg-white/5 px-4 py-2.5 text-sm font-bold text-amber-100 transition hover:border-amber-300/75 hover:bg-white/10 sm:flex-none"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-300/35 bg-white/5 px-4 py-2.5 text-sm font-bold text-amber-100 transition hover:border-amber-300/75 hover:bg-white/10 sm:flex-none"
                   >
-                    <RefreshCw className="h-4 w-4 text-amber-300" />
+                    <RefreshCw className="h-4 w-4 shrink-0 text-amber-300" />
                     <span>换一题</span>
                   </button>
                 </div>
@@ -642,7 +642,7 @@ export function GuessSongPage() {
           </div>
 
           {/* 3. 晚会曲目许愿池 */}
-          <div className="glass-lacquer rounded-3xl border border-amber-300/25 p-5">
+          <div className="glass-lacquer rounded-3xl border border-amber-300/25 p-4 sm:p-5">
             <div className="flex items-center gap-2">
               <ListMusic className="h-4 w-4 text-amber-300" />
               <h2 className="text-base font-extrabold text-amber-50">
@@ -659,7 +659,7 @@ export function GuessSongPage() {
                   value={wishSongName}
                   onChange={(e) => setWishSongName(e.target.value)}
                   placeholder="许愿曲目名称（必填）"
-                  className="rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-sm text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25"
+                  className="min-w-0 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
                 />
                 <input
                   type="text"
@@ -668,7 +668,7 @@ export function GuessSongPage() {
                   value={wishArtist}
                   onChange={(e) => setWishArtist(e.target.value)}
                   placeholder="歌手 / 原唱（选填）"
-                  className="rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-sm text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25"
+                  className="min-w-0 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
                 />
               </div>
 
@@ -680,12 +680,12 @@ export function GuessSongPage() {
                   value={wishNote}
                   onChange={(e) => setWishNote(e.target.value)}
                   placeholder="想听的原因或舞台许愿（选填）"
-                  className="flex-1 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-sm text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25"
+                  className="min-w-0 flex-1 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
                 />
                 <button
                   type="submit"
                   disabled={wishSubmitting}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-amber-300/60 bg-gradient-to-r from-rose-500/80 via-amber-500/85 to-amber-400 px-5 py-2.5 text-sm font-extrabold text-amber-50 shadow-[0_8px_24px_rgba(244,63,94,0.28)] transition hover:brightness-110 disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-300/60 bg-gradient-to-r from-rose-500/80 via-amber-500/85 to-amber-400 px-5 py-2.5 text-sm font-extrabold text-amber-50 shadow-[0_8px_24px_rgba(244,63,94,0.28)] transition hover:brightness-110 disabled:opacity-60"
                 >
                   <SparklesIcon className="h-4 w-4" />
                   <span>{wishSubmitting ? '提交中...' : '投入许愿池'}</span>

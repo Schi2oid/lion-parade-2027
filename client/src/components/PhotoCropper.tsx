@@ -209,12 +209,12 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
         </button>
       ) : (
         <div className="space-y-3 rounded-xl border border-amber-300/25 bg-[#19040a]/90 p-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => handleRatioChange('1:1')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   ratio === '1:1'
                     ? 'bg-amber-400 text-rose-950'
                     : 'bg-rose-950/80 text-amber-100/80 hover:bg-rose-900'
@@ -225,7 +225,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
               <button
                 type="button"
                 onClick={() => handleRatioChange('4:3')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   ratio === '4:3'
                     ? 'bg-amber-400 text-rose-950'
                     : 'bg-rose-950/80 text-amber-100/80 hover:bg-rose-900'
@@ -250,7 +250,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
                     );
                   }
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-950/80 px-2 py-1 text-xs text-amber-100/80 hover:bg-rose-900"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-rose-950/80 px-2 py-1 text-xs text-amber-100/80 hover:bg-rose-900"
                 title="重置裁剪位置"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -259,7 +259,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-900/70 px-2 py-1 text-xs text-rose-200 hover:bg-rose-800"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-rose-900/70 px-2 py-1 text-xs text-rose-200 hover:bg-rose-800"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 移除
@@ -272,7 +272,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="mx-auto flex cursor-grab items-center justify-center overflow-hidden rounded-lg border border-amber-300/40 bg-black active:cursor-grabbing"
+            className="mx-auto flex max-w-full cursor-grab items-center justify-center overflow-hidden rounded-lg border border-amber-300/40 bg-black active:cursor-grabbing"
             style={{
               width: ratio === '1:1' ? '200px' : '228px',
               height: ratio === '1:1' ? '200px' : '171px',

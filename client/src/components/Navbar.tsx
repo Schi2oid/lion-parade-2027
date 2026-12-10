@@ -5,7 +5,7 @@ function LionEmblemMark() {
   return (
     <svg
       viewBox="0 0 36 36"
-      className="h-8 w-8 shrink-0 drop-shadow-[0_4px_12px_rgba(251,191,36,0.35)]"
+      className="h-7 w-7 shrink-0 drop-shadow-[0_4px_12px_rgba(251,191,36,0.35)] sm:h-8 sm:w-8"
       aria-hidden="true"
     >
       <defs>
@@ -47,28 +47,28 @@ export function Navbar() {
   const { pathname } = useLocation();
 
   const navItems = [
-    { to: '/', label: '首页', icon: Home },
-    { to: '/workshop', label: '定制工坊', icon: Sparkles },
-    { to: '/guess-song', label: '新年猜歌', icon: Music },
-    { to: '/plaza', label: '游行广场', icon: Trees },
+    { to: '/', label: '首页', shortLabel: '首页', icon: Home },
+    { to: '/workshop', label: '定制工坊', shortLabel: '工坊', icon: Sparkles },
+    { to: '/guess-song', label: '新年猜歌', shortLabel: '猜歌', icon: Music },
+    { to: '/plaza', label: '游行广场', shortLabel: '广场', icon: Trees },
   ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-amber-200/12 bg-[#160308]/65 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="group flex items-center gap-2.5">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+        <Link to="/" className="group flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <LionEmblemMark />
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold tracking-wider text-amber-50 transition group-hover:text-amber-200 sm:text-base">
+            <span className="whitespace-nowrap text-[13px] font-bold tracking-normal text-amber-50 transition group-hover:text-amber-200 sm:text-base sm:tracking-wider">
               攻城狮大游行
             </span>
-            <span className="hidden rounded-full border border-amber-300/30 bg-rose-950/65 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-amber-200/90 sm:inline-flex">
+            <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-amber-300/30 bg-rose-950/65 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-amber-200/90 md:inline-flex">
               2027 新年晚会
             </span>
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-1.5">
+        <nav className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto sm:gap-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.to;
@@ -76,14 +76,15 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition sm:px-3.5 sm:text-sm md:px-4 ${
                   active
                     ? 'border border-amber-300/60 bg-gradient-to-r from-amber-300/20 via-amber-400/20 to-rose-500/20 text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
                     : 'border border-transparent text-amber-100/70 hover:border-amber-200/20 hover:bg-white/5 hover:text-amber-50'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${active ? 'text-amber-300' : ''}`} />
-                <span>{item.label}</span>
+                <Icon className={`hidden h-3.5 w-3.5 shrink-0 sm:block ${active ? 'text-amber-300' : ''}`} />
+                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </Link>
             );
           })}

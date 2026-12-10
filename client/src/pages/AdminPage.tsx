@@ -94,7 +94,7 @@ function formatDateTime(iso: string | null): string {
 function StatusBadge({ status }: { status: ReviewStatus }) {
   if (status === 'approved') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-200">
+      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-200">
         <CheckCircle2 className="h-3.5 w-3.5" />
         已通过
       </span>
@@ -102,14 +102,14 @@ function StatusBadge({ status }: { status: ReviewStatus }) {
   }
   if (status === 'rejected') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/50 bg-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-200">
+      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-rose-400/50 bg-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-200">
         <XCircle className="h-3.5 w-3.5" />
         不通过
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/45 bg-amber-400/15 px-2.5 py-0.5 text-xs font-bold text-amber-200">
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-300/45 bg-amber-400/15 px-2.5 py-0.5 text-xs font-bold text-amber-200">
       <Clock className="h-3.5 w-3.5" />
       待审核
     </span>
@@ -387,7 +387,7 @@ export function AdminPage() {
                     if (loginError) setLoginError(null);
                   }}
                   placeholder="请输入后台访问密码"
-                  className="w-full rounded-xl border border-amber-300/30 bg-[#140308] py-3 pl-4 pr-11 text-sm text-white placeholder-amber-100/30 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/20"
+                  className="w-full rounded-xl border border-amber-300/30 bg-[#140308] py-3 pl-4 pr-11 text-base text-white placeholder-amber-100/30 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/20 sm:text-sm"
                 />
                 <button
                   type="button"
@@ -457,7 +457,7 @@ export function AdminPage() {
             type="button"
             onClick={() => void loadList()}
             disabled={loadingList}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:border-amber-300/60 hover:bg-rose-900/80 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:border-amber-300/60 hover:bg-rose-900/80 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingList ? 'animate-spin' : ''}`} />
             <span>刷新数据</span>
@@ -466,7 +466,7 @@ export function AdminPage() {
           <button
             type="button"
             onClick={() => void handleExportReviews()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25"
           >
             <Download className="h-3.5 w-3.5" />
             <span>导出审核记录 JSON</span>
@@ -474,7 +474,7 @@ export function AdminPage() {
 
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200/20 bg-black/25 px-3 py-2 text-xs font-medium text-amber-100/80 transition hover:border-amber-300/40 hover:text-white"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200/20 bg-black/25 px-3 py-2 text-xs font-medium text-amber-100/80 transition hover:border-amber-300/40 hover:text-white"
           >
             <Home className="h-3.5 w-3.5" />
             <span>返回前台</span>
@@ -483,7 +483,7 @@ export function AdminPage() {
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-950/80 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-900/80"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-400/35 bg-rose-950/80 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-900/80"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>退出登录</span>
@@ -500,7 +500,7 @@ export function AdminPage() {
             setStatusFilter('all');
             setSearchQuery('');
           }}
-          className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
+          className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
             activeTab === 'avatars'
               ? 'border-amber-300 bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow-lg'
               : 'border-amber-300/25 bg-[#22060e]/85 text-amber-100/80 hover:border-amber-300/50 hover:text-amber-50'
@@ -526,7 +526,7 @@ export function AdminPage() {
             setStatusFilter('all');
             setSearchQuery('');
           }}
-          className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
+          className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
             activeTab === 'wishes'
               ? 'border-amber-300 bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow-lg'
               : 'border-amber-300/25 bg-[#22060e]/85 text-amber-100/80 hover:border-amber-300/50 hover:text-amber-50'
@@ -612,7 +612,7 @@ export function AdminPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id as StatusFilter)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                className={`whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                   active
                     ? 'bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow'
                     : 'bg-rose-950/60 text-amber-100/75 hover:bg-rose-900/70 hover:text-amber-50'
@@ -647,7 +647,7 @@ export function AdminPage() {
                 ? '搜索昵称、祝福语或记录 ID…'
                 : '搜索曲目名称、歌手、寄语或 ID…'
             }
-            className="w-full rounded-xl border border-amber-300/25 bg-[#140308] py-2 pl-9 pr-3 text-xs text-white placeholder-amber-100/35 outline-none focus:border-amber-300"
+            className="w-full rounded-xl border border-amber-300/25 bg-[#140308] py-2 pl-9 pr-3 text-base text-white placeholder-amber-100/35 outline-none focus:border-amber-300 sm:text-xs"
           />
         </div>
       </section>
@@ -716,7 +716,7 @@ export function AdminPage() {
                           <StatusBadge status={item.reviewStatus} />
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-amber-100/55">
-                          <span className="font-mono">{item.id}</span>
+                          <span className="break-all font-mono">{item.id}</span>
                           <span>提交：{formatDateTime(item.createdAt)}</span>
                           {item.reviewedAt && (
                             <span>审核：{formatDateTime(item.reviewedAt)}</span>
@@ -727,7 +727,7 @@ export function AdminPage() {
                       <button
                         type="button"
                         onClick={() => setPreview3DItem(item)}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
+                        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>3D 预览</span>
@@ -823,7 +823,7 @@ export function AdminPage() {
                           }))
                         }
                         placeholder="审核备注（选填，例如：照片清晰可上大屏 / 照片含敏感信息）"
-                        className="w-full rounded-xl border border-amber-300/20 bg-[#140308] px-3 py-2 text-xs text-white placeholder-amber-100/35 outline-none focus:border-amber-300"
+                        className="w-full rounded-xl border border-amber-300/20 bg-[#140308] px-3 py-2 text-base text-white placeholder-amber-100/35 outline-none focus:border-amber-300 sm:text-xs"
                       />
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -831,7 +831,7 @@ export function AdminPage() {
                           type="button"
                           disabled={isSaving}
                           onClick={() => void handleReview(item.id, 'approved')}
-                          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                          className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             item.reviewStatus === 'approved'
                               ? 'border border-emerald-400 bg-emerald-500/30 text-emerald-100'
                               : 'bg-emerald-600/85 text-white hover:bg-emerald-500'
@@ -845,7 +845,7 @@ export function AdminPage() {
                           type="button"
                           disabled={isSaving}
                           onClick={() => void handleReview(item.id, 'rejected')}
-                          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                          className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             item.reviewStatus === 'rejected'
                               ? 'border border-rose-400 bg-rose-500/35 text-rose-100'
                               : 'bg-rose-700/85 text-white hover:bg-rose-600'
@@ -860,7 +860,7 @@ export function AdminPage() {
                             type="button"
                             disabled={isSaving}
                             onClick={() => void handleReview(item.id, 'pending')}
-                            className="inline-flex items-center justify-center gap-1 rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100/85 transition hover:bg-rose-900/80 disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100/85 transition hover:bg-rose-900/80 disabled:opacity-50"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             <span>重置待审</span>
@@ -908,7 +908,7 @@ export function AdminPage() {
                             <StatusBadge status={wish.reviewStatus} />
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-amber-100/55">
-                            <span className="font-mono">{wish.id}</span>
+                            <span className="break-all font-mono">{wish.id}</span>
                             <span>提交：{formatDateTime(wish.createdAt)}</span>
                             {wish.reviewedAt && (
                               <span>审核：{formatDateTime(wish.reviewedAt)}</span>
@@ -949,7 +949,7 @@ export function AdminPage() {
                           }))
                         }
                         placeholder="审核备注（选填，例如：已排入正式歌单 / 曲目不合适）"
-                        className="w-full rounded-xl border border-amber-300/20 bg-[#140308] px-3 py-2 text-xs text-white placeholder-amber-100/35 outline-none focus:border-amber-300"
+                        className="w-full rounded-xl border border-amber-300/20 bg-[#140308] px-3 py-2 text-base text-white placeholder-amber-100/35 outline-none focus:border-amber-300 sm:text-xs"
                       />
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -957,7 +957,7 @@ export function AdminPage() {
                           type="button"
                           disabled={isSaving}
                           onClick={() => void handleReviewWish(wish.id, 'approved')}
-                          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                          className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             wish.reviewStatus === 'approved'
                               ? 'border border-emerald-400 bg-emerald-500/30 text-emerald-100'
                               : 'bg-emerald-600/85 text-white hover:bg-emerald-500'
@@ -971,7 +971,7 @@ export function AdminPage() {
                           type="button"
                           disabled={isSaving}
                           onClick={() => void handleReviewWish(wish.id, 'rejected')}
-                          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                          className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             wish.reviewStatus === 'rejected'
                               ? 'border border-rose-400 bg-rose-500/35 text-rose-100'
                               : 'bg-rose-700/85 text-white hover:bg-rose-600'
@@ -986,7 +986,7 @@ export function AdminPage() {
                             type="button"
                             disabled={isSaving}
                             onClick={() => void handleReviewWish(wish.id, 'pending')}
-                            className="inline-flex items-center justify-center gap-1 rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100/85 transition hover:bg-rose-900/80 disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100/85 transition hover:bg-rose-900/80 disabled:opacity-50"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             <span>重置待审</span>
@@ -1061,7 +1061,7 @@ export function AdminPage() {
               </button>
             </div>
 
-            <div className="h-[400px] w-full bg-[#21060d]">
+            <div className="h-[300px] w-full bg-[#21060d] sm:h-[400px]">
               <Canvas
                 shadows
                 camera={{ position: [0, 1.35, 5.2], fov: 42 }}

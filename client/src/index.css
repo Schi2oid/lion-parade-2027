@@ -18,6 +18,16 @@
       sans-serif;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     background-color: #160408;
     background-image: radial-gradient(
@@ -181,6 +191,25 @@
 
 .animate-gacha-emblem-pulse {
   animation: gacha-emblem-pulse 0.55s ease-in-out infinite;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.h-screen-nav {
+  height: calc(100vh - 3.5rem);
+  height: calc(100dvh - 3.5rem);
+}
+
+.min-h-screen-nav {
+  min-height: calc(100vh - 3.5rem);
+  min-height: calc(100dvh - 3.5rem);
 }
 
 /* Custom subtle scrollbars */

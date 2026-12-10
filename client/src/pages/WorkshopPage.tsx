@@ -493,7 +493,7 @@ export function WorkshopPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* 左侧：3D 新春舞台视口 */}
         <section className="lg:col-span-7">
-          <div className="relative h-[430px] overflow-hidden rounded-3xl border border-amber-300/30 bg-[#21060d] shadow-[0_20px_60px_rgba(127,29,29,0.45)] sm:h-[540px]">
+          <div className="relative h-[340px] overflow-hidden rounded-3xl border border-amber-300/30 bg-[#21060d] shadow-[0_20px_60px_rgba(127,29,29,0.45)] sm:h-[480px] lg:h-[540px]">
             <CornerOrnaments />
 
             <Canvas
@@ -534,8 +534,8 @@ export function WorkshopPage() {
                   bubbleSlot={
                     blessing.trim() ? (
                       <Html center distanceFactor={5.8} zIndexRange={[10, 0]}>
-                        <div className="pointer-events-none w-[250px] whitespace-normal rounded-2xl border border-amber-300/75 bg-rose-950/92 px-3.5 py-2 text-center shadow-lg sm:w-[270px]">
-                          <div className="text-xs leading-snug text-white">
+                        <div className="pointer-events-none w-[210px] whitespace-normal rounded-2xl border border-amber-300/75 bg-rose-950/92 px-3 py-1.5 text-center shadow-lg sm:w-[270px] sm:px-3.5 sm:py-2">
+                          <div className="text-[11px] leading-snug text-white sm:text-xs">
                             {blessing.trim()}
                           </div>
                         </div>
@@ -576,28 +576,28 @@ export function WorkshopPage() {
 
             {/* 盲盒/随机提示浮层 */}
             {toastText && !gachaBanner && (
-              <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full border border-amber-300/60 bg-rose-950/90 px-4 py-1.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur">
+              <div className="pointer-events-none absolute left-1/2 top-4 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate rounded-full border border-amber-300/60 bg-rose-950/90 px-4 py-1.5 text-center text-xs font-semibold text-amber-200 shadow-lg backdrop-blur">
                 ✨ {toastText}
               </div>
             )}
 
             {/* 视口底部极简 3 个快捷操作 */}
-            <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+            <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-1.5 sm:inset-x-3 sm:bottom-3 sm:gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={handleRandomize}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/40 bg-[#2d0912]/85 px-3 py-1.5 text-xs font-semibold text-amber-100 backdrop-blur transition hover:border-amber-300 hover:bg-rose-900/90"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/40 bg-[#2d0912]/85 px-2.5 py-1.5 text-[11px] font-semibold text-amber-100 backdrop-blur transition hover:border-amber-300 hover:bg-rose-900/90 sm:px-3 sm:text-xs"
                 >
-                  <Shuffle className="h-3.5 w-3.5 text-amber-300" />
+                  <Shuffle className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                   <span>随机装扮</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setBlindBoxOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/40 bg-gradient-to-r from-rose-700/90 to-amber-600/85 px-3 py-1.5 text-xs font-semibold text-amber-50 backdrop-blur transition hover:brightness-110"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/40 bg-gradient-to-r from-rose-700/90 to-amber-600/85 px-2.5 py-1.5 text-[11px] font-semibold text-amber-50 backdrop-blur transition hover:brightness-110 sm:px-3 sm:text-xs"
                 >
-                  <Gift className="h-3.5 w-3.5 text-amber-200" />
+                  <Gift className="h-3.5 w-3.5 shrink-0 text-amber-200" />
                   <span>再来一次</span>
                 </button>
               </div>
@@ -605,9 +605,9 @@ export function WorkshopPage() {
               <button
                 type="button"
                 onClick={() => controlsRef.current?.reset()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200/20 bg-[#2d0912]/80 px-3 py-1.5 text-xs font-medium text-amber-100/80 backdrop-blur transition hover:border-amber-300/40 hover:text-white"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200/20 bg-[#2d0912]/80 px-2.5 py-1.5 text-[11px] font-medium text-amber-100/80 backdrop-blur transition hover:border-amber-300/40 hover:text-white sm:px-3 sm:text-xs"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                 <span>重置视角</span>
               </button>
             </div>
@@ -621,25 +621,25 @@ export function WorkshopPage() {
             <button
               type="button"
               onClick={() => setActiveStep('appearance')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition sm:text-sm ${
+              className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl py-2 text-xs font-bold transition sm:text-sm ${
                 activeStep === 'appearance'
                   ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-rose-950 shadow'
                   : 'text-amber-100/70 hover:text-amber-100'
               }`}
             >
-              <Palette className="h-4 w-4" />
+              <Palette className="h-4 w-4 shrink-0" />
               <span>1. 换装造型</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveStep('blessing')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition sm:text-sm ${
+              className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl py-2 text-xs font-bold transition sm:text-sm ${
                 activeStep === 'blessing'
                   ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-rose-950 shadow'
                   : 'text-amber-100/70 hover:text-amber-100'
               }`}
             >
-              <SparklesIcon className="h-4 w-4" />
+              <SparklesIcon className="h-4 w-4 shrink-0" />
               <span>2. 祝福与海报</span>
             </button>
           </div>
@@ -727,13 +727,13 @@ export function WorkshopPage() {
                         if (submitError) setSubmitError(null);
                       }}
                       placeholder="输入你的名字或新年昵称…"
-                      className="flex-1 rounded-xl border border-amber-300/25 bg-[#19040a] px-3.5 py-2.5 text-sm text-white placeholder-amber-100/35 outline-none transition focus:border-amber-300"
+                      className="min-w-0 flex-1 rounded-xl border border-amber-300/25 bg-[#19040a] px-3.5 py-2.5 text-base text-white placeholder-amber-100/35 outline-none transition focus:border-amber-300 sm:text-sm"
                     />
                     <button
                       type="button"
                       onClick={handleRandomNickname}
                       title="随机新年昵称"
-                      className="inline-flex items-center gap-1 rounded-xl border border-amber-300/30 bg-rose-950/75 px-3 text-xs font-semibold text-amber-200 transition hover:border-amber-300 hover:bg-rose-900/80"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/75 px-3 text-xs font-semibold text-amber-200 transition hover:border-amber-300 hover:bg-rose-900/80"
                     >
                       <Dices className="h-4 w-4" />
                       <span className="hidden sm:inline">随机</span>
@@ -792,7 +792,7 @@ export function WorkshopPage() {
                           <button
                             type="button"
                             onClick={() => setBlessingSegment(seg.id)}
-                            className="flex-1 text-left"
+                            className="flex-1 whitespace-nowrap text-left"
                           >
                             {seg.label}
                           </button>
@@ -818,7 +818,7 @@ export function WorkshopPage() {
                             key={item}
                             type="button"
                             onClick={() => handlePickSegment('time', { time: idx })}
-                            className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                            className={`rounded-full border px-2.5 py-1.5 text-xs transition sm:py-1 ${
                               blessingPick.time === idx
                                 ? 'border-sky-300 bg-sky-400/20 font-semibold text-sky-100'
                                 : 'border-amber-300/20 bg-rose-950/60 text-amber-100/85 hover:border-sky-300/60'
@@ -839,7 +839,7 @@ export function WorkshopPage() {
                             onClick={() =>
                               handlePickSegment('target', { target: idx })
                             }
-                            className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                            className={`rounded-full border px-2.5 py-1.5 text-xs transition sm:py-1 ${
                               blessingPick.target === idx
                                 ? 'border-pink-300 bg-pink-400/20 font-semibold text-pink-100'
                                 : 'border-amber-300/20 bg-rose-950/60 text-amber-100/85 hover:border-pink-300/60'
@@ -885,7 +885,7 @@ export function WorkshopPage() {
                                       wish: wIdx,
                                     })
                                   }
-                                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                                  className={`rounded-full border px-2.5 py-1.5 text-xs transition sm:py-1 ${
                                     active
                                       ? 'border-amber-300 bg-amber-400/20 font-semibold text-amber-50'
                                       : 'border-amber-300/20 bg-rose-950/60 text-amber-100/85 hover:border-amber-300/60'
@@ -973,13 +973,13 @@ export function WorkshopPage() {
 
       {/* 本地海报预览弹窗 */}
       {posterUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120307]/85 p-4 backdrop-blur-md">
-          <div className="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-amber-300/50 bg-gradient-to-b from-[#3d0a16] via-[#27060f] to-[#1a0409] shadow-[0_24px_80px_rgba(245,158,11,0.28)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120307]/85 p-3 backdrop-blur-md sm:p-4">
+          <div className="relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-amber-300/50 bg-gradient-to-b from-[#3d0a16] via-[#27060f] to-[#1a0409] shadow-[0_24px_80px_rgba(245,158,11,0.28)]">
             <CornerOrnaments />
 
-            <div className="relative z-10 flex items-center justify-between border-b border-amber-300/20 bg-gradient-to-r from-rose-950/80 via-amber-500/10 to-rose-950/80 px-5 py-3.5">
-              <div>
-                <h3 className="text-base font-extrabold tracking-wide text-amber-200">
+            <div className="relative z-10 flex items-center justify-between gap-2 border-b border-amber-300/20 bg-gradient-to-r from-rose-950/80 via-amber-500/10 to-rose-950/80 px-4 py-3 sm:px-5 sm:py-3.5">
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold tracking-wide text-amber-200 sm:text-base">
                   你的 2027 新年典藏海报已生成
                 </h3>
                 <p className="text-xs text-amber-100/75">
@@ -991,14 +991,14 @@ export function WorkshopPage() {
               <button
                 type="button"
                 onClick={() => setPosterUrl(null)}
-                className="rounded-lg px-2.5 py-1 text-xs font-medium text-amber-100/75 transition hover:bg-rose-900/65 hover:text-white"
+                className="shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium text-amber-100/75 transition hover:bg-rose-900/65 hover:text-white"
               >
                 关闭
               </button>
             </div>
 
             {(photo || (lastSubmitWasUpdate && myAvatar?.hasPhoto)) && (
-              <div className="relative z-10 border-b border-amber-300/20 bg-gradient-to-r from-amber-500/15 via-rose-600/15 to-amber-500/15 px-5 py-2.5 text-xs font-medium leading-relaxed text-amber-100">
+              <div className="relative z-10 border-b border-amber-300/20 bg-gradient-to-r from-amber-500/15 via-rose-600/15 to-amber-500/15 px-4 py-2.5 text-xs font-medium leading-relaxed text-amber-100 sm:px-5">
                 ✨ 提交的昵称与头像可能和你的小狮子一起出现在晚会现场，将你的祝福弹幕广播给大家！
               </div>
             )}
@@ -1007,7 +1007,7 @@ export function WorkshopPage() {
               <img
                 src={posterUrl}
                 alt="2027 攻城狮新年海报"
-                className="mx-auto max-h-[64vh] rounded-2xl border border-amber-300/40 object-contain shadow-[0_16px_48px_rgba(245,158,11,0.22)]"
+                className="mx-auto max-h-[54dvh] rounded-2xl border border-amber-300/40 object-contain shadow-[0_16px_48px_rgba(245,158,11,0.22)] sm:max-h-[64vh]"
               />
             </div>
 

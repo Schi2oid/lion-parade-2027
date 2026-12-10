@@ -22,6 +22,8 @@ import {
 const MAX_PLAZA_LIONS = 18;
 const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 8.5, 17.6);
 const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 1.0, -1.2);
+const PORTRAIT_CAMERA_POS = new THREE.Vector3(0, 10.6, 22.5);
+const PORTRAIT_CAMERA_TARGET = new THREE.Vector3(0, 0.8, -0.8);
 const FOLLOW_TARGET_Y = 1.15;
 const FOLLOW_IDEAL_DIST = 5.4;
 const FOLLOW_IDEAL_HEIGHT = 3.1;
@@ -51,10 +53,12 @@ const LionBlessingSprite = memo(function LionBlessingSprite({
   blessing,
   isMine,
   visible,
+  compact,
 }: {
   blessing: string;
   isMine: boolean;
   visible: boolean;
+  compact: boolean;
 }) {
   const texture = useMemo(
     () => createBlessingCardTexture(blessing, isMine),
@@ -67,10 +71,18 @@ const LionBlessingSprite = memo(function LionBlessingSprite({
     };
   }, [texture]);
 
+  const spriteScale: [number, number, number] = compact
+    ? isMine
+      ? [3.65, 1.26, 1]
+      : [3.25, 1.12, 1]
+    : isMine
+      ? [4.85, 1.67, 1]
+      : [4.5, 1.55, 1];
+
   return (
     <sprite
       position={[0, 0.64, 0]}
-      scale={isMine ? [4.85, 1.67, 1] : [4.5, 1.55, 1]}
+      scale={spriteScale}
       visible={visible}
       renderOrder={isMine ? 20 : 10}
     >
@@ -89,12 +101,14 @@ const PlazaLionItem = memo(function PlazaLionItem({
   initialAgent,
   isMine,
   showLabels,
+  compactLabels,
   registerGroup,
 }: {
   avatar: PlazaAvatar;
   initialAgent: LionAgentState;
   isMine: boolean;
   showLabels: boolean;
+  compactLabels: boolean;
   registerGroup: (id: string, group: THREE.Group | null) => void;
 }) {
   const mineRingGeo = useMemo(() => getMineRingGeo(), []);
@@ -124,6 +138,7 @@ const PlazaLionItem = memo(function PlazaLionItem({
             blessing={avatar.blessing}
             isMine={isMine}
             visible={showLabels}
+            compact={compactLabels}
           />
         }
       />
@@ -135,11 +150,13 @@ function PlazaLionCrowd({
   visibleLions,
   lastCreatedId,
   showLabels,
+  compactLabels,
   mineAgentRef,
 }: {
   visibleLions: PlazaAvatar[];
   lastCreatedId: string | null;
   showLabels: boolean;
+  compactLabels: boolean;
   mineAgentRef: React.MutableRefObject<{ x: number; z: number; yaw: number } | null>;
 }) {
   const agents = useMemo(() => createPlazaAgents(visibleLions), [visibleLions]);
@@ -235,6 +252,7 @@ function PlazaLionCrowd({
           initialAgent={agents[idx]}
           isMine={lion.id === lastCreatedId}
           showLabels={showLabels}
+          compactLabels={compactLabels}
           registerGroup={registerGroup}
         />
       ))}
@@ -251,17 +269,30 @@ function PlazaCameraController({
   mineAgentRef: React.MutableRefObject<{ x: number; z: number; yaw: number } | null>;
   controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
 }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
+  const isPortrait = size.width < size.height;
+  const isFollowingRef = useRef(isFollowing);
+  isFollowingRef.current = isFollowing;
   const prevFollowingRef = useRef(false);
   const enteringFollowRef = useRef(false);
   const returningOverviewRef = useRef(false);
 
   useEffect(() => {
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = isPortrait ? 54 : 44;
+      camera.updateProjectionMatrix();
+    }
     const controls = controlsRef.current;
-    if (!controls) return;
-    controls.target.copy(DEFAULT_CAMERA_TARGET);
-    controls.update();
-  }, [controlsRef]);
+    if (!isFollowingRef.current) {
+      const targetPos = isPortrait ? PORTRAIT_CAMERA_POS : DEFAULT_CAMERA_POS;
+      const targetLook = isPortrait ? PORTRAIT_CAMERA_TARGET : DEFAULT_CAMERA_TARGET;
+      camera.position.copy(targetPos);
+      if (controls) {
+        controls.target.copy(targetLook);
+        controls.update();
+      }
+    }
+  }, [camera, controlsRef, isPortrait]);
 
   useEffect(() => {
     const controls = controlsRef.current;
@@ -327,13 +358,15 @@ function PlazaCameraController({
       }
       controls.update();
     } else if (returningOverviewRef.current) {
+      const overviewPos = isPortrait ? PORTRAIT_CAMERA_POS : DEFAULT_CAMERA_POS;
+      const overviewTarget = isPortrait ? PORTRAIT_CAMERA_TARGET : DEFAULT_CAMERA_TARGET;
       const damp = 1 - Math.exp(-5.5 * dt);
-      controls.target.lerp(DEFAULT_CAMERA_TARGET, damp);
-      camera.position.lerp(DEFAULT_CAMERA_POS, damp);
+      controls.target.lerp(overviewTarget, damp);
+      camera.position.lerp(overviewPos, damp);
       controls.update();
       if (
-        camera.position.distanceTo(DEFAULT_CAMERA_POS) < 0.08 &&
-        controls.target.distanceTo(DEFAULT_CAMERA_TARGET) < 0.05
+        camera.position.distanceTo(overviewPos) < 0.08 &&
+        controls.target.distanceTo(overviewTarget) < 0.05
       ) {
         returningOverviewRef.current = false;
       }
@@ -354,6 +387,17 @@ export function PlazaPage() {
   const [showLabels, setShowLabels] = useState(true);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followHint, setFollowHint] = useState<string | null>(null);
+  const [isCompactViewport, setIsCompactViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false,
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      setIsCompactViewport(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const mineAgentRef = useRef<{ x: number; z: number; yaw: number } | null>(null);
@@ -393,8 +437,63 @@ export function PlazaPage() {
     setIsFollowing((v) => !v);
   };
 
+  const renderActionButtons = (compact: boolean) => {
+    const btnSize = compact
+      ? 'px-2.5 py-2 text-[11px] sm:px-3 sm:text-xs'
+      : 'px-3 py-2 text-xs';
+    return (
+      <>
+        <button
+          type="button"
+          onClick={handleToggleFollow}
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border font-medium backdrop-blur transition ${btnSize} ${
+            isFollowing
+              ? 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.28)]'
+              : 'border-amber-300/25 bg-[#290710]/85 text-amber-100 hover:border-amber-300/50 hover:bg-rose-900/80'
+          }`}
+        >
+          <LocateFixed className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+          <span>{isFollowing ? '退出跟随' : '跟随我的狮'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowLabels((v) => !v)}
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/25 bg-[#290710]/85 font-medium text-amber-100 backdrop-blur transition hover:border-amber-300/50 hover:bg-rose-900/80 ${btnSize}`}
+        >
+          {showLabels ? (
+            <EyeOff className="h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <Eye className="h-3.5 w-3.5 shrink-0" />
+          )}
+          <span>{showLabels ? '隐藏祝福' : '显示祝福'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSeedOffset((s) => s + 5);
+            void fetchPlazaAvatars();
+          }}
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/35 bg-[#290710]/85 font-medium text-amber-200 backdrop-blur transition hover:bg-rose-900/80 ${btnSize}`}
+        >
+          <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+          <span>换一批</span>
+        </button>
+
+        <Link
+          to="/workshop"
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-300 to-orange-500 font-bold text-rose-950 shadow-lg shadow-amber-500/25 transition hover:brightness-105 ${btnSize}`}
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <span>{hasOwnLion ? '修改我的狮' : '去定制我的'}</span>
+        </Link>
+      </>
+    );
+  };
+
   return (
-    <main className="relative h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-[#140712]">
+    <main className="h-screen-nav relative w-full overflow-hidden bg-[#140712]">
       <Canvas
         dpr={[1, 1.5]}
         shadows={false}
@@ -472,6 +571,7 @@ export function PlazaPage() {
           visibleLions={visibleLions}
           lastCreatedId={lastCreatedId}
           showLabels={showLabels}
+          compactLabels={isCompactViewport}
           mineAgentRef={mineAgentRef}
         />
 
@@ -485,86 +585,48 @@ export function PlazaPage() {
           ref={controlsRef}
           enablePan={false}
           minDistance={isFollowing ? 3.2 : 6.5}
-          maxDistance={28}
+          maxDistance={isCompactViewport ? 34 : 28}
           minPolarAngle={0.22}
           maxPolarAngle={Math.PI / 2 - 0.08}
         />
       </Canvas>
 
-      {/* 左上角精简广场状态 */}
-      <div className="pointer-events-none absolute left-4 top-4">
-        <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-2xl border border-amber-300/35 bg-[#290710]/85 px-4 py-2.5 backdrop-blur-md">
-          <span className="text-sm font-bold text-amber-100">
-            2027 燕园新年游行广场
-          </span>
-          <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
-            {visibleLions.length} 只巡游中
-          </span>
-        </div>
-      </div>
+      {/* 顶部 HUD：桌面端左右分栏，移动端仅展示状态栏与提示，操作坞移至底部 */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col items-start gap-2 sm:inset-x-4 sm:top-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex max-w-full flex-col items-start gap-2">
+          <div className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-2xl border border-amber-300/35 bg-[#290710]/85 px-3 py-2 backdrop-blur-md sm:gap-2.5 sm:px-4 sm:py-2.5">
+            <span className="truncate text-xs font-bold text-amber-100 sm:text-sm">
+              2027 燕园新年游行广场
+            </span>
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200 sm:px-2.5 sm:text-xs">
+              {visibleLions.length} 只巡游中
+            </span>
+          </div>
 
-      {/* 右上角精简操作栏 */}
-      <div className="absolute right-4 top-4 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={handleToggleFollow}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur transition ${
-            isFollowing
-              ? 'border-amber-300 bg-amber-400/25 text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.28)]'
-              : 'border-amber-300/25 bg-[#290710]/85 text-amber-100 hover:border-amber-300/50 hover:bg-rose-900/80'
-          }`}
-        >
-          <LocateFixed className="h-3.5 w-3.5 text-amber-300" />
-          <span>{isFollowing ? '退出跟随' : '跟随我的狮'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShowLabels((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/25 bg-[#290710]/85 px-3 py-2 text-xs font-medium text-amber-100 backdrop-blur transition hover:border-amber-300/50 hover:bg-rose-900/80"
-        >
-          {showLabels ? (
-            <EyeOff className="h-3.5 w-3.5" />
-          ) : (
-            <Eye className="h-3.5 w-3.5" />
+          {followHint && (
+            <div className="pointer-events-none max-w-full rounded-2xl border border-amber-300/60 bg-rose-950/92 px-3.5 py-1.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md">
+              {followHint}
+            </div>
           )}
-          <span>{showLabels ? '隐藏祝福' : '显示祝福'}</span>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setSeedOffset((s) => s + 5);
-            void fetchPlazaAvatars();
-          }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-[#290710]/85 px-3 py-2 text-xs font-medium text-amber-200 backdrop-blur transition hover:bg-rose-900/80"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>换一批</span>
-        </button>
-
-        <Link
-          to="/workshop"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-300 to-orange-500 px-3.5 py-2 text-xs font-bold text-rose-950 shadow-lg shadow-amber-500/25 transition hover:brightness-105"
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>{hasOwnLion ? '修改我的狮' : '去定制我的'}</span>
-        </Link>
+        <div className="hidden lg:pointer-events-auto lg:flex lg:flex-wrap lg:items-center lg:gap-2">
+          {renderActionButtons(false)}
+        </div>
       </div>
 
-      {/* 跟随模式底部提示 */}
-      {isFollowing && (
-        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-amber-300/45 bg-[#290710]/85 px-4 py-1.5 text-xs font-medium text-amber-100 shadow-lg backdrop-blur-md">
-          正在跟随你的攻城狮 · 拖动可自由旋转视角
-        </div>
-      )}
+      {/* 底部 HUD：跟随模式提示 + 移动/平板端操作坞 */}
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col items-center gap-2 pb-[env(safe-area-inset-bottom)] sm:inset-x-4 sm:bottom-4">
+        {isFollowing && (
+          <div className="pointer-events-none max-w-full rounded-full border border-amber-300/45 bg-[#290710]/88 px-3.5 py-1.5 text-center text-[11px] font-medium text-amber-100 shadow-lg backdrop-blur-md sm:px-4 sm:text-xs">
+            正在跟随你的攻城狮 · 拖动可自由旋转视角
+          </div>
+        )}
 
-      {/* 尚未创建攻城狮时的轻提示 */}
-      {followHint && (
-        <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-amber-300/60 bg-rose-950/92 px-4 py-1.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md">
-          {followHint}
+        <div className="pointer-events-auto grid w-full max-w-md grid-cols-2 gap-1.5 rounded-2xl border border-amber-300/25 bg-[#1b050c]/82 p-1.5 shadow-2xl backdrop-blur-md sm:flex sm:w-auto sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center sm:gap-2 sm:p-2 lg:hidden">
+          {renderActionButtons(true)}
         </div>
-      )}
+      </div>
     </main>
   );
 }
