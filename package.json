@@ -15,6 +15,7 @@
     "build:prod": "npm install --no-audit --no-fund && npm --prefix client install --no-audit --no-fund --include=dev && npm --prefix client run build",
     "backup": "node scripts/backup.mjs",
     "migrate:local": "node scripts/migrateLocalData.mjs",
+    "purge:smoke": "node scripts/purgeSmokeData.mjs",
     "hash-password": "node scripts/hashAdminPassword.mjs",
     "set-password": "node server/scripts/setAdminPassword.mjs"
   },
