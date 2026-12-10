@@ -1,0 +1,24 @@
+{
+  "name": "lion-parade-2027",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "2027 攻城狮大游行 · 新年晚会预热站（React + 3D 前端，Node 后端，PostgreSQL 持久化）",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server/src/index.mjs",
+    "dev": "node server/src/index.mjs",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client install --no-audit --no-fund --include=dev && npm --prefix client run build",
+    "build:prod": "npm install --no-audit --no-fund && npm --prefix client install --no-audit --no-fund --include=dev && npm --prefix client run build",
+    "backup": "node scripts/backup.mjs",
+    "migrate:local": "node scripts/migrateLocalData.mjs",
+    "hash-password": "node scripts/hashAdminPassword.mjs",
+    "set-password": "node server/scripts/setAdminPassword.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

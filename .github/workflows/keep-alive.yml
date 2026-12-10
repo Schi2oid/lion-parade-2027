@@ -1,0 +1,29 @@
+name: keep-alive
+
+# Render 免费 Web Service 在 15 分钟无访问后会休眠，首次访问需要约 1 分钟唤醒。
+# 这个定时任务每 10 分钟访问一次健康检查接口，让晚会期间的服务保持常驻。
+# 注意：请把下面的 SERVICE_URL 换成你自己的 Render 地址（部署完成后编辑此文件）。
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping health endpoint
+        env:
+          SERVICE_URL: https://lion-parade-2027.onrender.com
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "$SERVICE_URL/api/health" || true)
+            echo "attempt $i -> HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "健康检查未通过" >&2
+          exit 1

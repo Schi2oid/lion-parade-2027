@@ -1,0 +1,203 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family:
+      'PingFang SC',
+      'Microsoft YaHei',
+      'Hiragino Sans GB',
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
+  }
+
+  body {
+    background-color: #160408;
+    background-image: radial-gradient(
+      ellipse at top,
+      #4a0a16 0%,
+      #24060d 45%,
+      #160408 100%
+    );
+    background-attachment: fixed;
+  }
+}
+
+.bg-festive-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23fbbf24' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M36 6 L66 36 L36 66 L6 36 Z'/%3E%3Ccircle cx='36' cy='36' r='11'/%3E%3Ccircle cx='0' cy='0' r='9'/%3E%3Ccircle cx='72' cy='0' r='9'/%3E%3Ccircle cx='0' cy='72' r='9'/%3E%3Ccircle cx='72' cy='72' r='9'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.font-editorial-num {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-variant-numeric: lining-nums;
+}
+
+.text-gold-metallic {
+  background-image: linear-gradient(
+    135deg,
+    #fffbeb 0%,
+    #fde68a 34%,
+    #f59e0b 68%,
+    #fef3c7 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.glass-lacquer {
+  background: rgba(32, 6, 13, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 243, 199, 0.22),
+    0 20px 50px rgba(8, 1, 4, 0.65);
+}
+
+.bg-vignette-festive {
+  background: radial-gradient(
+    circle at 64% 48%,
+    rgba(251, 191, 36, 0) 24%,
+    rgba(22, 4, 8, 0.55) 78%,
+    rgba(13, 2, 5, 0.88) 100%
+  );
+}
+
+.bg-gacha-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(253, 224, 71, 0.32) 0deg 10deg,
+    rgba(251, 191, 36, 0.04) 10deg 22deg,
+    rgba(255, 251, 235, 0.42) 22deg 27deg,
+    rgba(245, 158, 11, 0.02) 27deg 40deg
+  );
+}
+
+.bg-gacha-flash {
+  background: radial-gradient(
+    circle at center,
+    #ffffff 0%,
+    #fffbeb 32%,
+    #fde68a 64%,
+    rgba(245, 158, 11, 0.92) 100%
+  );
+}
+
+@keyframes choice-pop {
+  0% {
+    transform: scale(1);
+  }
+  22% {
+    transform: scale(0.95);
+  }
+  58% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes choice-sheen {
+  0% {
+    transform: translateX(-120%) skewX(-22deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(420%) skewX(-22deg);
+    opacity: 0.4;
+  }
+}
+
+@keyframes choice-ripple {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes step-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gacha-flash-out {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes gacha-emblem-pulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+    filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.75));
+  }
+  50% {
+    transform: scale(1.08) rotate(2deg);
+    filter: drop-shadow(0 0 36px rgba(255, 251, 235, 0.98));
+  }
+}
+
+.animate-choice-pop {
+  animation: choice-pop 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-choice-sheen {
+  animation: choice-sheen 0.42s ease-out forwards;
+}
+
+.animate-choice-ripple {
+  animation: choice-ripple 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-step-enter {
+  animation: step-enter 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gacha-flash-out {
+  animation: gacha-flash-out 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-gacha-emblem-pulse {
+  animation: gacha-emblem-pulse 0.55s ease-in-out infinite;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(43, 9, 18, 0.45);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(251, 191, 36, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(251, 191, 36, 0.65);
+}

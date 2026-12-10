@@ -1,0 +1,28 @@
+# Render Blueprint（https://render.com/docs/blueprint-spec）
+# 用法：Render 控制台 → New → Blueprint → 选择本仓库 → Apply
+# 部署后还需要填写两个敏感变量：DATABASE_URL（Neon）与 ADMIN_PASSWORD_HASH
+services:
+  - type: web
+    name: lion-parade-2027
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: npm install --no-audit --no-fund && npm --prefix client install --no-audit --no-fund --include=dev && npm --prefix client run build
+    startCommand: node server/src/index.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: NODE_ENV
+        value: production
+      # 会话签名密钥，Render 自动生成 64 位随机值
+      - key: SESSION_SECRET
+        generateValue: true
+      # 管理员口令的 scrypt 哈希，部署时在控制台粘贴
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      # Neon 连接串，部署时在控制台粘贴
+      - key: DATABASE_URL
+        sync: false

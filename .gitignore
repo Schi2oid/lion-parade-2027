@@ -1,0 +1,30 @@
+# 依赖
+node_modules/
+client/node_modules/
+.npm-cache/
+
+# 构建产物（Render 会在云端重新构建）
+client/dist/
+
+# 本地运行时数据：线上数据存放在 Neon 数据库里，不提交到仓库
+server/data/
+!server/data/.gitkeep
+
+# 密钥文件：线上通过环境变量注入
+server/config/admin-auth.json
+.env
+.env.local
+.env.*.local
+
+# 备份与临时文件
+backup/
+*.log
+*.tmp
+*.zip
+.DS_Store
+Thumbs.db
+.github-token
+.dev-test/
+
+# EdgeOne / 其他平台的本地部署状态
+.edgeone/
