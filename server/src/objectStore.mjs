@@ -151,23 +151,73 @@ function createFileSystemStore(rootDir) {
 /* PostgreSQL 驱动（Render + Neon 线上部署）                            */
 /* ------------------------------------------------------------------ */
 
-function normalizeConnectionString(raw) {
-  const url = String(raw || '').trim();
-  if (!url) throw new Error('DATABASE_URL 为空');
-  return url;
+/**
+ * 容错清洗连接串：
+ *  1. 去掉误粘贴的 `DATABASE_URL=` 前缀
+ *  2. 去掉包裹的引号
+ *  3. 缺少协议头时自动补 `postgresql://`
+ * 这样即使环境变量填得不规范，也不会退化成 key/value 解析（表现为 host=base）。
+ */
+function sanitizeConnectionString(raw) {
+  let value = String(raw ?? '').trim();
+  if (!value) throw new Error('DATABASE_URL 为空');
+
+  value = value.replace(/^DATABASE_URL\s*=\s*/i, '').trim();
+
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+
+  if (!/^postgres(ql)?:\/\//i.test(value)) {
+    if (value.includes('@')) {
+      value = `postgresql://${value}`;
+    }
+  }
+
+  return value;
 }
 
-function resolveSsl(connectionString) {
+function normalizeConnectionString(raw) {
+  const value = sanitizeConnectionString(raw);
+
+  // 不同版本的 pg 对 sslmode / channel_binding 的语义不一致，这里统一剥离，
+  // 由 resolveSsl() 显式决定 SSL 行为，避免出现 verify-full 与 require 的歧义。
+  try {
+    const url = new URL(value);
+    if (!url.hostname) {
+      throw new Error('连接串缺少主机名');
+    }
+    url.searchParams.delete('sslmode');
+    url.searchParams.delete('channel_binding');
+    url.searchParams.delete('ssl');
+    return {
+      connectionString: url.toString(),
+      host: url.hostname,
+      database: url.pathname.replace(/^\//, '') || null,
+    };
+  } catch (err) {
+    throw new Error(
+      `DATABASE_URL 格式不正确（应以 postgresql:// 开头）。当前值无法解析：${err.message}`,
+    );
+  }
+}
+
+function resolveSsl(rawValue) {
   if (process.env.DATABASE_SSL === 'false') return false;
-  if (/sslmode=disable/i.test(connectionString)) return false;
-  // Neon / Supabase / Render 等托管库均使用自签证书链，这里只做传输加密不做 CA 校验
+  if (/sslmode=disable/i.test(String(rawValue || ''))) return false;
+  // Neon / Supabase / Render 等托管库使用平台托管的证书链，这里只做传输加密不做 CA 校验
   return { rejectUnauthorized: false };
 }
 
 function createPostgresStore(databaseUrl) {
-  const connectionString = normalizeConnectionString(databaseUrl);
+  const { connectionString, host, database } = normalizeConnectionString(databaseUrl);
   let pool = null;
   let pgModule = null;
+
+  console.log(`[object-store] PostgreSQL 目标: ${host}/${database ?? ''}`);
 
   async function getPool() {
     if (pool) return pool;
@@ -183,7 +233,7 @@ function createPostgresStore(databaseUrl) {
     const PgPool = pgModule.Pool || pgModule.default?.Pool;
     pool = new PgPool({
       connectionString,
-      ssl: resolveSsl(connectionString),
+      ssl: resolveSsl(databaseUrl),
       max: Number(process.env.DATABASE_POOL_MAX || 5),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 15_000,

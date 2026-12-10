@@ -523,10 +523,19 @@ async function handleRequest(req, res) {
 }
 
 async function start() {
-  const store = await createObjectStore({
-    dataDir: path.resolve(__dirname, '../data'),
-    databaseUrl: process.env.DATABASE_URL,
-  });
+  let store;
+  try {
+    store = await createObjectStore({
+      dataDir: path.resolve(__dirname, '../data'),
+      databaseUrl: process.env.DATABASE_URL,
+    });
+  } catch (err) {
+    console.error('[startup] 数据库初始化失败：', err.message);
+    console.error(
+      '[startup] 请检查环境变量 DATABASE_URL，格式应为 postgresql://user:password@host/dbname?sslmode=require',
+    );
+    throw err;
+  }
   storageKind = store.kind;
 
   await initStorage(store);
