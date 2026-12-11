@@ -126,7 +126,7 @@ export const HEADWEAR_OPTIONS: SlotOption<HeadwearId>[] = [
   },
   {
     id: 'headphones',
-    label: '霓虹头戴耳机',
+    label: '炫彩头戴耳机',
     tag: '听见跨年好声音',
     accent: '#06b6d4',
     glbPath: '/assets/models/headwear/headphones.glb',
@@ -156,7 +156,7 @@ export const OUTFIT_OPTIONS: SlotOption<OutfitId>[] = [
   {
     id: 'hoodie',
     label: '机能赛博斗篷',
-    tag: '大廓形连帽 · 发光霓虹线',
+    tag: '大廓形连帽 · 发光灯带',
     accent: '#38bdf8',
     glbPath: '/assets/models/outfit/hoodie.glb',
   },
@@ -232,7 +232,7 @@ export const ANIMATION_OPTIONS: SlotOption<AnimationId>[] = [
   {
     id: 'Skate_Cruise',
     label: '滑板酷炫巡游',
-    tag: '脚踏霓虹滑板 · 压弯滑行',
+    tag: '脚踏流光滑板 · 压弯滑行',
     accent: '#22d3ee',
   },
   {
@@ -357,7 +357,7 @@ export const QUIZ_QUESTIONS: [
         id: 'q1_street',
         emoji: '🎆',
         title: '流光溢彩的街头潮夜',
-        desc: '霓虹与烟火交织，和合拍的朋友自由奔赴热夜',
+        desc: '街灯与烟火交织，和合拍的朋友自由奔赴热夜',
         traitKeyword: '自由灵魂',
         mapping: { outfit: 'street_bomber' },
       },

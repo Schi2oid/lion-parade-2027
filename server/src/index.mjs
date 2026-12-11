@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  authenticatePassword,
   checkRateLimit,
   clearLionCookies,
   clearLoginFailures,
@@ -14,7 +15,6 @@ import {
   revokeSession,
   verifyAdminRequest,
   verifyLionOwnerRequest,
-  verifyPassword,
 } from './auth.mjs';
 import {
   createSongWish,
@@ -415,7 +415,10 @@ async function handleRequest(req, res) {
 
   if (pathname === '/api/admin/session' && method === 'GET') {
     const session = verifyAdminRequest(req);
-    return sendJson(res, 200, { authenticated: session.valid });
+    return sendJson(res, 200, {
+      authenticated: session.valid,
+      role: session.valid ? session.role : null,
+    });
   }
 
   if (pathname === '/api/admin/login' && method === 'POST') {
@@ -432,17 +435,18 @@ async function handleRequest(req, res) {
 
     const body = await readJsonBody(req);
     const password = typeof body.password === 'string' ? body.password : '';
-    if (!verifyPassword(password)) {
+    const authResult = authenticatePassword(password);
+    if (!authResult) {
       recordLoginFailure(ip);
       return sendJson(res, 401, { ok: false, error: '访问密码不正确' });
     }
 
     clearLoginFailures(ip);
-    const cookieHeader = createSessionCookie();
+    const cookieHeader = createSessionCookie(authResult.role);
     return sendJson(
       res,
       200,
-      { ok: true },
+      { ok: true, role: authResult.role },
       { 'Set-Cookie': cookieHeader },
     );
   }
@@ -474,6 +478,7 @@ async function handleRequest(req, res) {
       const updated = await updateSubmissionReview(reviewMatch[1], {
         reviewStatus: String(body.reviewStatus || ''),
         reviewNote: body.reviewNote,
+        reviewerRole: session.role,
       });
       return sendJson(res, 200, { ok: true, ...updated });
     }
@@ -489,6 +494,7 @@ async function handleRequest(req, res) {
       const updated = await updateSongWishReview(wishReviewMatch[1], {
         reviewStatus: String(body.reviewStatus || ''),
         reviewNote: body.reviewNote,
+        reviewerRole: session.role,
       });
       return sendJson(res, 200, { ok: true, ...updated });
     }

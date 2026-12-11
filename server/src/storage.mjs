@@ -78,6 +78,7 @@ function buildReviewsPayload(recordsList) {
       status,
       reviewedAt: item.reviewedAt ?? null,
       reviewNote: item.reviewNote ?? '',
+      reviewRole: item.reviewRole ?? null,
     };
   }
 
@@ -122,6 +123,7 @@ function normalizeSubmissionRecord(parsed) {
       : 'pending',
     reviewedAt: parsed.reviewedAt ?? null,
     reviewNote: typeof parsed.reviewNote === 'string' ? parsed.reviewNote : '',
+    reviewRole: parsed.reviewRole === 'super' || parsed.reviewRole === 'admin' ? parsed.reviewRole : null,
     createdAt: String(parsed.createdAt ?? new Date(0).toISOString()),
     updatedAt: parsed.updatedAt ? String(parsed.updatedAt) : null,
   };
@@ -180,6 +182,8 @@ export function initStorage(createdStore) {
           item.reviewStatus = rev.status;
           item.reviewedAt = rev.reviewedAt;
           item.reviewNote = typeof rev.reviewNote === 'string' ? rev.reviewNote : item.reviewNote;
+          item.reviewRole =
+            rev.reviewRole === 'super' || rev.reviewRole === 'admin' ? rev.reviewRole : null;
           await writeJsonKey(submissionKey(item.id), item);
         }
       }
@@ -224,6 +228,7 @@ export async function createSubmission({
       reviewStatus: 'pending',
       reviewedAt: null,
       reviewNote: '',
+      reviewRole: null,
       createdAt,
     };
 
@@ -297,6 +302,7 @@ export async function updateSubmission(
       reviewStatus: 'pending',
       reviewedAt: null,
       reviewNote: '',
+      reviewRole: null,
       createdAt: String(parsed.createdAt ?? new Date().toISOString()),
       updatedAt: new Date().toISOString(),
     };
@@ -335,6 +341,7 @@ export function formatAdminRecord(item) {
     reviewStatus: item.reviewStatus,
     reviewedAt: item.reviewedAt,
     reviewNote: item.reviewNote ?? '',
+    reviewRole: item.reviewRole ?? null,
     createdAt: item.createdAt,
   };
 }
@@ -364,7 +371,10 @@ export async function listPublicPlazaAvatars() {
     .map(formatPublicPlazaRecord);
 }
 
-export async function updateSubmissionReview(id, { reviewStatus, reviewNote }) {
+export async function updateSubmissionReview(
+  id,
+  { reviewStatus, reviewNote, reviewerRole = 'admin' },
+) {
   if (!VALID_ID_RE.test(String(id || ''))) {
     const err = new Error('无效的记录 ID');
     err.statusCode = 400;
@@ -385,6 +395,16 @@ export async function updateSubmissionReview(id, { reviewStatus, reviewNote }) {
     }
 
     const parsed = JSON.parse(raw.toString('utf8'));
+    const actorRole = reviewerRole === 'super' ? 'super' : 'admin';
+
+    // 高级管理员判定不通过的记录，只有高级管理员本人可以再次修改，
+    // 避免普通管理员先重置为待审、再改为通过。
+    if (parsed.reviewStatus === 'rejected' && parsed.reviewRole === 'super' && actorRole !== 'super') {
+      const err = new Error('该记录已被高级管理员判定不通过，仅高级管理员可修改');
+      err.statusCode = 403;
+      throw err;
+    }
+
     const cleanNote =
       typeof reviewNote === 'string'
         ? reviewNote.trim().slice(0, 120)
@@ -395,6 +415,7 @@ export async function updateSubmissionReview(id, { reviewStatus, reviewNote }) {
       reviewStatus,
       reviewedAt: reviewStatus === 'pending' ? null : new Date().toISOString(),
       reviewNote: cleanNote,
+      reviewRole: reviewStatus === 'pending' ? null : actorRole,
     };
 
     await writeJsonKey(submissionKey(id), updated);
@@ -461,6 +482,7 @@ function normalizeSongWishRecord(raw) {
       : 'pending',
     reviewedAt: raw.reviewedAt ?? null,
     reviewNote: typeof raw.reviewNote === 'string' ? raw.reviewNote : '',
+    reviewRole: raw.reviewRole === 'super' || raw.reviewRole === 'admin' ? raw.reviewRole : null,
     createdAt: String(raw.createdAt ?? new Date(0).toISOString()),
   };
 }
@@ -510,6 +532,7 @@ export async function createSongWish({ songName, artist = '', note = '' }) {
       reviewStatus: 'pending',
       reviewedAt: null,
       reviewNote: '',
+      reviewRole: null,
       createdAt: new Date().toISOString(),
     };
     const payload = buildSongWishesPayload([record, ...items]);
@@ -527,7 +550,10 @@ export async function listSongWishes() {
   };
 }
 
-export async function updateSongWishReview(id, { reviewStatus, reviewNote }) {
+export async function updateSongWishReview(
+  id,
+  { reviewStatus, reviewNote, reviewerRole = 'admin' },
+) {
   if (!VALID_ID_RE.test(String(id || ''))) {
     const err = new Error('无效的许愿记录 ID');
     err.statusCode = 400;
@@ -549,6 +575,18 @@ export async function updateSongWishReview(id, { reviewStatus, reviewNote }) {
     }
 
     const existing = items[targetIdx];
+    const actorRole = reviewerRole === 'super' ? 'super' : 'admin';
+
+    if (
+      existing.reviewStatus === 'rejected' &&
+      existing.reviewRole === 'super' &&
+      actorRole !== 'super'
+    ) {
+      const err = new Error('该许愿已被高级管理员判定不通过，仅高级管理员可修改');
+      err.statusCode = 403;
+      throw err;
+    }
+
     const cleanNote =
       typeof reviewNote === 'string'
         ? reviewNote.trim().slice(0, 120)
@@ -559,6 +597,7 @@ export async function updateSongWishReview(id, { reviewStatus, reviewNote }) {
       reviewStatus,
       reviewedAt: reviewStatus === 'pending' ? null : new Date().toISOString(),
       reviewNote: cleanNote,
+      reviewRole: reviewStatus === 'pending' ? null : actorRole,
     };
 
     const nextItems = [...items];

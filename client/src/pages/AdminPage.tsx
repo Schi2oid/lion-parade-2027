@@ -42,7 +42,7 @@ import {
   reviewAdminAvatar,
   reviewAdminSongWish,
 } from '../services/adminApi';
-import { AdminAvatarRecord, AdminSummary, ReviewStatus } from '../types/avatar';
+import { AdminAvatarRecord, AdminRole, AdminSummary, ReviewStatus } from '../types/avatar';
 import { SongWishRecord, SongWishSummary } from '../types/songWish';
 import {
   FestivePedestal,
@@ -119,6 +119,7 @@ function StatusBadge({ status }: { status: ReviewStatus }) {
 export function AdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
@@ -174,6 +175,7 @@ export function AdminPage() {
     } catch (err) {
       if (err instanceof Error && err.message === 'UNAUTHORIZED') {
         setAuthenticated(false);
+        setAdminRole(null);
       } else {
         setListError(err instanceof Error ? err.message : '加载数据失败');
       }
@@ -184,11 +186,12 @@ export function AdminPage() {
 
   useEffect(() => {
     let active = true;
-    checkAdminSession().then((ok) => {
+    checkAdminSession().then((session) => {
       if (!active) return;
-      setAuthenticated(ok);
+      setAuthenticated(session.authenticated);
+      setAdminRole(session.role);
       setAuthChecked(true);
-      if (ok) {
+      if (session.authenticated) {
         void loadList();
       }
     });
@@ -219,12 +222,14 @@ export function AdminPage() {
     }
     setPassword('');
     setAuthenticated(true);
+    setAdminRole(res.role ?? 'admin');
     void loadList();
   };
 
   const handleLogout = async () => {
     await logoutAdmin();
     setAuthenticated(false);
+    setAdminRole(null);
     setItems([]);
     setSummary(EMPTY_SUMMARY);
     setWishItems([]);
@@ -252,6 +257,7 @@ export function AdminPage() {
     } catch (err) {
       if (err instanceof Error && err.message === 'UNAUTHORIZED') {
         setAuthenticated(false);
+        setAdminRole(null);
       } else {
         setListError(err instanceof Error ? err.message : '曲目审核保存失败');
       }
@@ -281,6 +287,7 @@ export function AdminPage() {
     } catch (err) {
       if (err instanceof Error && err.message === 'UNAUTHORIZED') {
         setAuthenticated(false);
+        setAdminRole(null);
       } else {
         setListError(err instanceof Error ? err.message : '审核保存失败');
       }
@@ -443,9 +450,22 @@ export function AdminPage() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-extrabold text-amber-50 sm:text-lg">
-              2027 攻城狮游园会 · 后台审核中心
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base font-extrabold text-amber-50 sm:text-lg">
+                2027 攻城狮游园会 · 后台审核中心
+              </h1>
+              {adminRole && (
+                <span
+                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    adminRole === 'super'
+                      ? 'border-amber-300/70 bg-amber-400/20 text-amber-100'
+                      : 'border-white/20 bg-white/5 text-amber-100/70'
+                  }`}
+                >
+                  {adminRole === 'super' ? '高级管理员' : '普通管理员'}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-amber-100/65">
               信息科学技术学院新年晚会预热 · 审核用户昵称、上传照片与形象搭配
             </p>
@@ -697,6 +717,10 @@ export function AdminPage() {
                 ];
 
                 const isSaving = savingId === item.id;
+                const lockedBySuper =
+                  item.reviewStatus === 'rejected' &&
+                  item.reviewRole === 'super' &&
+                  adminRole !== 'super';
 
                 return (
                   <article
@@ -826,10 +850,17 @@ export function AdminPage() {
                         className="w-full rounded-xl border border-amber-300/20 bg-[#140308] px-3 py-2 text-base text-white placeholder-amber-100/35 outline-none focus:border-amber-300 sm:text-xs"
                       />
 
+                      {lockedBySuper && (
+                        <div className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200/90">
+                          该记录已被高级管理员判定不通过，仅高级管理员可修改。
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          disabled={isSaving}
+                          disabled={isSaving || lockedBySuper}
+                          title={lockedBySuper ? '高级管理员已驳回，仅高级管理员可修改' : undefined}
                           onClick={() => void handleReview(item.id, 'approved')}
                           className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             item.reviewStatus === 'approved'
@@ -843,7 +874,8 @@ export function AdminPage() {
 
                         <button
                           type="button"
-                          disabled={isSaving}
+                          disabled={isSaving || lockedBySuper}
+                          title={lockedBySuper ? '高级管理员已驳回，仅高级管理员可修改' : undefined}
                           onClick={() => void handleReview(item.id, 'rejected')}
                           className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             item.reviewStatus === 'rejected'
@@ -858,7 +890,8 @@ export function AdminPage() {
                         {item.reviewStatus !== 'pending' && (
                           <button
                             type="button"
-                            disabled={isSaving}
+                            disabled={isSaving || lockedBySuper}
+                            title={lockedBySuper ? '高级管理员已驳回，仅高级管理员可修改' : undefined}
                             onClick={() => void handleReview(item.id, 'pending')}
                             className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100/85 transition hover:bg-rose-900/80 disabled:opacity-50"
                           >
@@ -890,6 +923,10 @@ export function AdminPage() {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {filteredWishes.map((wish) => {
                 const isSaving = savingId === wish.id;
+                const lockedBySuper =
+                  wish.reviewStatus === 'rejected' &&
+                  wish.reviewRole === 'super' &&
+                  adminRole !== 'super';
                 return (
                   <article
                     key={wish.id}
@@ -952,10 +989,17 @@ export function AdminPage() {
                         className="w-full rounded-xl border border-amber-300/20 bg-[#140308] px-3 py-2 text-base text-white placeholder-amber-100/35 outline-none focus:border-amber-300 sm:text-xs"
                       />
 
+                      {lockedBySuper && (
+                        <div className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200/90">
+                          该许愿已被高级管理员判定不通过，仅高级管理员可修改。
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          disabled={isSaving}
+                          disabled={isSaving || lockedBySuper}
+                          title={lockedBySuper ? '高级管理员已驳回，仅高级管理员可修改' : undefined}
                           onClick={() => void handleReviewWish(wish.id, 'approved')}
                           className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             wish.reviewStatus === 'approved'
@@ -969,7 +1013,8 @@ export function AdminPage() {
 
                         <button
                           type="button"
-                          disabled={isSaving}
+                          disabled={isSaving || lockedBySuper}
+                          title={lockedBySuper ? '高级管理员已驳回，仅高级管理员可修改' : undefined}
                           onClick={() => void handleReviewWish(wish.id, 'rejected')}
                           className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             wish.reviewStatus === 'rejected'
@@ -984,7 +1029,8 @@ export function AdminPage() {
                         {wish.reviewStatus !== 'pending' && (
                           <button
                             type="button"
-                            disabled={isSaving}
+                            disabled={isSaving || lockedBySuper}
+                            title={lockedBySuper ? '高级管理员已驳回，仅高级管理员可修改' : undefined}
                             onClick={() => void handleReviewWish(wish.id, 'pending')}
                             className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100/85 transition hover:bg-rose-900/80 disabled:opacity-50"
                           >

@@ -89,6 +89,9 @@ export interface OwnerAvatarRecord {
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
+/** 后台角色：super 为高级管理员，可修改自己被驳回的记录 */
+export type AdminRole = 'admin' | 'super';
+
 export interface AdminAvatarRecord {
   id: string;
   nickname: string;
@@ -100,6 +103,7 @@ export interface AdminAvatarRecord {
   reviewStatus: ReviewStatus;
   reviewedAt: string | null;
   reviewNote: string;
+  reviewRole?: AdminRole | null;
   createdAt: string;
 }
 

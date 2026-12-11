@@ -662,6 +662,75 @@ function drawQrMatrix(
 }
 
 /**
+ * 绘制真实二维码瓷砖：优先加载 public/poster-qr.png，
+ * 加载失败时退回本地确定性装饰矩阵，保证海报始终可生成。
+ */
+async function drawQrTile(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  seedText: string,
+) {
+  let qrImage: HTMLImageElement | null = null;
+  try {
+    qrImage = await loadImage('/poster-qr.png');
+  } catch {
+    qrImage = null;
+  }
+
+  if (!qrImage) {
+    drawQrMatrix(ctx, x, y, size, seedText);
+    return;
+  }
+
+  // 白色底托 + 柔和投影
+  ctx.save();
+  ctx.shadowColor = 'rgba(24, 3, 8, 0.45)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+  drawRoundedRect(ctx, x, y, size, size, 14);
+  ctx.fillStyle = '#FFFDF7';
+  ctx.fill();
+  ctx.restore();
+
+  // 金色描边
+  drawRoundedRect(ctx, x, y, size, size, 14);
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // 四个红金小角标
+  const tickLen = 9;
+  const tickInset = 5;
+  ctx.strokeStyle = 'rgba(185, 28, 28, 0.45)';
+  ctx.lineWidth = 1.4;
+  const corners: [number, number, number, number][] = [
+    [x + tickInset, y + tickInset, 1, 1],
+    [x + size - tickInset, y + tickInset, -1, 1],
+    [x + tickInset, y + size - tickInset, 1, -1],
+    [x + size - tickInset, y + size - tickInset, -1, -1],
+  ];
+  for (const [cx, cy, dx, dy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + dy * tickLen);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + dx * tickLen, cy);
+    ctx.stroke();
+  }
+
+  // 二维码本体（保留 8px 白边作为静区）
+  const pad = 8;
+  const inner = size - pad * 2;
+  ctx.save();
+  drawRoundedRect(ctx, x + pad, y + pad, inner, inner, 6);
+  ctx.clip();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(qrImage, x + pad, y + pad, inner, inner);
+  ctx.restore();
+}
+
+/**
  * 绘制舞台无截图时的降级贺岁徽章
  */
 function drawStageFallbackEmblem(
@@ -1482,12 +1551,12 @@ export async function composeSharePoster(
   ctx.stroke();
   ctx.restore();
 
-  // 左侧二维码瓷砖
-  drawQrMatrix(
+  // 左侧真实二维码瓷砖（加载失败时退回装饰矩阵）
+  await drawQrTile(
     ctx,
     100,
-    1442,
-    146,
+    1432,
+    168,
     `2027-lion-garden-${input.luckyNumber}-${input.config.headwear}-${input.config.outfit}`,
   );
 

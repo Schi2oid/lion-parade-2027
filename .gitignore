@@ -6,6 +6,10 @@ client/node_modules/
 # 构建产物（Render 会在云端重新构建）
 client/dist/
 
+# Python 缓存
+__pycache__/
+*.pyc
+
 # 本地运行时数据：线上数据存放在 Neon 数据库里，不提交到仓库
 server/data/
 !server/data/.gitkeep

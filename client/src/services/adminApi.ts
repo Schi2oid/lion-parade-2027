@@ -1,23 +1,33 @@
-import { AdminAvatarRecord, AdminSummary, ReviewStatus } from '../types/avatar';
+import { AdminAvatarRecord, AdminRole, AdminSummary, ReviewStatus } from '../types/avatar';
 import { SongWishRecord, SongWishSummary } from '../types/songWish';
 
-export async function checkAdminSession(): Promise<boolean> {
+function parseRole(raw: unknown): AdminRole | null {
+  return raw === 'super' ? 'super' : raw === 'admin' ? 'admin' : null;
+}
+
+export async function checkAdminSession(): Promise<{
+  authenticated: boolean;
+  role: AdminRole | null;
+}> {
   try {
     const res = await fetch('/api/admin/session', {
       credentials: 'include',
       cache: 'no-store',
     });
-    if (!res.ok) return false;
-    const data = (await res.json()) as { authenticated?: boolean };
-    return Boolean(data?.authenticated);
+    if (!res.ok) return { authenticated: false, role: null };
+    const data = (await res.json()) as { authenticated?: boolean; role?: unknown };
+    const authenticated = Boolean(data?.authenticated);
+    return { authenticated, role: authenticated ? parseRole(data?.role) : null };
   } catch {
-    return false;
+    return { authenticated: false, role: null };
   }
 }
 
-export async function loginAdmin(
-  password: string,
-): Promise<{ ok: boolean; error?: string }> {
+export async function loginAdmin(password: string): Promise<{
+  ok: boolean;
+  error?: string;
+  role?: AdminRole;
+}> {
   try {
     const res = await fetch('/api/admin/login', {
       method: 'POST',
@@ -28,11 +38,12 @@ export async function loginAdmin(
     const data = (await res.json().catch(() => null)) as {
       ok?: boolean;
       error?: string;
+      role?: unknown;
     } | null;
     if (!res.ok || !data?.ok) {
       return { ok: false, error: data?.error ?? '登录失败' };
     }
-    return { ok: true };
+    return { ok: true, role: parseRole(data.role) ?? undefined };
   } catch {
     return { ok: false, error: '无法连接后台服务，请确认后端服务已运行' };
   }

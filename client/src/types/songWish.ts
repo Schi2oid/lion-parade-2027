@@ -1,4 +1,4 @@
-import { ReviewStatus } from './avatar';
+import { AdminRole, ReviewStatus } from './avatar';
 
 export interface SongWishRecord {
   id: string;
@@ -8,6 +8,7 @@ export interface SongWishRecord {
   reviewStatus: ReviewStatus;
   reviewedAt: string | null;
   reviewNote: string;
+  reviewRole?: AdminRole | null;
   createdAt: string;
 }
 

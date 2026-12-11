@@ -1,6 +1,7 @@
 # Render Blueprint（https://render.com/docs/blueprint-spec）
 # 用法：Render 控制台 → New → Blueprint → 选择本仓库 → Apply
-# 部署后还需要填写两个敏感变量：DATABASE_URL（Neon）与 ADMIN_PASSWORD_HASH
+# 部署后还需要填写敏感变量：DATABASE_URL（Neon）与 ADMIN_PASSWORD_HASH；
+# 如需高级管理员，再填写 ADMIN_SUPER_PASSWORD_HASH（可选）
 services:
   - type: web
     name: lion-parade-2027
@@ -22,6 +23,9 @@ services:
         generateValue: true
       # 管理员口令的 scrypt 哈希，部署时在控制台粘贴
       - key: ADMIN_PASSWORD_HASH
+        sync: false
+      # 高级管理员口令哈希（可选），未配置则不启用高级管理员
+      - key: ADMIN_SUPER_PASSWORD_HASH
         sync: false
       # Neon 连接串，部署时在控制台粘贴
       - key: DATABASE_URL

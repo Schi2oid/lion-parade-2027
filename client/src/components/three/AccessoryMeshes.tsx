@@ -256,7 +256,7 @@ export function ArmSleeveMesh({
             emissiveIntensity={1.1}
           />
         </mesh>
-        {/* 双层霓虹青/紫机能袖口 */}
+        {/* 双层炫彩青/紫机能袖口 */}
         <mesh position={[0, -0.164, 0]}>
           <cylinderGeometry args={[0.106, 0.106, 0.028, 22]} />
           <meshStandardMaterial
@@ -642,7 +642,7 @@ export function HeadwearMesh({
     });
   }, [type]);
 
-  // 5) 霓虹头戴耳机：贴合内衬头带 + 高耸外悬发光灯带拱梁 + 炫彩双环大耳罩 + 左麦杆
+  // 5) 炫彩头戴耳机：贴合内衬头带 + 高耸外悬发光灯带拱梁 + 炫彩双环大耳罩 + 左麦杆
   const headphoneBandCurve = useMemo(() => {
     if (type !== 'headphones') return null;
     const { cupZ, innerBandOffset, innerBandTopZ } = HEADWEAR_SPECS.headphones;
@@ -1310,7 +1310,7 @@ export function HeadwearMesh({
             />
           </mesh>
 
-          {/* 高耸过顶的金属悬浮外拱梁 + 全程青色霓虹灯带 + 两侧关节扣 */}
+          {/* 高耸过顶的金属悬浮外拱梁 + 全程青色炫彩灯带 + 两侧关节扣 */}
           <mesh castShadow={!lite}>
             <tubeGeometry args={[headphoneOuterArchCurve, 36, outerArchRadius, 14, false]} />
             <meshPhysicalMaterial
@@ -1357,7 +1357,7 @@ export function HeadwearMesh({
             </group>
           ))}
 
-          {/* 左右对称双霓虹环大耳罩 */}
+          {/* 左右对称双炫彩环大耳罩 */}
           {([-1, 1] as const).map((sign) => (
             <group
               key={sign}
@@ -1379,7 +1379,7 @@ export function HeadwearMesh({
                 <torusGeometry args={[cupRadius - 0.004, 0.014, 10, 26]} />
                 <meshStandardMaterial color="#94a3b8" metalness={0.85} roughness={0.2} />
               </mesh>
-              {/* 外层青色霓虹灯环 */}
+              {/* 外层青色炫彩灯环 */}
               <mesh position={[0, -sign * 0.042, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <torusGeometry args={[0.112, 0.02, 10, 26]} />
                 <meshStandardMaterial
@@ -1388,7 +1388,7 @@ export function HeadwearMesh({
                   emissiveIntensity={2.0}
                 />
               </mesh>
-              {/* 内层电光紫霓虹灯环 */}
+              {/* 内层电光紫炫彩灯环 */}
               <mesh position={[0, -sign * 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <torusGeometry args={[0.068, 0.014, 10, 22]} />
                 <meshStandardMaterial
@@ -2783,7 +2783,7 @@ export function OutfitMesh({
 
     case 'hoodie':
       if (!cyberBundle) return null;
-      // 机能赛博斗篷：六边形机能纹 + 呼吸霓虹拉链与下摆光带 + 抽绳 + 肩甲 + 贴领折叠兜帽 + 六边形背甲
+      // 机能赛博斗篷：六边形机能纹 + 呼吸炫彩拉链与下摆光带 + 抽绳 + 肩甲 + 贴领折叠兜帽 + 六边形背甲
       return (
         <group>
           <mesh geometry={cyberBundle.cyberPonchoHandle.geometry} castShadow={!lite}>
@@ -2868,7 +2868,7 @@ export function OutfitMesh({
               emissiveIntensity={1.2}
             />
           </mesh>
-          {/* 双肩哑光黑+青色霓虹折线机能护肩片 */}
+          {/* 双肩哑光黑+青色炫彩折线机能护肩片 */}
           <group
             ref={cyberPadLRef}
             position={cyberBundle.cyberPadLAnchor.position}

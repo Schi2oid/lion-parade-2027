@@ -506,7 +506,7 @@ export function getGuochaoCloudTexture(): THREE.CanvasTexture {
 }
 
 /**
- * 街头霓虹滑板板面涂鸦纹理
+ * 街头炫彩滑板板面涂鸦纹理
  */
 export function getSkateDeckTexture(): THREE.CanvasTexture {
   return createCachedCanvasTexture('skate-deck-v1', 256, 512, (ctx, w, h) => {
@@ -517,7 +517,7 @@ export function getSkateDeckTexture(): THREE.CanvasTexture {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // 霓虹斜条纹
+    // 炫彩斜条纹
     ctx.fillStyle = '#22d3ee';
     ctx.beginPath();
     ctx.moveTo(0, 120);
@@ -748,7 +748,7 @@ export function getCloudPonchoTexture(): THREE.CanvasTexture {
 }
 
 /**
- * 机能赛博斗篷：深靛碳纤维六边形暗纹 + 霓虹青/紫赛博电路斜纹与微缩 2027 印花
+ * 机能赛博斗篷：深靛碳纤维六边形暗纹 + 炫彩青/紫赛博电路斜纹与微缩 2027 印花
  */
 export function getCyberTechTexture(): THREE.CanvasTexture {
   return createCachedCanvasTexture(

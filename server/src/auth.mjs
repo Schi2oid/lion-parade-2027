@@ -22,12 +22,32 @@ const failedAttemptsByIp = new Map();
 const revokedJtis = new Set();
 
 let cachedAuthRecord = null;
+let cachedSuperRecord = null;
 let cachedSessionSecret = null;
 
-function parseEnvAuthHash(raw) {
+function normalizeScryptRecord(parsed) {
+  if (
+    parsed?.algorithm !== 'scrypt' ||
+    typeof parsed.salt !== 'string' ||
+    typeof parsed.hash !== 'string'
+  ) {
+    throw new Error('Invalid scrypt auth record');
+  }
+  return {
+    algorithm: 'scrypt',
+    N: Number(parsed.N) || 16384,
+    r: Number(parsed.r) || 8,
+    p: Number(parsed.p) || 1,
+    keylen: Number(parsed.keylen) || 64,
+    salt: parsed.salt,
+    hash: parsed.hash,
+  };
+}
+
+function parseEnvAuthHash(raw, envName = 'ADMIN_PASSWORD_HASH') {
   const parts = String(raw || '').trim().split('$');
   if (parts.length !== 6 || parts[0] !== 'scrypt') {
-    throw new Error('Invalid ADMIN_PASSWORD_HASH format; expected scrypt$N$r$p$saltHex$hashHex');
+    throw new Error(`Invalid ${envName} format; expected scrypt$N$r$p$saltHex$hashHex`);
   }
   const N = Number(parts[1]);
   const r = Number(parts[2]);
@@ -35,7 +55,7 @@ function parseEnvAuthHash(raw) {
   const salt = parts[4];
   const hash = parts[5];
   if (!Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p) || !salt || !hash) {
-    throw new Error('Invalid ADMIN_PASSWORD_HASH parameters');
+    throw new Error(`Invalid ${envName} parameters`);
   }
   return {
     algorithm: 'scrypt',
@@ -49,27 +69,31 @@ function parseEnvAuthHash(raw) {
 }
 
 export async function initAuth() {
+  let fileRecord = null;
+  try {
+    const raw = await fs.readFile(AUTH_CONFIG_PATH, 'utf8');
+    fileRecord = JSON.parse(raw);
+  } catch (err) {
+    if (!process.env.ADMIN_PASSWORD_HASH) {
+      throw err;
+    }
+  }
+
   if (process.env.ADMIN_PASSWORD_HASH) {
     cachedAuthRecord = parseEnvAuthHash(process.env.ADMIN_PASSWORD_HASH);
+  } else if (fileRecord) {
+    cachedAuthRecord = normalizeScryptRecord(fileRecord);
   } else {
-    const raw = await fs.readFile(AUTH_CONFIG_PATH, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (
-      parsed?.algorithm !== 'scrypt' ||
-      typeof parsed.salt !== 'string' ||
-      typeof parsed.hash !== 'string'
-    ) {
-      throw new Error('Invalid server/config/admin-auth.json structure');
-    }
-    cachedAuthRecord = {
-      algorithm: 'scrypt',
-      N: Number(parsed.N) || 16384,
-      r: Number(parsed.r) || 8,
-      p: Number(parsed.p) || 1,
-      keylen: Number(parsed.keylen) || 64,
-      salt: parsed.salt,
-      hash: parsed.hash,
-    };
+    throw new Error('Missing admin credentials');
+  }
+
+  const envSuperHash = String(process.env.ADMIN_SUPER_PASSWORD_HASH || '').trim();
+  if (envSuperHash) {
+    cachedSuperRecord = parseEnvAuthHash(envSuperHash, 'ADMIN_SUPER_PASSWORD_HASH');
+  } else if (fileRecord?.super) {
+    cachedSuperRecord = normalizeScryptRecord(fileRecord.super);
+  } else {
+    cachedSuperRecord = null;
   }
 
   // 线上部署（Render 等）磁盘是临时的，签名密钥必须来自环境变量，否则每次重启都会让登录态失效
@@ -104,25 +128,45 @@ export async function initAuth() {
   }
 }
 
-export function verifyPassword(candidate) {
-  if (!cachedAuthRecord || typeof candidate !== 'string' || !candidate) {
+function matchesScryptRecord(record, candidate) {
+  if (!record || typeof candidate !== 'string' || !candidate) {
     return false;
   }
-  const expectedBuf = Buffer.from(cachedAuthRecord.hash, 'hex');
+  const expectedBuf = Buffer.from(record.hash, 'hex');
   const derivedBuf = crypto.scryptSync(
     candidate,
-    cachedAuthRecord.salt,
-    cachedAuthRecord.keylen || expectedBuf.length,
+    record.salt,
+    record.keylen || expectedBuf.length,
     {
-      N: cachedAuthRecord.N,
-      r: cachedAuthRecord.r,
-      p: cachedAuthRecord.p,
+      N: record.N,
+      r: record.r,
+      p: record.p,
     },
   );
   if (derivedBuf.length !== expectedBuf.length) {
     return false;
   }
   return crypto.timingSafeEqual(derivedBuf, expectedBuf);
+}
+
+/**
+ * 校验后台口令并返回角色：
+ * - super：高级管理员，可修改自己被驳回的记录
+ * - admin：普通管理员
+ * 未命中返回 null。
+ */
+export function authenticatePassword(candidate) {
+  if (matchesScryptRecord(cachedSuperRecord, candidate)) {
+    return { role: 'super' };
+  }
+  if (matchesScryptRecord(cachedAuthRecord, candidate)) {
+    return { role: 'admin' };
+  }
+  return null;
+}
+
+export function verifyPassword(candidate) {
+  return Boolean(authenticatePassword(candidate));
 }
 
 export function getClientIp(req) {
@@ -175,10 +219,11 @@ function signPayload(payloadB64) {
     .digest('base64url');
 }
 
-export function createSessionCookie() {
+export function createSessionCookie(role = 'admin') {
   const now = Date.now();
   const payload = {
     jti: crypto.randomUUID(),
+    role: role === 'super' ? 'super' : 'admin',
     iat: now,
     exp: now + SESSION_TTL_MS,
   };
@@ -236,7 +281,7 @@ export function verifyAdminRequest(req) {
     ) {
       return { valid: false };
     }
-    return { valid: true, jti: decoded.jti };
+    return { valid: true, jti: decoded.jti, role: decoded.role === 'super' ? 'super' : 'admin' };
   } catch {
     return { valid: false };
   }

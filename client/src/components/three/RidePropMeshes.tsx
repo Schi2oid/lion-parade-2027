@@ -65,7 +65,7 @@ function getBroomStickGeo(): THREE.BufferGeometry {
 }
 
 /**
- * 创意动作专属 3D 载具：霓虹滑板 / 魔法飞天扫帚 / 筋斗祥云
+ * 创意动作专属 3D 载具：炫彩滑板 / 魔法飞天扫帚 / 筋斗祥云
  * 挂载在 LionAvatar3D 内部与狮子脚步精确对齐，工坊与公共广场同步生效
  */
 export function RidePropMesh({
@@ -142,7 +142,7 @@ export function RidePropMesh({
             />
           )}
         </mesh>
-        {/* 霓虹青边缘发光导轨 */}
+        {/* 炫彩青边缘发光导轨 */}
         <mesh position={[0, 0.112, 0]}>
           <boxGeometry args={[0.45, 0.018, 0.68]} />
           <meshStandardMaterial
@@ -160,7 +160,7 @@ export function RidePropMesh({
           <boxGeometry args={[0.34, 0.036, 0.045]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.22} />
         </mesh>
-        {/* 4 只发光霓虹滚轮（半径 0.052，中心 y = 0.052 恰好贴地） */}
+        {/* 4 只发光炫彩滚轮（半径 0.052，中心 y = 0.052 恰好贴地） */}
         {[
           [-0.19, 0.052, 0.27],
           [0.19, 0.052, 0.27],
