@@ -33,11 +33,6 @@ const _nextTarget = new THREE.Vector3();
 const _deltaMove = new THREE.Vector3();
 const _desiredCamPos = new THREE.Vector3();
 const _horizDir = new THREE.Vector3();
-const _followOrigin = new THREE.Vector3();
-const _followDir = new THREE.Vector3();
-const _labelPos = new THREE.Vector3();
-const _labelVec = new THREE.Vector3();
-const _labelProj = new THREE.Vector3();
 
 const _shadowDummyMatrix = new THREE.Matrix4();
 const _shadowPos = new THREE.Vector3();
@@ -59,13 +54,13 @@ const LionBlessingSprite = memo(function LionBlessingSprite({
   isMine,
   visible,
   compact,
-  registerMaterial,
+  dimmed,
 }: {
   blessing: string;
   isMine: boolean;
   visible: boolean;
   compact: boolean;
-  registerMaterial: (material: THREE.SpriteMaterial | null) => void;
+  dimmed: boolean;
 }) {
   const materialRef = useRef<THREE.SpriteMaterial>(null);
   const texture = useMemo(
@@ -74,15 +69,19 @@ const LionBlessingSprite = memo(function LionBlessingSprite({
   );
 
   useEffect(() => {
-    registerMaterial(materialRef.current);
-    return () => registerMaterial(null);
-  }, [registerMaterial]);
-
-  useEffect(() => {
     return () => {
       texture.dispose();
     };
   }, [texture]);
+
+  // 跟随模式下，其余狮子的祝福卡稳定压到低透明度，避免遮挡主角视线
+  useFrame((_, delta) => {
+    const material = materialRef.current;
+    if (!material) return;
+    const targetOpacity = dimmed ? 0.18 : 1;
+    material.opacity +=
+      (targetOpacity - material.opacity) * Math.min(1, delta * 9);
+  });
 
   const spriteScale: [number, number, number] = compact
     ? isMine
@@ -116,24 +115,18 @@ const PlazaLionItem = memo(function PlazaLionItem({
   isMine,
   showLabels,
   compactLabels,
+  dimLabel,
   registerGroup,
-  registerLabelMaterial,
 }: {
   avatar: PlazaAvatar;
   initialAgent: LionAgentState;
   isMine: boolean;
   showLabels: boolean;
   compactLabels: boolean;
+  dimLabel: boolean;
   registerGroup: (id: string, group: THREE.Group | null) => void;
-  registerLabelMaterial: (id: string, material: THREE.SpriteMaterial | null) => void;
 }) {
   const mineRingGeo = useMemo(() => getMineRingGeo(), []);
-  const handleRegisterMaterial = useCallback(
-    (material: THREE.SpriteMaterial | null) => {
-      registerLabelMaterial(avatar.id, material);
-    },
-    [avatar.id, registerLabelMaterial],
-  );
 
   return (
     <group
@@ -161,7 +154,7 @@ const PlazaLionItem = memo(function PlazaLionItem({
             isMine={isMine}
             visible={showLabels}
             compact={compactLabels}
-            registerMaterial={handleRegisterMaterial}
+            dimmed={dimLabel}
           />
         }
       />
@@ -198,7 +191,6 @@ function PlazaLionCrowd({
   }, [agents, lastCreatedId, mineAgentRef]);
 
   const groupMapRef = useRef<Map<string, THREE.Group>>(new Map());
-  const labelMaterialsRef = useRef<Map<string, THREE.SpriteMaterial>>(new Map());
   const shadowInstRef = useRef<THREE.InstancedMesh>(null);
   const contactShadowTex = useMemo(() => getContactShadowTexture(), []);
   const shadowPlaneGeo = useMemo(() => new THREE.PlaneGeometry(1.78, 1.78), []);
@@ -217,36 +209,9 @@ function PlazaLionCrowd({
     }
   }, []);
 
-  const registerLabelMaterial = useCallback(
-    (id: string, material: THREE.SpriteMaterial | null) => {
-      if (material) {
-        labelMaterialsRef.current.set(id, material);
-      } else {
-        labelMaterialsRef.current.delete(id);
-      }
-    },
-    [],
-  );
-
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const currentAgents = agentsRef.current;
     stepPlazaAgents(currentAgents, delta);
-
-    const followed = lastCreatedId
-      ? currentAgents.find((a) => a.id === lastCreatedId)
-      : undefined;
-    let followActive = false;
-    let followDistance = 0;
-
-    if (isFollowing && followed) {
-      _followOrigin.copy(state.camera.position);
-      _followDir.set(followed.x, 1.15, followed.z).sub(_followOrigin);
-      followDistance = _followDir.length();
-      if (followDistance > 0.01) {
-        _followDir.normalize();
-        followActive = true;
-      }
-    }
 
     let foundMine = false;
     const shadows = shadowInstRef.current;
@@ -267,27 +232,6 @@ function PlazaLionCrowd({
         grp.position.set(a.x, 0, a.z);
         grp.rotation.y = a.yaw;
       }
-
-      // 跟随模式下，挡住视线的其他狮子祝福卡渐隐，避免遮住主角
-      const labelMaterial = labelMaterialsRef.current.get(a.id);
-      if (labelMaterial) {
-        let targetOpacity = 1;
-        if (followActive && a.id !== lastCreatedId) {
-          _labelPos.set(a.x, 0.75, a.z);
-          _labelVec.copy(_labelPos).sub(_followOrigin);
-          const along = _labelVec.dot(_followDir);
-          if (along > 0.5 && along < followDistance - 0.5) {
-            _labelProj.copy(_followDir).multiplyScalar(along);
-            _labelVec.sub(_labelProj);
-            if (_labelVec.length() < 0.95) {
-              targetOpacity = 0.15;
-            }
-          }
-        }
-        labelMaterial.opacity +=
-          (targetOpacity - labelMaterial.opacity) * Math.min(1, delta * 7);
-      }
-
       if (shadows) {
         _shadowPos.set(a.x, 0.012, a.z);
         _shadowDummyMatrix.compose(_shadowPos, _shadowQuat, _shadowScale);
@@ -327,8 +271,8 @@ function PlazaLionCrowd({
           isMine={lion.id === lastCreatedId}
           showLabels={showLabels}
           compactLabels={compactLabels}
+          dimLabel={isFollowing && lion.id !== lastCreatedId}
           registerGroup={registerGroup}
-          registerLabelMaterial={registerLabelMaterial}
         />
       ))}
     </group>
