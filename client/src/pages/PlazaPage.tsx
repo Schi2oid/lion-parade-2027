@@ -18,6 +18,14 @@ import {
   createPlazaAgents,
   stepPlazaAgents,
 } from '../utils/plazaSimulation';
+import {
+  BLESSING_SPRITE_LOCAL_Y,
+  LION_PLAZA_SCALE,
+  computeOtherBlessingTargetOpacity,
+  createFollowTargetProjection,
+  getBlessingSpriteScale,
+  updateFollowTargetProjection,
+} from '../utils/plazaOcclusion';
 
 const MAX_PLAZA_LIONS = 18;
 const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 8.5, 17.6);
@@ -50,17 +58,19 @@ function getMineRingGeo(): THREE.RingGeometry {
 }
 
 const LionBlessingSprite = memo(function LionBlessingSprite({
+  lionId,
   blessing,
   isMine,
   visible,
   compact,
-  dimmed,
+  registerMaterial,
 }: {
+  lionId: string;
   blessing: string;
   isMine: boolean;
   visible: boolean;
   compact: boolean;
-  dimmed: boolean;
+  registerMaterial: (id: string, material: THREE.SpriteMaterial | null) => void;
 }) {
   const materialRef = useRef<THREE.SpriteMaterial>(null);
   const texture = useMemo(
@@ -74,26 +84,18 @@ const LionBlessingSprite = memo(function LionBlessingSprite({
     };
   }, [texture]);
 
-  // 跟随模式下，其余狮子的祝福卡稳定压到低透明度，避免遮挡主角视线
-  useFrame((_, delta) => {
-    const material = materialRef.current;
-    if (!material) return;
-    const targetOpacity = dimmed ? 0.18 : 1;
-    material.opacity +=
-      (targetOpacity - material.opacity) * Math.min(1, delta * 9);
-  });
+  useEffect(() => {
+    registerMaterial(lionId, materialRef.current);
+    return () => {
+      registerMaterial(lionId, null);
+    };
+  }, [lionId, registerMaterial]);
 
-  const spriteScale: [number, number, number] = compact
-    ? isMine
-      ? [3.65, 1.26, 1]
-      : [3.25, 1.12, 1]
-    : isMine
-      ? [4.85, 1.67, 1]
-      : [4.5, 1.55, 1];
+  const spriteScale = getBlessingSpriteScale(isMine, compact);
 
   return (
     <sprite
-      position={[0, 0.64, 0]}
+      position={[0, BLESSING_SPRITE_LOCAL_Y, 0]}
       scale={spriteScale}
       visible={visible}
       renderOrder={isMine ? 20 : 10}
@@ -115,16 +117,16 @@ const PlazaLionItem = memo(function PlazaLionItem({
   isMine,
   showLabels,
   compactLabels,
-  dimLabel,
   registerGroup,
+  registerBlessingMaterial,
 }: {
   avatar: PlazaAvatar;
   initialAgent: LionAgentState;
   isMine: boolean;
   showLabels: boolean;
   compactLabels: boolean;
-  dimLabel: boolean;
   registerGroup: (id: string, group: THREE.Group | null) => void;
+  registerBlessingMaterial: (id: string, material: THREE.SpriteMaterial | null) => void;
 }) {
   const mineRingGeo = useMemo(() => getMineRingGeo(), []);
 
@@ -145,16 +147,17 @@ const PlazaLionItem = memo(function PlazaLionItem({
       )}
       <LionAvatar3D
         config={avatar.config}
-        scale={0.78}
+        scale={LION_PLAZA_SCALE}
         animPhase={initialAgent.phase}
         lite
         bubbleSlot={
           <LionBlessingSprite
+            lionId={avatar.id}
             blessing={avatar.blessing}
             isMine={isMine}
             visible={showLabels}
             compact={compactLabels}
-            dimmed={dimLabel}
+            registerMaterial={registerBlessingMaterial}
           />
         }
       />
@@ -167,18 +170,19 @@ function PlazaLionCrowd({
   lastCreatedId,
   showLabels,
   compactLabels,
-  isFollowing,
+  agentsRef,
   mineAgentRef,
+  blessingMaterialsRef,
 }: {
   visibleLions: PlazaAvatar[];
   lastCreatedId: string | null;
   showLabels: boolean;
   compactLabels: boolean;
-  isFollowing: boolean;
+  agentsRef: React.MutableRefObject<LionAgentState[]>;
   mineAgentRef: React.MutableRefObject<{ x: number; z: number; yaw: number } | null>;
+  blessingMaterialsRef: React.MutableRefObject<Map<string, THREE.SpriteMaterial>>;
 }) {
   const agents = useMemo(() => createPlazaAgents(visibleLions), [visibleLions]);
-  const agentsRef = useRef<LionAgentState[]>(agents);
   agentsRef.current = agents;
 
   useEffect(() => {
@@ -208,6 +212,17 @@ function PlazaLionCrowd({
       groupMapRef.current.delete(id);
     }
   }, []);
+
+  const registerBlessingMaterial = useCallback(
+    (id: string, material: THREE.SpriteMaterial | null) => {
+      if (material) {
+        blessingMaterialsRef.current.set(id, material);
+      } else {
+        blessingMaterialsRef.current.delete(id);
+      }
+    },
+    [blessingMaterialsRef],
+  );
 
   useFrame((_, delta) => {
     const currentAgents = agentsRef.current;
@@ -271,12 +286,86 @@ function PlazaLionCrowd({
           isMine={lion.id === lastCreatedId}
           showLabels={showLabels}
           compactLabels={compactLabels}
-          dimLabel={isFollowing && lion.id !== lastCreatedId}
           registerGroup={registerGroup}
+          registerBlessingMaterial={registerBlessingMaterial}
         />
       ))}
     </group>
   );
+}
+
+function PlazaBlessingOcclusionController({
+  isFollowing,
+  showLabels,
+  compactLabels,
+  lastCreatedId,
+  agentsRef,
+  mineAgentRef,
+  blessingMaterialsRef,
+}: {
+  isFollowing: boolean;
+  showLabels: boolean;
+  compactLabels: boolean;
+  lastCreatedId: string | null;
+  agentsRef: React.MutableRefObject<LionAgentState[]>;
+  mineAgentRef: React.MutableRefObject<{ x: number; z: number; yaw: number } | null>;
+  blessingMaterialsRef: React.MutableRefObject<Map<string, THREE.SpriteMaterial>>;
+}) {
+  const projectionRef = useRef(createFollowTargetProjection());
+
+  useFrame(({ camera }, delta) => {
+    const damp = 1 - Math.exp(-10 * Math.min(delta, 0.05));
+    const materials = blessingMaterialsRef.current;
+
+    if (!isFollowing || !showLabels || !lastCreatedId || !mineAgentRef.current) {
+      materials.forEach((mat) => {
+        if (Math.abs(1 - mat.opacity) < 0.002) {
+          mat.opacity = 1;
+        } else {
+          mat.opacity += (1 - mat.opacity) * damp;
+        }
+      });
+      return;
+    }
+
+    // OrbitControls / PlazaCameraController 已在本帧先更新相机位置，先刷新矩阵再投影
+    camera.updateMatrixWorld();
+    const mine = mineAgentRef.current;
+    const targetProjection = updateFollowTargetProjection(
+      camera,
+      mine.x,
+      mine.z,
+      compactLabels,
+      showLabels,
+      projectionRef.current,
+    );
+
+    const agents = agentsRef.current;
+    for (let i = 0; i < agents.length; i += 1) {
+      const agent = agents[i];
+      const mat = materials.get(agent.id);
+      if (!mat) continue;
+
+      const targetOpacity =
+        agent.id === lastCreatedId
+          ? 1
+          : computeOtherBlessingTargetOpacity(
+              camera,
+              agent.x,
+              agent.z,
+              compactLabels,
+              targetProjection,
+            );
+
+      if (Math.abs(targetOpacity - mat.opacity) < 0.002) {
+        mat.opacity = targetOpacity;
+      } else {
+        mat.opacity += (targetOpacity - mat.opacity) * damp;
+      }
+    }
+  });
+
+  return null;
 }
 
 function PlazaCameraController({
@@ -419,7 +508,9 @@ export function PlazaPage() {
   }, []);
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const agentsRef = useRef<LionAgentState[]>([]);
   const mineAgentRef = useRef<{ x: number; z: number; yaw: number } | null>(null);
+  const blessingMaterialsRef = useRef<Map<string, THREE.SpriteMaterial>>(new Map());
 
   useEffect(() => {
     void fetchPlazaAvatars();
@@ -591,8 +682,9 @@ export function PlazaPage() {
           lastCreatedId={lastCreatedId}
           showLabels={showLabels}
           compactLabels={isCompactViewport}
-          isFollowing={isFollowing}
+          agentsRef={agentsRef}
           mineAgentRef={mineAgentRef}
+          blessingMaterialsRef={blessingMaterialsRef}
         />
 
         <PlazaCameraController
@@ -608,6 +700,16 @@ export function PlazaPage() {
           maxDistance={isCompactViewport ? 34 : 28}
           minPolarAngle={0.22}
           maxPolarAngle={Math.PI / 2 - 0.08}
+        />
+
+        <PlazaBlessingOcclusionController
+          isFollowing={isFollowing}
+          showLabels={showLabels}
+          compactLabels={isCompactViewport}
+          lastCreatedId={lastCreatedId}
+          agentsRef={agentsRef}
+          mineAgentRef={mineAgentRef}
+          blessingMaterialsRef={blessingMaterialsRef}
         />
       </Canvas>
 
