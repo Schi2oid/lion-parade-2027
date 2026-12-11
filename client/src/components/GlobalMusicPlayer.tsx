@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 import {
   BGM_TRACK_SRC,
@@ -6,6 +7,7 @@ import {
 } from '../services/musicPlayerStore';
 
 export function GlobalMusicPlayer() {
+  const { pathname } = useLocation();
   const audioRef = useRef<HTMLAudioElement>(null);
   const muted = useMusicPlayerStore((state) => state.muted);
   const isPlaying = useMusicPlayerStore((state) => state.isPlaying);
@@ -30,6 +32,7 @@ export function GlobalMusicPlayer() {
     : muted
       ? '开启背景音乐'
       : '静音背景音乐';
+  const showHomeHint = pathname === '/' && muted && !failed;
 
   return (
     <>
@@ -55,8 +58,7 @@ export function GlobalMusicPlayer() {
         onClick={toggleMuted}
         aria-label={label}
         aria-pressed={!muted}
-        title={label}
-        className={`group fixed bottom-5 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_10px_30px_rgba(8,1,4,0.55)] backdrop-blur-xl transition duration-300 sm:bottom-6 sm:right-6 ${
+        className={`fixed bottom-5 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_10px_30px_rgba(8,1,4,0.55)] backdrop-blur-xl transition duration-300 sm:bottom-6 sm:right-6 ${
           muted
             ? 'border-amber-300/35 bg-[#240710]/88 text-amber-200/80 hover:border-amber-300/70 hover:text-amber-100'
             : 'border-amber-100/70 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-400 text-rose-950 shadow-[0_10px_30px_rgba(245,158,11,0.35)] hover:brightness-105'
@@ -78,11 +80,38 @@ export function GlobalMusicPlayer() {
                 : 'bg-amber-300/60'
           }`}
         />
-
-        <span className="pointer-events-none absolute right-full mr-2 hidden whitespace-nowrap rounded-lg border border-amber-300/25 bg-[#1b050b]/95 px-2 py-1 text-[10px] font-semibold text-amber-100 opacity-0 shadow-lg transition group-hover:opacity-100 lg:block">
-          {label} · 《喜洋洋》
-        </span>
       </button>
+
+      {showHomeHint && (
+        <button
+          type="button"
+          onClick={toggleMuted}
+          aria-label="开启《喜洋洋》背景音乐"
+          className="animate-callout-in fixed right-3 top-[4.25rem] z-40 flex w-[232px] max-w-[calc(100vw-1.5rem)] items-start gap-2.5 rounded-2xl border border-amber-300/45 bg-[#240710]/95 px-3.5 py-3 text-left shadow-[0_16px_50px_rgba(0,0,0,0.55),0_0_30px_rgba(251,191,36,0.14)] backdrop-blur-xl transition hover:border-amber-300/75 hover:bg-[#2d0814]/95 sm:bottom-24 sm:right-6 sm:top-auto"
+        >
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/45 bg-amber-400/15 text-amber-200">
+            <VolumeX className="h-4 w-4" />
+            <span className="animate-pulse-ring absolute inset-0 rounded-xl border border-amber-300/50" />
+          </span>
+
+          <span className="min-w-0">
+            <span className="block text-xs font-extrabold text-amber-100">
+              背景音乐已静音
+            </span>
+            <span className="mt-0.5 block text-[10px] leading-relaxed text-amber-100/65">
+              点击这里或右下角小喇叭，开启《喜洋洋》
+            </span>
+            <span className="mt-1.5 inline-flex items-center rounded-full border border-amber-300/35 bg-amber-400/15 px-2 py-0.5 text-[9px] font-bold text-amber-200">
+              点击开启声音
+            </span>
+          </span>
+
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1.5 right-5 hidden h-3 w-3 rotate-45 border-b border-r border-amber-300/45 bg-[#240710] sm:block"
+          />
+        </button>
+      )}
     </>
   );
 }
