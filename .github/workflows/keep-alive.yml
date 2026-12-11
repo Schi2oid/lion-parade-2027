@@ -1,18 +1,19 @@
 name: keep-alive
 
-# Render 免费 Web Service 在 15 分钟无访问后会休眠，首次访问需要约 1 分钟唤醒。
-# 这个定时任务每 10 分钟访问一次健康检查接口，让晚会期间的服务保持常驻。
-# 注意：请把下面的 SERVICE_URL 换成你自己的 Render 地址（部署完成后编辑此文件）。
+# 说明：这只是【备用】保活方案。
+# Render 免费实例 15 分钟无访问会休眠，主力保活是 UptimeRobot 的 5 分钟监控，
+# 因为 GitHub Actions 的 schedule 触发会被 GitHub 大幅延迟（实测 21 小时只跑 1 次），
+# 不能作为唯一手段。
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - name: Ping health endpoint
         env:
@@ -20,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           for i in 1 2 3; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "$SERVICE_URL/api/health" || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 100 "$SERVICE_URL/api/health" || true)
             echo "attempt $i -> HTTP $code"
             if [ "$code" = "200" ]; then exit 0; fi
             sleep 20
