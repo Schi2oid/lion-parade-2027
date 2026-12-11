@@ -595,6 +595,9 @@ export function LotteryModal() {
                   姓名、学号与手机号仅用于晚会抽奖、领奖核验与必要联系，不会公开展示。转发集赞截图
                   仅管理员可见，可先报名、稍后补传。
                 </p>
+                <p className="mt-1 font-semibold text-amber-200/75">
+                  同一学号多次提交时，以最后一次提交的信息为准；使用多个浏览器重复报名也会自动合并为最新一条。
+                </p>
               </div>
 
               <button

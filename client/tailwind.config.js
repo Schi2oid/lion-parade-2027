@@ -51,8 +51,8 @@ export default {
           '100%': { transform: 'scale(1.9)', opacity: '0' },
         },
         'sheen-sweep': {
-          '0%': { transform: 'translateX(-140%) skewX(-20deg)' },
-          '45%, 100%': { transform: 'translateX(260%) skewX(-20deg)' },
+          '0%': { left: '-60%', transform: 'skewX(-20deg)' },
+          '55%, 100%': { left: '115%', transform: 'skewX(-20deg)' },
         },
         'halo-breathe': {
           '0%, 100%': { opacity: '0.55', transform: 'scale(0.98)' },

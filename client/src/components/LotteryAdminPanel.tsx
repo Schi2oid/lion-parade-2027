@@ -288,7 +288,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
           </div>
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-amber-100/45">
-          仅展示点击过「参与抽奖」并成功提交报名的用户；未报名用户不会出现在此页面。手机号、头像与集赞截图等隐私信息仅供工作人员核验。
+          仅展示点击过「参与抽奖」并成功提交报名的用户；未报名用户不会出现在此页面。同一学号多次提交仅保留最后一次，旧记录会自动清理。手机号、头像与集赞截图等隐私信息仅供工作人员核验。
         </p>
       </div>
 
