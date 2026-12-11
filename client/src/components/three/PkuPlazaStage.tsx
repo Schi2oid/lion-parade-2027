@@ -580,6 +580,11 @@ function getPkuStageAssets(): PkuStageAssets {
   addBox(wgGold, 2.34, 0.06, 0.2, 0, 3.89, -13.9);
   addBox(wgGold, 0.06, 0.92, 0.2, -1.12, 4.32, -13.9);
   addBox(wgGold, 0.06, 0.92, 0.2, 1.12, 4.32, -13.9);
+  // 背面同样挂匾，保证从广场外（北侧）看也能看到完整“北京大学”
+  addBox(wgGold, 2.34, 0.06, 0.2, 0, 4.75, -15.1);
+  addBox(wgGold, 2.34, 0.06, 0.2, 0, 3.89, -15.1);
+  addBox(wgGold, 0.06, 0.92, 0.2, -1.12, 4.32, -15.1);
+  addBox(wgGold, 0.06, 0.92, 0.2, 1.12, 4.32, -15.1);
   addBox(wgGold, 8.8, 0.05, 0.42, 0, 3.9, -14.46);
   addBox(wgGold, 8.8, 0.05, 0.42, 0, 3.46, -14.46);
 
@@ -1003,8 +1008,21 @@ export function PkuPlazaStage() {
             emissiveIntensity={1.35}
           />
         </mesh>
-        {/* “北京大学”鎏金匾额 */}
+        {/* “北京大学”鎏金匾额（正反两面） */}
         <mesh geometry={assets.westGatePlaqueGeo} position={[0, 4.32, -13.92]}>
+          <meshStandardMaterial
+            map={plaqueTex}
+            emissive="#f6df9a"
+            emissiveMap={plaqueTex}
+            emissiveIntensity={0.22}
+            roughness={0.3}
+          />
+        </mesh>
+        <mesh
+          geometry={assets.westGatePlaqueGeo}
+          position={[0, 4.32, -15.08]}
+          rotation={[0, Math.PI, 0]}
+        >
           <meshStandardMaterial
             map={plaqueTex}
             emissive="#f6df9a"
