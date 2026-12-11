@@ -21,7 +21,6 @@ const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png']);
 export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>('photo.png');
-  const [ratio, setRatio] = useState<CropRatio>('1:1');
   const [zoom, setZoom] = useState<number>(1.05);
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [error, setError] = useState<string | null>(null);
@@ -46,13 +45,12 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
 
   const renderCroppedOutput = (
     img: HTMLImageElement,
-    nextRatio: CropRatio,
     nextZoom: number,
     nextOffset: { x: number; y: number },
     name: string,
   ) => {
     const outW = 600;
-    const outH = nextRatio === '1:1' ? 600 : 450;
+    const outH = 600;
     const canvas = document.createElement('canvas');
     canvas.width = outW;
     canvas.height = outH;
@@ -84,7 +82,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
         onChange({
           objectUrl,
           blob,
-          ratio: nextRatio,
+          ratio: '1:1',
           fileName: name,
         });
       },
@@ -115,7 +113,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
       setFileName(file.name);
       setZoom(1.05);
       setOffset({ x: 0, y: 0 });
-      renderCroppedOutput(img, ratio, 1.05, { x: 0, y: 0 }, file.name);
+      renderCroppedOutput(img, 1.05, { x: 0, y: 0 }, file.name);
     };
     img.onerror = () => {
       URL.revokeObjectURL(nextSource);
@@ -124,17 +122,10 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
     img.src = nextSource;
   };
 
-  const handleRatioChange = (nextRatio: CropRatio) => {
-    setRatio(nextRatio);
-    if (imgRef.current) {
-      renderCroppedOutput(imgRef.current, nextRatio, zoom, offset, fileName);
-    }
-  };
-
   const handleZoomChange = (nextZoom: number) => {
     setZoom(nextZoom);
     if (imgRef.current) {
-      renderCroppedOutput(imgRef.current, ratio, nextZoom, offset, fileName);
+      renderCroppedOutput(imgRef.current, nextZoom, offset, fileName);
     }
   };
 
@@ -165,7 +156,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
     if (!dragRef.current.active) return;
     dragRef.current.active = false;
     if (imgRef.current) {
-      renderCroppedOutput(imgRef.current, ratio, zoom, offset, fileName);
+      renderCroppedOutput(imgRef.current, zoom, offset, fileName);
     }
   };
 
@@ -185,7 +176,7 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
         <label className="text-xs font-semibold text-amber-200">
           头像（选填）
         </label>
-        <span className="text-[11px] text-amber-100/50">JPG / PNG · 5MB 内</span>
+        <span className="text-[11px] text-amber-100/50">JPG / PNG · 5MB 内 · 1:1</span>
       </div>
 
       <input
@@ -211,28 +202,9 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
         <div className="space-y-3 rounded-xl border border-amber-300/25 bg-[#19040a]/90 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleRatioChange('1:1')}
-                className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                  ratio === '1:1'
-                    ? 'bg-amber-400 text-rose-950'
-                    : 'bg-rose-950/80 text-amber-100/80 hover:bg-rose-900'
-                }`}
-              >
-                1:1 正方
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRatioChange('4:3')}
-                className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                  ratio === '4:3'
-                    ? 'bg-amber-400 text-rose-950'
-                    : 'bg-rose-950/80 text-amber-100/80 hover:bg-rose-900'
-                }`}
-              >
-                4:3 横图
-              </button>
+              <span className="whitespace-nowrap rounded-lg bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-200">
+                1:1 正方头像
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
@@ -243,7 +215,6 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
                   if (imgRef.current) {
                     renderCroppedOutput(
                       imgRef.current,
-                      ratio,
                       1.05,
                       { x: 0, y: 0 },
                       fileName,
@@ -274,8 +245,8 @@ export function PhotoCropper({ value, onChange }: PhotoCropperProps) {
             onPointerCancel={handlePointerUp}
             className="mx-auto flex max-w-full cursor-grab items-center justify-center overflow-hidden rounded-lg border border-amber-300/40 bg-black active:cursor-grabbing"
             style={{
-              width: ratio === '1:1' ? '200px' : '228px',
-              height: ratio === '1:1' ? '200px' : '171px',
+              width: '200px',
+              height: '200px',
               touchAction: 'none',
             }}
           >

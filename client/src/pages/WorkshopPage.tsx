@@ -14,6 +14,7 @@ import {
   Shuffle,
   Sparkles as SparklesIcon,
   Stars,
+  Undo2,
 } from 'lucide-react';
 import {
   ANIMATION_OPTIONS,
@@ -101,6 +102,31 @@ const SLOT_TABS: { id: SlotCategory; label: string }[] = [
 const WORKSHOP_DEFAULT_CAMERA_POS: [number, number, number] = [0, 1.35, 5.55];
 const WORKSHOP_DEFAULT_CAMERA_TARGET: [number, number, number] = [0, 0.56, 0];
 const WORKSHOP_DEFAULT_FOV = 42;
+
+const DEFAULT_WORKSHOP_CONFIG: AvatarConfig = {
+  headwear: 'little_duck',
+  outfit: 'red_cape',
+  handheld: 'lantern',
+  animation: 'Skate_Cruise',
+  expression: 'happy_squint',
+  color_variant: 'classic_gold',
+  aura_effect: 'golden_ring',
+};
+
+/** 工坊不提供「乖巧呼吸站」，避免广场出现站桩的狮子；Idle 仍保留给猜歌页静态展示 */
+const WORKSHOP_ANIMATION_OPTIONS = ANIMATION_OPTIONS.filter((item) => item.id !== 'Idle');
+
+function isSameConfig(a: AvatarConfig, b: AvatarConfig): boolean {
+  return (
+    a.headwear === b.headwear &&
+    a.outfit === b.outfit &&
+    a.handheld === b.handheld &&
+    a.animation === b.animation &&
+    (a.expression ?? 'happy_squint') === (b.expression ?? 'happy_squint') &&
+    a.color_variant === b.color_variant &&
+    a.aura_effect === b.aura_effect
+  );
+}
 
 function GachaEntranceLion({
   revealKey,
@@ -244,16 +270,10 @@ export function WorkshopPage() {
   const [config, setConfig] = useState<AvatarConfig>(() =>
     initialConfigFromState
       ? { ...initialConfigFromState, color_variant: 'classic_gold' }
-      : {
-          headwear: 'little_duck',
-          outfit: 'red_cape',
-          handheld: 'lantern',
-          animation: 'Skate_Cruise',
-          expression: 'happy_squint',
-          color_variant: 'classic_gold',
-          aura_effect: 'golden_ring',
-        },
+      : DEFAULT_WORKSHOP_CONFIG,
   );
+  const [baselineConfig, setBaselineConfig] = useState<AvatarConfig>(config);
+  const [configHistory, setConfigHistory] = useState<AvatarConfig[]>([]);
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const captureRef = useRef<(() => string) | null>(null);
@@ -293,7 +313,13 @@ export function WorkshopPage() {
       hydratedExistingRef.current = true;
       setNickname((prev) => (prev.trim() ? prev : mine.nickname));
       if (!initialConfigFromState && !isBlindboxLaunch) {
-        setConfig({ ...mine.config, color_variant: 'classic_gold' });
+        const hydratedConfig: AvatarConfig = {
+          ...mine.config,
+          color_variant: 'classic_gold',
+        };
+        setConfig(hydratedConfig);
+        setBaselineConfig(hydratedConfig);
+        setConfigHistory([]);
         const parsedPick = parseBlessingToPick(mine.blessing);
         if (parsedPick) {
           setBlessingPick(parsedPick);
@@ -327,14 +353,35 @@ export function WorkshopPage() {
     return () => window.clearTimeout(t);
   }, [gachaBanner]);
 
+  const applyConfig = (next: AvatarConfig, recordHistory = true) => {
+    if (recordHistory && !isSameConfig(config, next)) {
+      setConfigHistory((prev) => [...prev.slice(-19), config]);
+    }
+    setConfig(next);
+  };
+
+  const handleUndo = () => {
+    if (configHistory.length === 0) return;
+    const previous = configHistory[configHistory.length - 1];
+    setConfigHistory((prev) => prev.slice(0, -1));
+    setConfig(previous);
+  };
+
+  const handleRestoreBaseline = () => {
+    if (isSameConfig(config, baselineConfig)) return;
+    setConfigHistory((prev) => [...prev.slice(-19), config]);
+    setConfig(baselineConfig);
+    setToastText('已恢复最初造型');
+  };
+
   const handleRandomize = () => {
     const pick = <T,>(arr: T[]): T =>
       arr[Math.floor(Math.random() * arr.length)];
-    setConfig({
+    applyConfig({
       headwear: pick(HEADWEAR_OPTIONS).id,
       outfit: pick(OUTFIT_OPTIONS).id,
       handheld: pick(HANDHELD_OPTIONS).id,
-      animation: pick(ANIMATION_OPTIONS).id,
+      animation: pick(WORKSHOP_ANIMATION_OPTIONS).id,
       expression: pick(EXPRESSION_OPTIONS).id,
       color_variant: 'classic_gold',
       aura_effect: pick(AURA_OPTIONS).id,
@@ -430,60 +477,60 @@ export function WorkshopPage() {
           items: EXPRESSION_OPTIONS,
           value: config.expression ?? 'happy_squint',
           onSelect: (id: string) =>
-            setConfig((c) => ({
-              ...c,
+            applyConfig({
+              ...config,
               expression: id as AvatarConfig['expression'],
-            })),
+            }),
         };
       case 'headwear':
         return {
           items: HEADWEAR_OPTIONS,
           value: config.headwear,
           onSelect: (id: string) =>
-            setConfig((c) => ({
-              ...c,
+            applyConfig({
+              ...config,
               headwear: id as AvatarConfig['headwear'],
-            })),
+            }),
         };
       case 'outfit':
         return {
           items: OUTFIT_OPTIONS,
           value: config.outfit,
           onSelect: (id: string) =>
-            setConfig((c) => ({
-              ...c,
+            applyConfig({
+              ...config,
               outfit: id as AvatarConfig['outfit'],
-            })),
+            }),
         };
       case 'animation':
         return {
-          items: ANIMATION_OPTIONS,
+          items: WORKSHOP_ANIMATION_OPTIONS,
           value: config.animation,
           onSelect: (id: string) =>
-            setConfig((c) => ({
-              ...c,
+            applyConfig({
+              ...config,
               animation: id as AvatarConfig['animation'],
-            })),
+            }),
         };
       case 'handheld':
         return {
           items: HANDHELD_OPTIONS,
           value: config.handheld,
           onSelect: (id: string) =>
-            setConfig((c) => ({
-              ...c,
+            applyConfig({
+              ...config,
               handheld: id as AvatarConfig['handheld'],
-            })),
+            }),
         };
       case 'aura_effect':
         return {
           items: AURA_OPTIONS,
           value: config.aura_effect,
           onSelect: (id: string) =>
-            setConfig((c) => ({
-              ...c,
+            applyConfig({
+              ...config,
               aura_effect: id as AvatarConfig['aura_effect'],
-            })),
+            }),
         };
     }
   }, [activeSlot, config]);
@@ -666,6 +713,33 @@ export function WorkshopPage() {
                       </button>
                     );
                   })}
+                </div>
+
+                {/* 造型历史：撤销与恢复最初造型 */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-amber-100/50">
+                    换错了可以退回来
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={configHistory.length === 0}
+                      onClick={handleUndo}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-rose-950/60 px-2.5 py-1 text-[11px] font-semibold text-amber-100 transition hover:border-amber-300/70 disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <Undo2 className="h-3 w-3" />
+                      撤销
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSameConfig(config, baselineConfig)}
+                      onClick={handleRestoreBaseline}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-rose-950/60 px-2.5 py-1 text-[11px] font-semibold text-amber-100 transition hover:border-amber-300/70 disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      恢复最初造型
+                    </button>
+                  </div>
                 </div>
 
                 {/* 当前分类精简选项网格 */}
@@ -955,7 +1029,8 @@ export function WorkshopPage() {
           nickname: resolvedNickname,
           blessingPick: resolvedBlessing,
         }) => {
-          setConfig(nextConfig);
+          applyConfig(nextConfig);
+          setBaselineConfig(nextConfig);
           setNickname(resolvedNickname);
           setBlessingPick(resolvedBlessing);
           setWishThemeTab(resolvedBlessing.theme);

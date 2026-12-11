@@ -98,6 +98,24 @@ function addCyl(
   target.push(g);
 }
 
+function addSphere(
+  target: THREE.BufferGeometry[],
+  radius: number,
+  px: number,
+  py: number,
+  pz: number,
+  sx = 1,
+  sy = 1,
+  sz = 1,
+): void {
+  const g = new THREE.SphereGeometry(radius, 10, 8);
+  if (sx !== 1 || sy !== 1 || sz !== 1) {
+    g.scale(sx, sy, sz);
+  }
+  g.translate(px, py, pz);
+  target.push(g);
+}
+
 function getPlazaFloorTexture(): THREE.CanvasTexture {
   return getOrCreateTexture('pku-plaza-floor-v1', 1024, 1024, (ctx, w, h) => {
     const cx = w / 2;
@@ -175,30 +193,69 @@ function getPlazaFloorTexture(): THREE.CanvasTexture {
 }
 
 function getPkuPlaqueTexture(): THREE.CanvasTexture {
-  return getOrCreateTexture('pku-west-gate-plaque-v1', 512, 192, (ctx, w, h) => {
-    // 传统黑金雕漆竖匾（横悬于北大西门正中）
+  return getOrCreateTexture('pku-west-gate-plaque-v2', 512, 192, (ctx, w, h) => {
+    // 北大西门蓝底金字匾额：深蓝漆面 + 双层鎏金边框 + 毛体集字
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#4c0519');
-    grad.addColorStop(0.5, '#2b0612');
-    grad.addColorStop(1, '#1a040b');
+    grad.addColorStop(0, '#1b4472');
+    grad.addColorStop(0.5, '#102f55');
+    grad.addColorStop(1, '#081d38');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(8, 8, w - 16, h - 16);
+    // 外框：宽金边 + 细金线
+    ctx.strokeStyle = '#c9962f';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, w - 14, h - 14);
+    ctx.strokeStyle = '#f6df9a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(22, 22, w - 44, h - 44);
+    ctx.strokeStyle = 'rgba(246, 223, 154, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(32, 32, w - 64, h - 64);
 
-    ctx.strokeStyle = '#fde68a';
+    // 四角回纹金饰
+    ctx.strokeStyle = '#e7c05c';
     ctx.lineWidth = 3;
-    ctx.strokeRect(20, 20, w - 40, h - 40);
+    const corner = 16;
+    for (const [cx, cy, dx, dy] of [
+      [26, 26, 1, 1],
+      [w - 26, 26, -1, 1],
+      [26, h - 26, 1, -1],
+      [w - 26, h - 26, -1, -1],
+    ] as const) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + dy * corner);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx * corner, cy);
+      ctx.stroke();
+    }
 
-    ctx.shadowColor = 'rgba(251, 191, 36, 0.65)';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = '#fde047';
-    ctx.font = '900 84px "STKaiti", "KaiTi", "PingFang SC", "Microsoft YaHei", serif';
-    ctx.textAlign = 'center';
+    // 蓝底轻微高光，模拟漆面反光
+    const sheen = ctx.createLinearGradient(0, 0, w, h);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.10)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0.05)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(22, 22, w - 44, h - 44);
+
+    // 毛体集字“北京大学”
+    ctx.font = '700 82px "STXingkai", "华文行楷", "STKaiti", "KaiTi", "Songti SC", serif';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('北京大学', w / 2, h / 2 + 4);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 4;
+    const chars = ['北', '京', '大', '学'];
+    const spacing = 8;
+    const widths = chars.map((ch) => ctx.measureText(ch).width);
+    const totalWidth = widths.reduce((sum, value) => sum + value, 0) + spacing * 3;
+    let cursor = (w - totalWidth) / 2;
+    chars.forEach((ch, idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? '#f8e7ad' : '#f3d98c';
+      ctx.fillText(ch, cursor, h / 2 + 3);
+      cursor += widths[idx] + spacing;
+    });
+    ctx.shadowColor = 'transparent';
   });
 }
 
@@ -255,6 +312,7 @@ interface PkuStageAssets {
   westGateRedGeo: THREE.BufferGeometry;
   westGateRoofGeo: THREE.BufferGeometry;
   westGateGoldGeo: THREE.BufferGeometry;
+  westGateBrickGeo: THREE.BufferGeometry;
   westGateLanternGeo: THREE.BufferGeometry;
   westGatePlaqueGeo: THREE.BoxGeometry;
   westGateFriezeGeo: THREE.BoxGeometry;
@@ -369,6 +427,7 @@ function getPkuStageAssets(): PkuStageAssets {
   const wgRoof: THREE.BufferGeometry[] = [];
   const wgGold: THREE.BufferGeometry[] = [];
   const wgGlow: THREE.BufferGeometry[] = [];
+  const wgBrick: THREE.BufferGeometry[] = [];
 
   // 连接广场与西门的汉白玉石桥（y = -0.02，无缝衔接）
   addBox(wgMarble, 4.4, 0.34, 3.2, 0, -0.17, -12.6);
@@ -379,17 +438,12 @@ function getPkuStageAssets(): PkuStageAssets {
   addBox(wgMarble, 11.4, 0.46, 3.4, 0, 0.14, -14.5);
   addBox(wgMarble, 6.2, 0.22, 0.9, 0, 0.08, -12.85);
 
-  // 四根朱红宫柱 + 白玉柱础 + 抱鼓石
+  // 四根朱红宫柱 + 白玉柱础
   const pillarXs = [-4.3, -1.75, 1.75, 4.3];
   for (const px of pillarXs) {
     addCyl(wgMarble, 0.32, 0.36, 0.26, 12, px, 0.46, -14.5);
     addCyl(wgRed, 0.22, 0.24, 3.55, 14, px, 2.34, -14.5);
     addCyl(wgGold, 0.25, 0.25, 0.12, 12, px, 3.92, -14.5);
-  }
-  // 门前一对汉白玉抱鼓石 + 底座
-  for (const sx of [-2.35, 2.35]) {
-    addBox(wgMarble, 0.52, 0.36, 0.64, sx, 0.54, -13.65);
-    addCyl(wgMarble, 0.26, 0.26, 0.28, 14, sx, 0.86, -13.65, 0, 0, Math.PI / 2);
   }
   // 中央朱红大门框与侧门栏梁
   addBox(wgRed, 8.9, 0.36, 0.42, 0, 4.02, -14.5);
@@ -421,6 +475,86 @@ function getPkuStageAssets(): PkuStageAssets {
     lBall.translate(lx, 3.46, -13.85);
     wgGlow.push(lBall);
   }
+
+  // 两侧次间：朱红双扇门 + 鎏金门钉 + 上部格心窗
+  for (const side of [-1, 1]) {
+    const bayX = side * 3.025;
+    for (const leaf of [-1, 1]) {
+      const doorX = bayX + leaf * 0.585;
+      addBox(wgRed, 1.12, 2.25, 0.12, doorX, 1.58, -14.36);
+      for (let col = 0; col < 4; col += 1) {
+        for (let row = 0; row < 5; row += 1) {
+          addSphere(
+            wgGold,
+            0.028,
+            doorX + (col - 1.5) * 0.24,
+            0.68 + row * 0.36,
+            -14.29,
+            1,
+            1,
+            0.55,
+          );
+        }
+      }
+      addSphere(wgGold, 0.055, doorX + leaf * 0.12, 1.35, -14.28, 1, 1, 0.5);
+    }
+    addBox(wgGold, 0.025, 2.25, 0.05, bayX, 1.58, -14.29);
+    addBox(wgRed, 2.5, 0.18, 0.3, bayX, 2.82, -14.42);
+
+    // 格心窗
+    addBox(wgRed, 2.36, 0.64, 0.1, bayX, 3.53, -14.37);
+    for (let i = 0; i < 7; i += 1) {
+      addBox(wgGold, 0.028, 0.58, 0.04, bayX - 1.02 + i * 0.34, 3.53, -14.3);
+    }
+    for (let i = 0; i < 3; i += 1) {
+      addBox(wgGold, 2.3, 0.022, 0.04, bayX, 3.3 + i * 0.23, -14.3);
+    }
+  }
+
+  // 两侧灰砖翼墙与灰瓦压顶
+  for (const side of [-1, 1]) {
+    addBox(wgBrick, 1.65, 2.75, 0.55, side * 5.55, 1.38, -14.62);
+    addBox(wgRoof, 1.9, 0.16, 0.78, side * 5.55, 2.83, -14.62);
+    addBox(wgRoof, 1.95, 0.06, 0.84, side * 5.55, 2.92, -14.62);
+  }
+
+  // 门前一对汉白玉石狮（须弥座 + 狮身 + 鬃毛 + 前腿）
+  for (const side of [-1, 1]) {
+    const lx = side * 2.8;
+    addBox(wgMarble, 0.78, 0.34, 0.96, lx, 0.18, -13.32);
+    addBox(wgMarble, 0.92, 0.1, 1.1, lx, 0.4, -13.32);
+    addSphere(wgMarble, 0.27, lx, 0.83, -13.35, 1, 1.18, 1.25);
+    addSphere(wgMarble, 0.22, lx, 1.08, -13.15, 1.1, 1, 1.05);
+    addSphere(wgMarble, 0.13, lx, 1.02, -12.96, 1, 0.9, 1.05);
+    addSphere(wgMarble, 0.05, lx - 0.12, 1.22, -13.12);
+    addSphere(wgMarble, 0.05, lx + 0.12, 1.22, -13.12);
+    addCyl(wgMarble, 0.055, 0.065, 0.42, 6, lx - 0.15, 0.57, -13.12);
+    addCyl(wgMarble, 0.055, 0.065, 0.42, 6, lx + 0.15, 0.57, -13.12);
+    addCyl(wgMarble, 0.035, 0.045, 0.42, 6, lx, 0.82, -13.58, 0.5, 0, 0);
+  }
+
+  // 屋面筒瓦垄（顺着前后坡方向排列，增加近景细节）
+  for (let i = 0; i < 9; i += 1) {
+    const x = -2.0 + i * 0.5;
+    addBox(wgRoof, 0.035, 0.035, 1.9, x, 4.98, -13.85, 0.44, 0, 0);
+    addBox(wgRoof, 0.035, 0.035, 1.9, x, 4.98, -15.15, -0.44, 0, 0);
+  }
+  for (const side of [-1, 1]) {
+    const cx = side * 3.55;
+    for (let i = 0; i < 6; i += 1) {
+      const x = cx - 1.25 + i * 0.5;
+      addBox(wgRoof, 0.03, 0.03, 1.7, x, 4.3, -13.9, 0.4, 0, 0);
+      addBox(wgRoof, 0.03, 0.03, 1.7, x, 4.3, -15.1, -0.4, 0, 0);
+    }
+  }
+
+  // 匾额 3D 金框与额枋上下金线
+  addBox(wgGold, 2.26, 0.06, 0.2, 0, 4.75, -13.9);
+  addBox(wgGold, 2.26, 0.06, 0.2, 0, 3.89, -13.9);
+  addBox(wgGold, 0.06, 0.92, 0.2, -1.08, 4.32, -13.9);
+  addBox(wgGold, 0.06, 0.92, 0.2, 1.08, 4.32, -13.9);
+  addBox(wgGold, 8.8, 0.05, 0.42, 0, 3.9, -14.46);
+  addBox(wgGold, 8.8, 0.05, 0.42, 0, 3.46, -14.46);
 
   const westGatePlaqueGeo = new THREE.BoxGeometry(2.1, 0.82, 0.14);
   const westGateFriezeGeo = new THREE.BoxGeometry(8.6, 0.42, 0.38);
@@ -605,6 +739,7 @@ function getPkuStageAssets(): PkuStageAssets {
     westGateRedGeo: mergePieces(wgRed),
     westGateRoofGeo: mergePieces(wgRoof),
     westGateGoldGeo: mergePieces(wgGold),
+    westGateBrickGeo: mergePieces(wgBrick),
     westGateLanternGeo: mergePieces(wgGlow),
     westGatePlaqueGeo,
     westGateFriezeGeo,
@@ -823,6 +958,9 @@ export function PkuPlazaStage() {
         <mesh geometry={assets.westGateGoldGeo}>
           <meshStandardMaterial color="#fbbf24" metalness={0.75} roughness={0.25} />
         </mesh>
+        <mesh geometry={assets.westGateBrickGeo}>
+          <meshStandardMaterial color="#6b7280" roughness={0.82} />
+        </mesh>
         <mesh geometry={assets.westGateLanternGeo}>
           <meshStandardMaterial
             color="#ef4444"
@@ -834,9 +972,9 @@ export function PkuPlazaStage() {
         <mesh geometry={assets.westGatePlaqueGeo} position={[0, 4.32, -13.92]}>
           <meshStandardMaterial
             map={plaqueTex}
-            emissive="#fbbf24"
+            emissive="#f6df9a"
             emissiveMap={plaqueTex}
-            emissiveIntensity={0.42}
+            emissiveIntensity={0.22}
             roughness={0.3}
           />
         </mesh>

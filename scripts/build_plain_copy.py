@@ -30,6 +30,8 @@ def lines():
         title = re.sub(r"（.*?）", "", section["title"]).strip()
         add(f"【{title}】")
         for item in section["items"]:
+            if item[1] == "乖巧呼吸站":
+                continue
             add(item[1])
         add("")
 

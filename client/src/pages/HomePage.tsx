@@ -263,9 +263,10 @@ const SHOWCASE_STEPS: ShowcaseStep[] = [
   },
 ];
 
-const STEP_DURATION_MS = 3400;
-const SWITCH_DELAY_MS = 720;
-const EXIT_DELAY_MS = 2950;
+const STEP_DURATION_MS = 5200;
+const SWITCH_DELAY_MS = 900;
+const SECOND_SWITCH_DELAY_MS = 2700;
+const EXIT_DELAY_MS = 4750;
 
 /**
  * 桌面端通过光学 ViewOffset 将 3D 舞台优雅右移至 64% 黄金视觉点，移动端自动居中
@@ -391,21 +392,30 @@ export function HomePage() {
     if (isPaused) return;
 
     const step = SHOWCASE_STEPS[stepIndex];
-    const switchTimer = !manualLocked
-      ? window.setTimeout(() => {
-          const targetChoice = step.choices.find(
-            (c) => c.id === step.nextActiveId,
-          );
-          if (targetChoice) {
-            setSelectedChoiceId(targetChoice.id);
-            setShowcaseConfig((prev) => ({
-              ...prev,
-              ...targetChoice.patch,
-              color_variant: 'classic_gold',
-            }));
-            setEquipPulseKey((k) => k + 1);
-          }
-        }, SWITCH_DELAY_MS)
+
+    // 每幕把默认款之外的选项随机排序，依次展示，保证 3 款都能自动出现
+    const alternatives = step.choices.filter((c) => c.id !== step.defaultActiveId);
+    for (let i = alternatives.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [alternatives[i], alternatives[j]] = [alternatives[j], alternatives[i]];
+    }
+
+    const applyChoice = (choice: ShowcaseChoice | undefined) => {
+      if (!choice) return;
+      setSelectedChoiceId(choice.id);
+      setShowcaseConfig((prev) => ({
+        ...prev,
+        ...choice.patch,
+        color_variant: 'classic_gold',
+      }));
+      setEquipPulseKey((k) => k + 1);
+    };
+
+    const firstSwitchTimer = !manualLocked
+      ? window.setTimeout(() => applyChoice(alternatives[0]), SWITCH_DELAY_MS)
+      : undefined;
+    const secondSwitchTimer = !manualLocked
+      ? window.setTimeout(() => applyChoice(alternatives[1]), SECOND_SWITCH_DELAY_MS)
       : undefined;
 
     const exitTimer = window.setTimeout(() => {
@@ -417,7 +427,8 @@ export function HomePage() {
     }, STEP_DURATION_MS);
 
     return () => {
-      if (switchTimer !== undefined) window.clearTimeout(switchTimer);
+      if (firstSwitchTimer !== undefined) window.clearTimeout(firstSwitchTimer);
+      if (secondSwitchTimer !== undefined) window.clearTimeout(secondSwitchTimer);
       window.clearTimeout(exitTimer);
       window.clearTimeout(nextTimer);
     };
@@ -642,12 +653,14 @@ export function HomePage() {
               : `?slot=${currentStep.slotParam}`,
           )
         }
-        className="mt-2.5 flex w-full items-center justify-between border-t border-amber-200/15 pt-2 text-[10px] font-semibold text-amber-200/80 transition hover:text-amber-100"
+        className="mt-2.5 w-full border-t border-amber-200/15 pt-2 text-left transition hover:text-amber-100"
       >
-        <span>点击可实时试穿</span>
-        <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-amber-300">
-          进入工坊
-          <ArrowRight className="h-2.5 w-2.5" />
+        <span className="block text-[10px] font-medium text-amber-100/60">
+          点击可实时试穿
+        </span>
+        <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px] font-bold text-amber-200">
+          <span className="truncate">去工坊，更多选项供你挑！</span>
+          <ArrowRight className="h-3 w-3 shrink-0 text-amber-300" />
         </span>
       </button>
     </>

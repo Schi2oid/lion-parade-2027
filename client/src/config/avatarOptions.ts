@@ -221,7 +221,7 @@ export const HANDHELD_OPTIONS: SlotOption<HandheldId>[] = [
   },
   {
     id: 'keyboard',
-    label: '客制化键盘',
+    label: '定制机械键盘',
     tag: '立体多彩机械键',
     accent: '#a855f7',
     glbPath: '/assets/models/handheld/keyboard.glb',
