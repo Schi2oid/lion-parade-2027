@@ -22,6 +22,7 @@ server/config/admin-auth.json
 
 # 备份与临时文件
 backup/
+.shots/
 *.log
 *.tmp
 *.zip

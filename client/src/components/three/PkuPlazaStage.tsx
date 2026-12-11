@@ -251,29 +251,89 @@ function getPkuPlaqueTexture(): THREE.CanvasTexture {
 }
 
 function getHexiFriezeTexture(): THREE.CanvasTexture {
-  return getOrCreateTexture('pku-hexi-frieze-v1', 512, 96, (ctx, w, h) => {
-    // 青绿和玺彩绘额枋纹理
-    ctx.fillStyle = '#0f3d4c';
+  return getOrCreateTexture('pku-hexi-frieze-v2', 1024, 128, (ctx, w, h) => {
+    // 青绿和玺彩画额枋：深蓝地 + 青绿枋心 + 金色箍头与旋子花纹
+    const base = ctx.createLinearGradient(0, 0, 0, h);
+    base.addColorStop(0, '#082a4a');
+    base.addColorStop(0.5, '#0b3f63');
+    base.addColorStop(1, '#061f38');
+    ctx.fillStyle = base;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = '#14532d';
-    ctx.fillRect(0, 14, w, h - 28);
+    // 上下金边
+    ctx.fillStyle = '#d6a63a';
+    ctx.fillRect(0, 0, w, 7);
+    ctx.fillRect(0, h - 7, w, 7);
+    ctx.fillStyle = '#f6e2a3';
+    ctx.fillRect(0, 7, w, 2);
+    ctx.fillRect(0, h - 9, w, 2);
 
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 6, w - 8, h - 12);
+    const panelW = 128;
+    for (let i = 0; i < w / panelW; i += 1) {
+      const x = i * panelW;
+      // 青绿枋心
+      const panelGrad = ctx.createLinearGradient(x, 12, x + panelW, h - 12);
+      panelGrad.addColorStop(0, '#0d5a52');
+      panelGrad.addColorStop(0.55, '#127a6d');
+      panelGrad.addColorStop(1, '#0a4a55');
+      ctx.fillStyle = panelGrad;
+      ctx.fillRect(x + 8, 12, panelW - 16, h - 24);
 
-    for (let x = 24; x < w; x += 48) {
-      ctx.strokeStyle = '#38bdf8';
+      // 金色箍头
+      ctx.strokeStyle = '#e7c05c';
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(x, h / 2, 16, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.strokeRect(x + 8, 12, panelW - 16, h - 24);
+      ctx.strokeStyle = 'rgba(246, 226, 163, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 14, 18, panelW - 28, h - 36);
 
-      ctx.fillStyle = '#fde047';
+      // 旋子花心：金色圆环 + 青白花瓣
+      const cx = x + panelW / 2;
+      const cy = h / 2;
       ctx.beginPath();
-      ctx.arc(x, h / 2, 6, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(8, 42, 74, 0.9)';
       ctx.fill();
+      ctx.strokeStyle = '#e7c05c';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#f6e2a3';
+      ctx.fill();
+      for (let p = 0; p < 8; p += 1) {
+        const a = (p / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.ellipse(
+          cx + Math.cos(a) * 15,
+          cy + Math.sin(a) * 15,
+          6,
+          3,
+          a,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fillStyle = p % 2 === 0 ? '#c9e8e2' : '#3aa7c8';
+        ctx.fill();
+      }
+
+      // 枋心上下的小金菱
+      ctx.fillStyle = '#f6e2a3';
+      for (const dy of [-1, 1]) {
+        ctx.save();
+        ctx.translate(cx, cy + dy * 32);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.restore();
+      }
+    }
+
+    // 每段之间的金色瓜柱
+    for (let x = 0; x < w; x += panelW) {
+      ctx.fillStyle = '#c9962f';
+      ctx.fillRect(x - 4, 10, 8, h - 20);
+      ctx.fillStyle = '#f6e2a3';
+      ctx.fillRect(x - 1.5, 14, 3, h - 28);
     }
   });
 }
@@ -492,16 +552,7 @@ function getPkuStageAssets(): PkuStageAssets {
     addBox(wgGold, 0.06, 0.14, 0.06, x, 4.31, -14.08);
   }
 
-  // 檐口红色飞椽头 + 白色瓦当
-  for (let i = 0; i < 18; i += 1) {
-    const x = -4.5 + i * 0.53;
-    addCyl(wgRed, 0.045, 0.045, 0.14, 6, x, 4.36, -12.98, Math.PI / 2, 0, 0);
-    addCyl(wgMarble, 0.055, 0.055, 0.04, 10, x, 4.36, -12.9, Math.PI / 2, 0, 0);
-  }
-  addBox(wgGreen, 4.9, 0.1, 0.18, 0, 4.5, -12.95);
-  for (const side of [-1, 1]) {
-    addBox(wgGreen, 3.5, 0.08, 0.16, side * 3.55, 3.95, -13.05);
-  }
+  // 檐口保持简洁，不再添加悬空的白色瓦当（避免远看像一排漂浮的点）
 
   // 两侧次间：朱红双扇门 + 鎏金门钉 + 上部格心窗
   for (const side of [-1, 1]) {
@@ -545,21 +596,7 @@ function getPkuStageAssets(): PkuStageAssets {
     addBox(wgRoof, 1.95, 0.06, 0.84, side * 5.55, 2.92, -14.62);
   }
 
-  // 门前一对汉白玉石狮（须弥座 + 狮身 + 鬃毛 + 前腿）
-  for (const side of [-1, 1]) {
-    const lx = side * 2.8;
-    addBox(wgMarble, 0.78, 0.34, 0.96, lx, 0.18, -13.32);
-    addBox(wgMarble, 0.92, 0.1, 1.1, lx, 0.4, -13.32);
-    addSphere(wgMarble, 0.27, lx, 0.83, -13.35, 1, 1.18, 1.25);
-    addSphere(wgMarble, 0.22, lx, 1.08, -13.15, 1.1, 1, 1.05);
-    addSphere(wgMarble, 0.13, lx, 1.02, -12.96, 1, 0.9, 1.05);
-    addSphere(wgMarble, 0.05, lx - 0.12, 1.22, -13.12);
-    addSphere(wgMarble, 0.05, lx + 0.12, 1.22, -13.12);
-    addCyl(wgMarble, 0.055, 0.065, 0.42, 6, lx - 0.15, 0.57, -13.12);
-    addCyl(wgMarble, 0.055, 0.065, 0.42, 6, lx + 0.15, 0.57, -13.12);
-    addCyl(wgMarble, 0.035, 0.045, 0.42, 6, lx, 0.82, -13.58, 0.5, 0, 0);
-  }
-
+  // 石狮暂不建模：低多边形球体在远景下容易变成白色团块，避免远景出现白色团块，保持门楼比例干净
   // 屋面筒瓦垄（顺着前后坡方向排列，增加近景细节）
   for (let i = 0; i < 9; i += 1) {
     const x = -2.0 + i * 0.5;
