@@ -321,6 +321,9 @@ export function LotteryModal() {
                 <p className="mt-1 text-[11px] text-emerald-100/70">
                   抽奖编号：{ticketNumber(entry.id)} · 报名时间 {formatDateTime(entry.createdAt)}
                 </p>
+                <p className="mt-1 text-[10px] leading-relaxed text-emerald-100/55">
+                  同一学号多次提交时，以最后一次提交的信息为准；多个浏览器重复报名会自动合并为最新一条。
+                </p>
               </div>
 
               <div className="grid grid-cols-1 gap-2 rounded-2xl border border-amber-300/20 bg-[#16040a]/80 p-3.5 text-sm sm:grid-cols-3">
