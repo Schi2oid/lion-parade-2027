@@ -168,6 +168,7 @@ export function LotteryModal() {
           setStudentId(data.entry.studentId);
           setPhone(data.entry.phone);
           setHasExistingShare(data.entry.hasSharePhoto);
+          setMode('success');
         }
       })
       .catch((err) => {
