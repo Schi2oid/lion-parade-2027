@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { FestiveBackdrop } from './components/FestiveDecor';
+import { GlobalMusicPlayer } from './components/GlobalMusicPlayer';
 import { LotteryModal } from './components/LotteryModal';
 import { Navbar } from './components/Navbar';
 import { AdminPage } from './pages/AdminPage';
@@ -31,6 +32,7 @@ function AppLayout() {
         </div>
       </div>
       {!isAdmin && <LotteryModal />}
+      {!isAdmin && <GlobalMusicPlayer />}
     </div>
   );
 }
