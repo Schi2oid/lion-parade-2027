@@ -192,71 +192,62 @@ function getPlazaFloorTexture(): THREE.CanvasTexture {
   });
 }
 
+let cachedPlaqueImage: HTMLImageElement | null = null;
+let plaqueImageLoading = false;
+
+function paintPlaqueAsset(texture: THREE.CanvasTexture): void {
+  if (!cachedPlaqueImage) return;
+  const canvas = texture.image as HTMLCanvasElement | undefined;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(cachedPlaqueImage, 0, 0, canvas.width, canvas.height);
+  texture.needsUpdate = true;
+}
+
 function getPkuPlaqueTexture(): THREE.CanvasTexture {
-  return getOrCreateTexture('pku-west-gate-plaque-v2', 512, 192, (ctx, w, h) => {
-    // 北大西门蓝底金字匾额：深蓝漆面 + 双层鎏金边框 + 毛体集字
+  const texture = getOrCreateTexture('pku-west-gate-plaque-v3', 1024, 384, (ctx, w, h) => {
+    // 图片加载前的兜底蓝底金框；加载完成后会整体替换为真实匾额图
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#1b4472');
     grad.addColorStop(0.5, '#102f55');
     grad.addColorStop(1, '#081d38');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-
-    // 外框：宽金边 + 细金线
     ctx.strokeStyle = '#c9962f';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(7, 7, w - 14, h - 14);
+    ctx.lineWidth = 24;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
     ctx.strokeStyle = '#f6df9a';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(22, 22, w - 44, h - 44);
-    ctx.strokeStyle = 'rgba(246, 223, 154, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(32, 32, w - 64, h - 64);
-
-    // 四角回纹金饰
-    ctx.strokeStyle = '#e7c05c';
-    ctx.lineWidth = 3;
-    const corner = 16;
-    for (const [cx, cy, dx, dy] of [
-      [26, 26, 1, 1],
-      [w - 26, 26, -1, 1],
-      [26, h - 26, 1, -1],
-      [w - 26, h - 26, -1, -1],
-    ] as const) {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + dy * corner);
-      ctx.lineTo(cx, cy);
-      ctx.lineTo(cx + dx * corner, cy);
-      ctx.stroke();
-    }
-
-    // 蓝底轻微高光，模拟漆面反光
-    const sheen = ctx.createLinearGradient(0, 0, w, h);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.10)');
-    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
-    sheen.addColorStop(1, 'rgba(255,255,255,0.05)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(22, 22, w - 44, h - 44);
-
-    // 毛体集字“北京大学”
-    ctx.font = '700 82px "STXingkai", "华文行楷", "STKaiti", "KaiTi", "Songti SC", serif';
-    ctx.textAlign = 'left';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(40, 40, w - 80, h - 80);
+    ctx.fillStyle = '#f4d47c';
+    ctx.font = '700 150px "STKaiti", "KaiTi", "Songti SC", serif';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 4;
-    const chars = ['北', '京', '大', '学'];
-    const spacing = 8;
-    const widths = chars.map((ch) => ctx.measureText(ch).width);
-    const totalWidth = widths.reduce((sum, value) => sum + value, 0) + spacing * 3;
-    let cursor = (w - totalWidth) / 2;
-    chars.forEach((ch, idx) => {
-      ctx.fillStyle = idx % 2 === 0 ? '#f8e7ad' : '#f3d98c';
-      ctx.fillText(ch, cursor, h / 2 + 3);
-      cursor += widths[idx] + spacing;
-    });
-    ctx.shadowColor = 'transparent';
+    ctx.fillText('北京大学', w / 2, h / 2 + 6);
   });
+
+  if (cachedPlaqueImage) {
+    paintPlaqueAsset(texture);
+    return texture;
+  }
+
+  if (!plaqueImageLoading) {
+    plaqueImageLoading = true;
+    const img = new Image();
+    img.onload = () => {
+      cachedPlaqueImage = img;
+      plaqueImageLoading = false;
+      paintPlaqueAsset(texture);
+    };
+    img.onerror = () => {
+      plaqueImageLoading = false;
+    };
+    img.src = '/pku-plaque.png';
+  }
+
+  return texture;
 }
 
 function getHexiFriezeTexture(): THREE.CanvasTexture {
@@ -313,6 +304,8 @@ interface PkuStageAssets {
   westGateRoofGeo: THREE.BufferGeometry;
   westGateGoldGeo: THREE.BufferGeometry;
   westGateBrickGeo: THREE.BufferGeometry;
+  westGateGreenGeo: THREE.BufferGeometry;
+  westGateBlueGeo: THREE.BufferGeometry;
   westGateLanternGeo: THREE.BufferGeometry;
   westGatePlaqueGeo: THREE.BoxGeometry;
   westGateFriezeGeo: THREE.BoxGeometry;
@@ -428,6 +421,8 @@ function getPkuStageAssets(): PkuStageAssets {
   const wgGold: THREE.BufferGeometry[] = [];
   const wgGlow: THREE.BufferGeometry[] = [];
   const wgBrick: THREE.BufferGeometry[] = [];
+  const wgGreen: THREE.BufferGeometry[] = [];
+  const wgBlue: THREE.BufferGeometry[] = [];
 
   // 连接广场与西门的汉白玉石桥（y = -0.02，无缝衔接）
   addBox(wgMarble, 4.4, 0.34, 3.2, 0, -0.17, -12.6);
@@ -468,12 +463,44 @@ function getPkuStageAssets(): PkuStageAssets {
   addBox(wgGold, 0.36, 0.26, 0.32, -2.42, 5.48, -14.5, 0, 0, -0.25);
   addBox(wgGold, 0.36, 0.26, 0.32, 2.42, 5.48, -14.5, 0, 0, 0.25);
 
-  // 门檐下 4 盏暖红大宫灯
-  for (const lx of [-3.35, -1.15, 1.15, 3.35]) {
-    addCyl(wgGold, 0.03, 0.03, 0.28, 6, lx, 3.72, -13.85);
-    const lBall = new THREE.SphereGeometry(0.21, 10, 10);
-    lBall.translate(lx, 3.46, -13.85);
-    wgGlow.push(lBall);
+  // 两侧柱头悬挂的六角宫灯（对应实景门两侧的金属宫灯）
+  for (const lx of [-4.3, 4.3]) {
+    addCyl(wgGold, 0.022, 0.022, 0.55, 6, lx, 3.82, -13.78);
+    addCyl(wgGold, 0.17, 0.19, 0.08, 6, lx, 3.53, -13.78);
+    addCyl(wgGlow, 0.22, 0.24, 0.5, 6, lx, 3.24, -13.78);
+    addCyl(wgGold, 0.19, 0.17, 0.07, 6, lx, 2.96, -13.78);
+    addSphere(wgGold, 0.06, lx, 2.87, -13.78, 1, 1.6, 1);
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2;
+      addBox(
+        wgGold,
+        0.03,
+        0.5,
+        0.03,
+        lx + Math.cos(a) * 0.225,
+        3.24,
+        -13.78 + Math.sin(a) * 0.225,
+      );
+    }
+  }
+
+  // 檐下斗拱与彩绘瓜柱
+  for (let i = 0; i < 15; i += 1) {
+    const x = -4.4 + i * 0.63;
+    addBox(wgGreen, 0.3, 0.12, 0.22, x, 4.12, -14.15);
+    addBox(wgBlue, 0.18, 0.1, 0.26, x, 4.24, -14.12);
+    addBox(wgGold, 0.06, 0.14, 0.06, x, 4.31, -14.08);
+  }
+
+  // 檐口红色飞椽头 + 白色瓦当
+  for (let i = 0; i < 18; i += 1) {
+    const x = -4.5 + i * 0.53;
+    addCyl(wgRed, 0.045, 0.045, 0.14, 6, x, 4.36, -12.98, Math.PI / 2, 0, 0);
+    addCyl(wgMarble, 0.055, 0.055, 0.04, 10, x, 4.36, -12.9, Math.PI / 2, 0, 0);
+  }
+  addBox(wgGreen, 4.9, 0.1, 0.18, 0, 4.5, -12.95);
+  for (const side of [-1, 1]) {
+    addBox(wgGreen, 3.5, 0.08, 0.16, side * 3.55, 3.95, -13.05);
   }
 
   // 两侧次间：朱红双扇门 + 鎏金门钉 + 上部格心窗
@@ -549,14 +576,14 @@ function getPkuStageAssets(): PkuStageAssets {
   }
 
   // 匾额 3D 金框与额枋上下金线
-  addBox(wgGold, 2.26, 0.06, 0.2, 0, 4.75, -13.9);
-  addBox(wgGold, 2.26, 0.06, 0.2, 0, 3.89, -13.9);
-  addBox(wgGold, 0.06, 0.92, 0.2, -1.08, 4.32, -13.9);
-  addBox(wgGold, 0.06, 0.92, 0.2, 1.08, 4.32, -13.9);
+  addBox(wgGold, 2.34, 0.06, 0.2, 0, 4.75, -13.9);
+  addBox(wgGold, 2.34, 0.06, 0.2, 0, 3.89, -13.9);
+  addBox(wgGold, 0.06, 0.92, 0.2, -1.12, 4.32, -13.9);
+  addBox(wgGold, 0.06, 0.92, 0.2, 1.12, 4.32, -13.9);
   addBox(wgGold, 8.8, 0.05, 0.42, 0, 3.9, -14.46);
   addBox(wgGold, 8.8, 0.05, 0.42, 0, 3.46, -14.46);
 
-  const westGatePlaqueGeo = new THREE.BoxGeometry(2.1, 0.82, 0.14);
+  const westGatePlaqueGeo = new THREE.BoxGeometry(2.18, 0.82, 0.14);
   const westGateFriezeGeo = new THREE.BoxGeometry(8.6, 0.42, 0.38);
 
   // 6) 博雅塔（13 级八角密檐古塔，位于未名湖东北岸 (11.8, 0, -13.2)）
@@ -740,6 +767,8 @@ function getPkuStageAssets(): PkuStageAssets {
     westGateRoofGeo: mergePieces(wgRoof),
     westGateGoldGeo: mergePieces(wgGold),
     westGateBrickGeo: mergePieces(wgBrick),
+    westGateGreenGeo: mergePieces(wgGreen),
+    westGateBlueGeo: mergePieces(wgBlue),
     westGateLanternGeo: mergePieces(wgGlow),
     westGatePlaqueGeo,
     westGateFriezeGeo,
@@ -960,6 +989,12 @@ export function PkuPlazaStage() {
         </mesh>
         <mesh geometry={assets.westGateBrickGeo}>
           <meshStandardMaterial color="#6b7280" roughness={0.82} />
+        </mesh>
+        <mesh geometry={assets.westGateGreenGeo}>
+          <meshStandardMaterial color="#0f766e" roughness={0.55} metalness={0.15} />
+        </mesh>
+        <mesh geometry={assets.westGateBlueGeo}>
+          <meshStandardMaterial color="#1e3a8a" roughness={0.5} metalness={0.15} />
         </mesh>
         <mesh geometry={assets.westGateLanternGeo}>
           <meshStandardMaterial
