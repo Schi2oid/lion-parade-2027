@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Html, OrbitControls, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Gift, Music, Sparkles as SparklesIcon, Trees } from 'lucide-react';
+import { ArrowRight, Check, Gift, Music, Sparkles as SparklesIcon, Ticket, Trees } from 'lucide-react';
 import { HangingLantern } from '../components/FestiveDecor';
 import {
   EquipPulseEffect,
@@ -13,6 +13,7 @@ import {
   GoldenHaloBackdrop,
 } from '../components/three/FestiveStage3D';
 import { LionAvatar3D } from '../components/three/LionAvatar3D';
+import { useLotteryModalStore } from '../services/lotteryStore';
 import { AvatarConfig } from '../types/avatar';
 
 interface ShowcaseChoice {
@@ -343,6 +344,7 @@ function AnimatedShowcaseLion({
 
 export function HomePage() {
   const navigate = useNavigate();
+  const openLotteryModal = useLotteryModalStore((state) => state.openModal);
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedChoiceId, setSelectedChoiceId] = useState(
     SHOWCASE_STEPS[0].defaultActiveId,
@@ -823,7 +825,35 @@ export function HomePage() {
           </p>
 
           {/* 高定流光主按钮 + 精致次级入口 */}
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-start">
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:flex-col lg:items-start">
+            <button
+              type="button"
+              onClick={openLotteryModal}
+              className="group relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-2xl border border-amber-200/60 bg-gradient-to-r from-rose-700 via-rose-600 to-amber-500 px-3.5 py-2.5 text-left shadow-[0_16px_42px_rgba(225,29,72,0.36)] transition duration-300 hover:scale-[1.015] hover:shadow-[0_20px_50px_rgba(225,29,72,0.46)] sm:w-auto sm:min-w-[300px] sm:px-4 sm:py-3"
+            >
+              <span
+                aria-hidden="true"
+                className="animate-sheen-sweep pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+              />
+              <span className="relative flex items-center gap-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-100/70 bg-gradient-to-br from-amber-200 to-amber-400 text-rose-950 shadow-[0_0_22px_rgba(253,230,138,0.45)]">
+                  <Ticket className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-base font-extrabold tracking-wide text-white">
+                    参与抽奖
+                    <span className="rounded-full border border-white/30 bg-white/15 px-1.5 py-0.5 text-[9px] font-bold tracking-normal text-amber-50">
+                      赢新年好礼
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-[10px] font-medium text-amber-100/80 sm:text-[11px]">
+                    填写信息即可参与 · 转发集赞截图可稍后补传
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="relative h-5 w-5 shrink-0 text-amber-100 transition-transform duration-300 group-hover:translate-x-0.5" />
+            </button>
+
             <button
               type="button"
               onClick={() => handleEnterWorkshop('?mode=blindbox')}

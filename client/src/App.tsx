@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { FestiveBackdrop } from './components/FestiveDecor';
+import { LotteryModal } from './components/LotteryModal';
 import { Navbar } from './components/Navbar';
 import { AdminPage } from './pages/AdminPage';
 import { GuessSongPage } from './pages/GuessSongPage';
@@ -10,7 +11,7 @@ import { WorkshopPage } from './pages/WorkshopPage';
 function AppLayout() {
   const { pathname } = useLocation();
   const isPlaza = pathname === '/plaza';
-  const isAdmin = pathname === '/admin';
+  const isAdmin = pathname.startsWith('/admin');
 
   return (
     <div className="relative min-h-screen text-amber-50">
@@ -24,10 +25,12 @@ function AppLayout() {
             <Route path="/guess-song" element={<GuessSongPage />} />
             <Route path="/plaza" element={<PlazaPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/lottery" element={<AdminPage initialTab="lottery" dedicated />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </div>
+      {!isAdmin && <LotteryModal />}
     </div>
   );
 }

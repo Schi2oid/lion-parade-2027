@@ -1,3 +1,5 @@
+import { clientIdHeaders } from '../utils/clientId';
+
 export interface SubmitSongWishPayload {
   songName: string;
   artist?: string;
@@ -22,7 +24,8 @@ export async function submitSongWish(
   try {
     const res = await fetch('/api/song-wishes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...clientIdHeaders() },
       body: JSON.stringify(payload),
     });
     const data = (await res.json().catch(() => null)) as SubmitSongWishResponse | null;

@@ -8,34 +8,48 @@ import {
   clearLionCookies,
   clearLoginFailures,
   createLionCookies,
+  createLotteryTicketCookie,
   createSessionCookie,
   getClientIp,
   initAuth,
+  readCookieValue,
+  readLotteryTicketId,
   recordLoginFailure,
   revokeSession,
   verifyAdminRequest,
   verifyLionOwnerRequest,
 } from './auth.mjs';
 import {
+  attachLotteryProgress,
   createSongWish,
   createSubmission,
+  findLotteryEntry,
   formatOwnerRecord,
   formatPublicPlazaRecord,
+  getLotteryEntryById,
   getSubmissionById,
   initStorage,
   listAllSubmissions,
+  listLotteryEntries,
   listPublicPlazaAvatars,
   listSongWishes,
   readPhotoFile,
   readReviewsFile,
+  updateLotteryQuiz,
   updateSongWishReview,
   updateSubmission,
   updateSubmissionReview,
+  upsertLotteryEntry,
 } from './storage.mjs';
 import { createObjectStore } from './objectStore.mjs';
 import {
+  normalizeQuizSolvedIds,
   validateAvatarConfig,
+  validateClientId,
+  validatePersonName,
+  validatePhone,
   validatePhotoBuffer,
+  validateStudentId,
   validateText,
 } from './validation.mjs';
 
@@ -121,8 +135,198 @@ async function readJsonBody(req) {
   }
 }
 
+function readClientId(req) {
+  const raw = req.headers['x-client-id'];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const check = validateClientId(value);
+  return check.ok ? check.value : null;
+}
+
+function readQuizSolvedIdsFromCookie(req) {
+  const raw = readCookieValue(req, 'guess_song_solved_ids');
+  if (!raw) return [];
+  return normalizeQuizSolvedIds(raw.split(','));
+}
+
+function readLionId(req) {
+  const owner = verifyLionOwnerRequest(req);
+  return owner.valid ? owner.lionId : null;
+}
+
+function formatLotteryEntryForOwner(entry) {
+  return {
+    id: entry.id,
+    name: entry.name,
+    studentId: entry.studentId,
+    phone: entry.phone,
+    hasSharePhoto: Boolean(entry.sharePhotoFilename),
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+  };
+}
+
+function isWishLinkedToEntry(wish, entry) {
+  if (wish.ticketId && wish.ticketId === entry.id) return true;
+  if (entry.clientId && wish.clientId && wish.clientId === entry.clientId) return true;
+  if (entry.lionId && wish.lionId && wish.lionId === entry.lionId) return true;
+  return false;
+}
+
+async function buildLotteryOwnerTasks(entry) {
+  let submission = entry.lionId ? await getSubmissionById(entry.lionId) : null;
+  if (!submission && entry.clientId) {
+    const all = await listAllSubmissions();
+    submission =
+      all.items.find((item) => item.clientId && item.clientId === entry.clientId) ?? null;
+  }
+
+  const wishData = await listSongWishes();
+  const seen = new Set();
+  const wishes = wishData.items
+    .filter((wish) => isWishLinkedToEntry(wish, entry))
+    .filter((wish) => {
+      if (seen.has(wish.id)) return false;
+      seen.add(wish.id);
+      return true;
+    })
+    .map((wish) => ({
+      id: wish.id,
+      songName: wish.songName,
+      artist: wish.artist,
+      createdAt: wish.createdAt,
+    }));
+
+  return {
+    hasAvatar: Boolean(submission),
+    nickname: submission?.nickname ?? '',
+    blessing: submission?.blessing ?? '',
+    config: submission?.config ?? null,
+    hasAvatarPhoto: Boolean(submission?.hasPhoto ?? submission?.photoFilename),
+    quizSolvedCount: entry.quizSolvedIds.length,
+    wishes,
+  };
+}
+
+async function buildAdminLotteryPayload() {
+  const [entries, avatarData, wishData] = await Promise.all([
+    listLotteryEntries(),
+    listAllSubmissions(),
+    listSongWishes(),
+  ]);
+
+  const avatarByLion = new Map();
+  const avatarByClient = new Map();
+  for (const avatar of avatarData.items) {
+    if (avatar.id) avatarByLion.set(avatar.id, avatar);
+    if (avatar.clientId && !avatarByClient.has(avatar.clientId)) {
+      avatarByClient.set(avatar.clientId, avatar);
+    }
+  }
+
+  let withSharePhoto = 0;
+  let avatarCompleted = 0;
+  let blessingCompleted = 0;
+  let quizParticipants = 0;
+  let quizCorrectSum = 0;
+  let wishParticipants = 0;
+  let wishTotal = 0;
+  let fullyCompleted = 0;
+
+  const items = entries.map((entry) => {
+    const avatar =
+      (entry.lionId ? avatarByLion.get(entry.lionId) : null) ??
+      (entry.clientId ? avatarByClient.get(entry.clientId) : null) ??
+      null;
+
+    const seen = new Set();
+    const wishes = wishData.items
+      .filter((wish) => isWishLinkedToEntry(wish, entry))
+      .filter((wish) => {
+        if (seen.has(wish.id)) return false;
+        seen.add(wish.id);
+        return true;
+      })
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+      .map((wish) => ({
+        id: wish.id,
+        songName: wish.songName,
+        artist: wish.artist,
+        note: wish.note,
+        createdAt: wish.createdAt,
+      }));
+
+    const hasSharePhoto = Boolean(entry.sharePhotoFilename);
+    const quizSolvedCount = entry.quizSolvedIds.length;
+    const hasBlessing = Boolean(avatar?.blessing && avatar.blessing.trim());
+    const complete =
+      Boolean(avatar) && hasBlessing && quizSolvedCount > 0 && hasSharePhoto;
+
+    if (hasSharePhoto) withSharePhoto += 1;
+    if (avatar) avatarCompleted += 1;
+    if (hasBlessing) blessingCompleted += 1;
+    if (quizSolvedCount > 0) {
+      quizParticipants += 1;
+      quizCorrectSum += quizSolvedCount;
+    }
+    if (wishes.length > 0) {
+      wishParticipants += 1;
+      wishTotal += wishes.length;
+    }
+    if (complete) fullyCompleted += 1;
+
+    return {
+      id: entry.id,
+      name: entry.name,
+      studentId: entry.studentId,
+      phone: entry.phone,
+      hasSharePhoto,
+      sharePhotoUrl: entry.sharePhotoFilename
+        ? `/api/admin/photos/${entry.sharePhotoFilename}`
+        : null,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+      quizSolvedCount,
+      quizUpdatedAt: entry.quizUpdatedAt,
+      avatar: avatar
+        ? {
+            id: avatar.id,
+            nickname: avatar.nickname,
+            blessing: avatar.blessing,
+            config: avatar.config,
+            hasPhoto: avatar.hasPhoto,
+            photoUrl: avatar.photoUrl,
+            createdAt: avatar.createdAt,
+          }
+        : null,
+      wishes,
+    };
+  });
+
+  return {
+    summary: {
+      total: items.length,
+      withSharePhoto,
+      avatarCompleted,
+      blessingCompleted,
+      quizParticipants,
+      quizCorrectSum,
+      avgQuizCorrect:
+        quizParticipants > 0
+          ? Number((quizCorrectSum / quizParticipants).toFixed(1))
+          : 0,
+      wishParticipants,
+      wishTotal,
+      fullyCompleted,
+    },
+    items,
+  };
+}
+
 async function handleCreateAvatar(req, res) {
   const contentType = String(req.headers['content-type'] || '');
+  const clientId = readClientId(req);
+  const quizSolvedIds = readQuizSolvedIdsFromCookie(req);
+  const ticketId = readLotteryTicketId(req);
   let rawNickname = '';
   let rawBlessing = '';
   let rawConfig = null;
@@ -220,12 +424,19 @@ async function handleCreateAvatar(req, res) {
       nickname: nickCheck.value,
       blessing: blessCheck.value,
       config: configCheck.config,
+      clientId,
       photoBuffer,
       photoExt,
       photoMime,
       photoRatio,
     });
     if (updated) {
+      await attachLotteryProgress({
+        ticketId,
+        lionId: updated.id,
+        clientId,
+        quizSolvedIds,
+      });
       return sendJson(
         res,
         200,
@@ -243,10 +454,18 @@ async function handleCreateAvatar(req, res) {
     nickname: nickCheck.value,
     blessing: blessCheck.value,
     config: configCheck.config,
+    clientId,
     photoBuffer,
     photoExt,
     photoMime,
     photoRatio,
+  });
+
+  await attachLotteryProgress({
+    ticketId,
+    lionId: created.id,
+    clientId,
+    quizSolvedIds,
   });
 
   return sendJson(
@@ -294,6 +513,9 @@ async function handleCreateSongWish(req, res) {
     songName: songCheck.value,
     artist,
     note,
+    clientId: readClientId(req),
+    lionId: readLionId(req),
+    ticketId: readLotteryTicketId(req),
   });
 
   return sendJson(res, 201, {
@@ -305,6 +527,101 @@ async function handleCreateSongWish(req, res) {
       note: created.note,
       createdAt: created.createdAt,
     },
+  });
+}
+
+async function handleCreateLottery(req, res) {
+  const contentType = String(req.headers['content-type'] || '');
+  if (!contentType.includes('multipart/form-data')) {
+    return sendJson(res, 400, { ok: false, error: '请使用表单提交抽奖报名信息' });
+  }
+
+  let formData;
+  try {
+    const bodyBuf = await readRequestBody(req, MAX_UPLOAD_BODY_BYTES);
+    formData = await new Response(bodyBuf, {
+      headers: { 'content-type': contentType },
+    }).formData();
+  } catch {
+    return sendJson(res, 400, { ok: false, error: '表单数据解析失败' });
+  }
+
+  const nameCheck = validatePersonName(String(formData.get('name') ?? ''));
+  if (!nameCheck.ok) {
+    return sendJson(res, 400, { ok: false, error: nameCheck.message });
+  }
+  const studentCheck = validateStudentId(String(formData.get('studentId') ?? ''));
+  if (!studentCheck.ok) {
+    return sendJson(res, 400, { ok: false, error: studentCheck.message });
+  }
+  const phoneCheck = validatePhone(String(formData.get('phone') ?? ''));
+  if (!phoneCheck.ok) {
+    return sendJson(res, 400, { ok: false, error: phoneCheck.message });
+  }
+
+  let sharePhotoBuffer = null;
+  let sharePhotoExt = null;
+  let sharePhotoMime = null;
+
+  const fileEntry = formData.get('share_photo');
+  if (fileEntry && typeof fileEntry === 'object' && typeof fileEntry.arrayBuffer === 'function') {
+    const ab = await fileEntry.arrayBuffer();
+    const buf = Buffer.from(ab);
+    if (buf.length > 0) {
+      const photoCheck = validatePhotoBuffer(buf, String(fileEntry.type || ''));
+      if (!photoCheck.ok) {
+        return sendJson(res, 400, { ok: false, error: photoCheck.message });
+      }
+      sharePhotoBuffer = buf;
+      sharePhotoExt = photoCheck.ext;
+      sharePhotoMime = photoCheck.mime;
+    }
+  }
+
+  const result = await upsertLotteryEntry({
+    ticketId: readLotteryTicketId(req),
+    name: nameCheck.value,
+    studentId: studentCheck.value,
+    phone: phoneCheck.value,
+    clientId: readClientId(req),
+    lionId: readLionId(req),
+    quizSolvedIds: readQuizSolvedIdsFromCookie(req),
+    sharePhotoBuffer,
+    sharePhotoExt,
+    sharePhotoMime,
+  });
+
+  const tasks = await buildLotteryOwnerTasks(result.entry);
+
+  return sendJson(
+    res,
+    result.updated ? 200 : 201,
+    {
+      ok: true,
+      updated: result.updated,
+      entry: formatLotteryEntryForOwner(result.entry),
+      tasks,
+    },
+    { 'Set-Cookie': createLotteryTicketCookie(result.entry.id) },
+  );
+}
+
+async function handleQuizProgress(req, res) {
+  const body = await readJsonBody(req);
+  const raw = body.solvedIds ?? body.solved_ids;
+  const solvedIds = normalizeQuizSolvedIds(raw);
+
+  const updated = await updateLotteryQuiz({
+    ticketId: readLotteryTicketId(req),
+    lionId: readLionId(req),
+    clientId: readClientId(req),
+    solvedIds,
+  });
+
+  return sendJson(res, 200, {
+    ok: true,
+    recorded: Boolean(updated),
+    count: solvedIds.length,
   });
 }
 
@@ -413,6 +730,34 @@ async function handleRequest(req, res) {
     return handleCreateSongWish(req, res);
   }
 
+  if (pathname === '/api/lottery/mine' && method === 'GET') {
+    const ticketId = readLotteryTicketId(req);
+    const lionId = readLionId(req);
+    const clientId = readClientId(req);
+    let entry = ticketId ? await getLotteryEntryById(ticketId) : null;
+    if (!entry) {
+      entry = await findLotteryEntry({ ticketId, lionId, clientId });
+    }
+    if (!entry) {
+      return sendJson(res, 200, { ok: true, exists: false, entry: null, tasks: null });
+    }
+    const tasks = await buildLotteryOwnerTasks(entry);
+    return sendJson(res, 200, {
+      ok: true,
+      exists: true,
+      entry: formatLotteryEntryForOwner(entry),
+      tasks,
+    });
+  }
+
+  if (pathname === '/api/lottery/quiz-progress' && method === 'POST') {
+    return handleQuizProgress(req, res);
+  }
+
+  if (pathname === '/api/lottery' && method === 'POST') {
+    return handleCreateLottery(req, res);
+  }
+
   if (pathname === '/api/admin/session' && method === 'GET') {
     const session = verifyAdminRequest(req);
     return sendJson(res, 200, {
@@ -464,6 +809,11 @@ async function handleRequest(req, res) {
 
     if (pathname === '/api/admin/avatars' && method === 'GET') {
       const data = await listAllSubmissions();
+      return sendJson(res, 200, { ok: true, ...data });
+    }
+
+    if (pathname === '/api/admin/lottery' && method === 'GET') {
+      const data = await buildAdminLotteryPayload();
       return sendJson(res, 200, { ok: true, ...data });
     }
 

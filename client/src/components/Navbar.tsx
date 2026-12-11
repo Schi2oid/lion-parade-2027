@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Music, Sparkles, Trees } from 'lucide-react';
+import { Home, Music, Sparkles, Ticket, Trees } from 'lucide-react';
+import { useLotteryModalStore } from '../services/lotteryStore';
 
 function LionEmblemMark() {
   return (
@@ -45,6 +46,7 @@ function LionEmblemMark() {
 
 export function Navbar() {
   const { pathname } = useLocation();
+  const openLotteryModal = useLotteryModalStore((state) => state.openModal);
 
   const navItems = [
     { to: '/', label: '首页', shortLabel: '首页', icon: Home },
@@ -55,11 +57,11 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-amber-200/12 bg-[#160308]/65 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-3 sm:gap-2 sm:px-6">
         <Link to="/" className="group flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <LionEmblemMark />
           <div className="flex items-center gap-2">
-            <span className="whitespace-nowrap text-[13px] font-bold tracking-normal text-amber-50 transition group-hover:text-amber-200 sm:text-base sm:tracking-wider">
+            <span className="whitespace-nowrap text-xs font-bold tracking-normal text-amber-50 transition group-hover:text-amber-200 sm:text-base sm:tracking-wider">
               攻城狮游园会
             </span>
             <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-amber-300/30 bg-rose-950/65 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-amber-200/90 md:inline-flex lg:hidden">
@@ -79,7 +81,7 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition sm:px-3.5 sm:text-sm md:px-4 ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-1.5 py-1.5 text-xs font-semibold transition sm:px-3.5 sm:text-sm md:px-4 ${
                   active
                     ? 'border border-amber-300/60 bg-gradient-to-r from-amber-300/20 via-amber-400/20 to-rose-500/20 text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
                     : 'border border-transparent text-amber-100/70 hover:border-amber-200/20 hover:bg-white/5 hover:text-amber-50'
@@ -92,6 +94,21 @@ export function Navbar() {
             );
           })}
         </nav>
+
+        <button
+          type="button"
+          onClick={openLotteryModal}
+          aria-label="参与新年抽奖"
+          className="group relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-amber-200/70 bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 px-1.5 py-1.5 text-xs font-extrabold text-white shadow-[0_0_20px_rgba(251,191,36,0.28)] transition hover:brightness-110 sm:px-3.5 sm:text-sm"
+        >
+          <span
+            aria-hidden="true"
+            className="animate-sheen-sweep pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+          />
+          <Ticket className="relative h-3.5 w-3.5 shrink-0 text-amber-100 sm:h-4 sm:w-4" />
+          <span className="relative whitespace-nowrap sm:hidden">抽奖</span>
+          <span className="relative hidden whitespace-nowrap sm:inline">参与抽奖</span>
+        </button>
       </div>
     </header>
   );

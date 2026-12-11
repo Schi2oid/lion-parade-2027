@@ -12,12 +12,14 @@ export const PHOTOS_DIR = path.join(DATA_DIR, 'photos');
 export const REVIEWS_FILE = path.join(DATA_DIR, 'reviews.json');
 export const INDEX_FILE = path.join(DATA_DIR, 'submissions-index.json');
 export const SONG_WISHES_FILE = path.join(DATA_DIR, 'song-wishes.json');
+export const LOTTERY_FILE = path.join(DATA_DIR, 'lottery-entries.json');
 
 const SUBMISSIONS_PREFIX = 'submissions/';
 const PHOTOS_PREFIX = 'photos/';
 const REVIEWS_KEY = 'reviews.json';
 const INDEX_KEY = 'submissions-index.json';
 const SONG_WISHES_KEY = 'song-wishes.json';
+const LOTTERY_KEY = 'lottery-entries.json';
 
 const VALID_ID_RE = /^[a-zA-Z0-9_-]+$/;
 const VALID_PHOTO_RE = /^[a-zA-Z0-9_-]+\.(jpg|png)$/;
@@ -115,6 +117,7 @@ function normalizeSubmissionRecord(parsed) {
     nickname: String(parsed.nickname ?? ''),
     blessing: String(parsed.blessing ?? ''),
     config: parsed.config ?? {},
+    clientId: typeof parsed.clientId === 'string' ? parsed.clientId : null,
     photoFilename: parsed.photoFilename ? String(parsed.photoFilename) : null,
     photoMime: parsed.photoMime ? String(parsed.photoMime) : null,
     photoRatio: parsed.photoRatio ? String(parsed.photoRatio) : null,
@@ -195,6 +198,11 @@ export function initStorage(createdStore) {
     if (existingWishes === null) {
       await writeJsonKey(SONG_WISHES_KEY, buildSongWishesPayload([]));
     }
+
+    const existingLottery = await getStore().get(LOTTERY_KEY);
+    if (existingLottery === null) {
+      await writeJsonKey(LOTTERY_KEY, buildLotteryPayload([]));
+    }
   });
 }
 
@@ -202,6 +210,7 @@ export async function createSubmission({
   nickname,
   blessing,
   config,
+  clientId = null,
   photoBuffer,
   photoExt,
   photoMime,
@@ -222,6 +231,7 @@ export async function createSubmission({
       nickname,
       blessing,
       config,
+      clientId: clientId || null,
       photoFilename,
       photoMime: photoFilename ? photoMime : null,
       photoRatio: photoFilename ? (photoRatio || '1:1') : null,
@@ -258,7 +268,7 @@ export async function getSubmissionById(id) {
 
 export async function updateSubmission(
   id,
-  { nickname, blessing, config, photoBuffer, photoExt, photoMime, photoRatio },
+  { nickname, blessing, config, clientId = null, photoBuffer, photoExt, photoMime, photoRatio },
 ) {
   if (!VALID_ID_RE.test(String(id || ''))) {
     return null;
@@ -296,6 +306,7 @@ export async function updateSubmission(
       nickname,
       blessing,
       config,
+      clientId: clientId || (typeof parsed.clientId === 'string' ? parsed.clientId : null),
       photoFilename,
       photoMime: nextPhotoMime,
       photoRatio: nextPhotoRatio,
@@ -335,6 +346,7 @@ export function formatAdminRecord(item) {
     nickname: item.nickname,
     blessing: item.blessing,
     config: item.config,
+    clientId: item.clientId ?? null,
     hasPhoto: Boolean(item.photoFilename),
     photoUrl: item.photoFilename ? `/api/admin/photos/${item.photoFilename}` : null,
     photoRatio: item.photoRatio ?? null,
@@ -468,6 +480,315 @@ export function photoStorageKey(filename) {
   return assertStorageKey(photoKey(filename));
 }
 
+/* ------------------------------------------------------------------ */
+/* 抽奖报名                                                           */
+/* ------------------------------------------------------------------ */
+
+function normalizeLotteryEntry(raw) {
+  if (!raw || typeof raw.id !== 'string' || !raw.id.startsWith('lottery-')) {
+    return null;
+  }
+  if (!VALID_ID_RE.test(raw.id)) return null;
+  const quizSolvedIds = Array.isArray(raw.quizSolvedIds)
+    ? raw.quizSolvedIds
+        .filter((id) => typeof id === 'string' && VALID_ID_RE.test(id))
+        .slice(0, 20)
+    : [];
+  return {
+    id: raw.id,
+    name: String(raw.name ?? ''),
+    studentId: String(raw.studentId ?? ''),
+    phone: String(raw.phone ?? ''),
+    clientId: typeof raw.clientId === 'string' ? raw.clientId : null,
+    lionId: typeof raw.lionId === 'string' ? raw.lionId : null,
+    sharePhotoFilename: raw.sharePhotoFilename ? String(raw.sharePhotoFilename) : null,
+    sharePhotoMime: raw.sharePhotoMime ? String(raw.sharePhotoMime) : null,
+    quizSolvedIds,
+    quizUpdatedAt: raw.quizUpdatedAt ? String(raw.quizUpdatedAt) : null,
+    createdAt: String(raw.createdAt ?? new Date(0).toISOString()),
+    updatedAt: raw.updatedAt ? String(raw.updatedAt) : null,
+  };
+}
+
+function buildLotteryPayload(items) {
+  const sorted = [...items].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
+  return {
+    updatedAt: new Date().toISOString(),
+    items: sorted,
+  };
+}
+
+function mergeQuizSolvedIds(existing, incoming) {
+  const seen = new Set();
+  const result = [];
+  for (const id of [...existing, ...incoming]) {
+    if (typeof id !== 'string' || !id || seen.has(id)) continue;
+    seen.add(id);
+    result.push(id);
+    if (result.length >= 20) break;
+  }
+  return result;
+}
+
+function lotteryRecordTime(item) {
+  const createdAt = Date.parse(item.createdAt);
+  const updatedAt = item.updatedAt ? Date.parse(item.updatedAt) : 0;
+  return Math.max(
+    Number.isFinite(createdAt) ? createdAt : 0,
+    Number.isFinite(updatedAt) ? updatedAt : 0,
+  );
+}
+
+/** 同一学号被多次报名时，把旧记录上的许愿迁移到最后保留的报名记录 */
+async function reassignLotteryWishes(removedEntries, keptEntry) {
+  if (removedEntries.length === 0) return;
+  const removedTicketIds = new Set(removedEntries.map((item) => item.id));
+  const removedClientIds = new Set(
+    removedEntries.map((item) => item.clientId).filter(Boolean),
+  );
+  const removedLionIds = new Set(
+    removedEntries.map((item) => item.lionId).filter(Boolean),
+  );
+
+  const wishes = await readSongWishesItems();
+  let changed = false;
+  const next = wishes.map((wish) => {
+    const linked =
+      (wish.ticketId && removedTicketIds.has(wish.ticketId)) ||
+      (wish.clientId && removedClientIds.has(wish.clientId)) ||
+      (wish.lionId && removedLionIds.has(wish.lionId));
+    if (!linked) return wish;
+    changed = true;
+    return {
+      ...wish,
+      ticketId: keptEntry.id,
+      clientId: keptEntry.clientId || wish.clientId,
+      lionId: keptEntry.lionId || wish.lionId,
+    };
+  });
+  if (changed) {
+    await writeJsonKey(SONG_WISHES_KEY, buildSongWishesPayload(next));
+  }
+}
+
+async function readLotteryItems() {
+  try {
+    const parsed = await readJsonKey(LOTTERY_KEY);
+    const rawItems = Array.isArray(parsed?.items) ? parsed.items : [];
+    return rawItems.map(normalizeLotteryEntry).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+export async function listLotteryEntries() {
+  return readLotteryItems();
+}
+
+export async function getLotteryEntryById(id) {
+  if (!VALID_ID_RE.test(String(id || ''))) return null;
+  const items = await readLotteryItems();
+  return items.find((item) => item.id === id) ?? null;
+}
+
+/**
+ * 根据抽奖票据 Cookie / 攻城狮身份 / 浏览器匿名标识查找报名记录。
+ * 优先级：票据 > 攻城狮 > 客户端标识。
+ */
+export async function findLotteryEntry({ ticketId = null, lionId = null, clientId = null } = {}) {
+  const items = await readLotteryItems();
+  const idx = findLotteryIndexByPriority(items, { ticketId, lionId, clientId });
+  return idx >= 0 ? items[idx] : null;
+}
+
+function findLotteryIndexByPriority(items, { ticketId = null, lionId = null, clientId = null } = {}) {
+  if (ticketId) {
+    const byTicket = items.findIndex((item) => item.id === ticketId);
+    if (byTicket !== -1) return byTicket;
+  }
+  if (lionId) {
+    const byLion = items.findIndex((item) => item.lionId === lionId);
+    if (byLion !== -1) return byLion;
+  }
+  if (clientId) {
+    const byClient = items.findIndex((item) => item.clientId === clientId);
+    if (byClient !== -1) return byClient;
+  }
+  return -1;
+}
+
+export async function upsertLotteryEntry({
+  ticketId = null,
+  name,
+  studentId,
+  phone,
+  clientId = null,
+  lionId = null,
+  quizSolvedIds = [],
+  sharePhotoBuffer = null,
+  sharePhotoExt = null,
+  sharePhotoMime = null,
+}) {
+  return withWriteLock(async () => {
+    const items = await readLotteryItems();
+    let targetIdx = -1;
+
+    // 学号是唯一身份：同一学号重复报名时保留最后一次提交，并清掉旧记录
+    const studentMatches = items
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ item }) => item.studentId === studentId);
+    if (studentMatches.length > 0) {
+      const latest = studentMatches.reduce((best, current) =>
+        lotteryRecordTime(current.item) > lotteryRecordTime(best.item) ? current : best,
+      );
+      targetIdx = latest.idx;
+    } else if (ticketId) {
+      targetIdx = items.findIndex((item) => item.id === ticketId);
+    }
+
+    const removedIndices = new Set(
+      studentMatches
+        .filter(({ idx }) => idx !== targetIdx)
+        .map(({ idx }) => idx),
+    );
+
+    const existing = targetIdx >= 0 ? items[targetIdx] : null;
+    const id = existing?.id ?? `lottery-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const now = new Date().toISOString();
+
+    let sharePhotoFilename = existing?.sharePhotoFilename ?? null;
+    let sharePhotoMimeValue = existing?.sharePhotoMime ?? null;
+
+    if (sharePhotoBuffer && sharePhotoExt) {
+      const nextFilename = `share-${id}${sharePhotoExt}`;
+      await getStore().put(photoKey(nextFilename), sharePhotoBuffer);
+      if (sharePhotoFilename && sharePhotoFilename !== nextFilename) {
+        await getStore().remove(photoKey(sharePhotoFilename));
+      }
+      sharePhotoFilename = nextFilename;
+      sharePhotoMimeValue = sharePhotoMime;
+    }
+
+    const existingQuiz = existing?.quizSolvedIds ?? [];
+    const nextQuiz = mergeQuizSolvedIds(existingQuiz, quizSolvedIds);
+    const quizChanged =
+      nextQuiz.length !== existingQuiz.length ||
+      nextQuiz.some((idItem, idx) => idItem !== existingQuiz[idx]);
+
+    const record = {
+      id,
+      name,
+      studentId,
+      phone,
+      clientId: existing?.clientId || clientId || null,
+      lionId: lionId || existing?.lionId || null,
+      sharePhotoFilename,
+      sharePhotoMime: sharePhotoMimeValue,
+      quizSolvedIds: nextQuiz,
+      quizUpdatedAt: quizChanged ? now : (existing?.quizUpdatedAt ?? null),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    const removedEntries = [...removedIndices].map((idx) => items[idx]);
+    const nextItems = items.filter(
+      (_, idx) => idx !== targetIdx && !removedIndices.has(idx),
+    );
+    nextItems.unshift(record);
+    await writeJsonKey(LOTTERY_KEY, buildLotteryPayload(nextItems));
+
+    if (removedEntries.length > 0) {
+      await reassignLotteryWishes(removedEntries, record);
+      for (const removed of removedEntries) {
+        if (removed.sharePhotoFilename) {
+          await getStore().remove(photoKey(removed.sharePhotoFilename));
+        }
+      }
+    }
+
+    return { entry: record, updated: Boolean(existing) };
+  });
+}
+
+export async function updateLotteryQuiz({
+  ticketId = null,
+  lionId = null,
+  clientId = null,
+  solvedIds = [],
+}) {
+  return withWriteLock(async () => {
+    const items = await readLotteryItems();
+    const targetIdx = findLotteryIndexByPriority(items, { ticketId, lionId, clientId });
+    if (targetIdx === -1) return null;
+
+    const existing = items[targetIdx];
+    const nextQuiz = mergeQuizSolvedIds(existing.quizSolvedIds, solvedIds);
+    const changed =
+      nextQuiz.length !== existing.quizSolvedIds.length ||
+      nextQuiz.some((id, idx) => id !== existing.quizSolvedIds[idx]);
+
+    const updated = {
+      ...existing,
+      quizSolvedIds: nextQuiz,
+      quizUpdatedAt: changed ? new Date().toISOString() : existing.quizUpdatedAt,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextItems = [...items];
+    nextItems[targetIdx] = updated;
+    await writeJsonKey(LOTTERY_KEY, buildLotteryPayload(nextItems));
+    return updated;
+  });
+}
+
+/**
+ * 用户先报名、后创建攻城狮（或先答猜歌）时，把身份与进度补挂到报名记录上。
+ */
+export async function attachLotteryProgress({
+  ticketId = null,
+  lionId = null,
+  clientId = null,
+  quizSolvedIds = [],
+}) {
+  return withWriteLock(async () => {
+    const items = await readLotteryItems();
+    const targetIdx = findLotteryIndexByPriority(items, { ticketId, lionId, clientId });
+    if (targetIdx === -1) return null;
+
+    const existing = items[targetIdx];
+    const nextQuiz = mergeQuizSolvedIds(existing.quizSolvedIds, quizSolvedIds);
+    const nextLionId = lionId || existing.lionId;
+    const nextClientId = clientId || existing.clientId;
+    if (
+      nextQuiz.length === existing.quizSolvedIds.length &&
+      nextQuiz.every((id, idx) => id === existing.quizSolvedIds[idx]) &&
+      nextLionId === existing.lionId &&
+      nextClientId === existing.clientId
+    ) {
+      return existing;
+    }
+
+    const updated = {
+      ...existing,
+      lionId: nextLionId,
+      clientId: nextClientId,
+      quizSolvedIds: nextQuiz,
+      quizUpdatedAt:
+        nextQuiz.length !== existing.quizSolvedIds.length ||
+        nextQuiz.some((id, idx) => id !== existing.quizSolvedIds[idx])
+          ? new Date().toISOString()
+          : existing.quizUpdatedAt,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextItems = [...items];
+    nextItems[targetIdx] = updated;
+    await writeJsonKey(LOTTERY_KEY, buildLotteryPayload(nextItems));
+    return updated;
+  });
+}
+
+
 function normalizeSongWishRecord(raw) {
   if (!raw || typeof raw.id !== 'string' || !VALID_ID_RE.test(raw.id)) {
     return null;
@@ -477,6 +798,9 @@ function normalizeSongWishRecord(raw) {
     songName: String(raw.songName ?? ''),
     artist: typeof raw.artist === 'string' ? raw.artist : '',
     note: typeof raw.note === 'string' ? raw.note : '',
+    clientId: typeof raw.clientId === 'string' ? raw.clientId : null,
+    lionId: typeof raw.lionId === 'string' ? raw.lionId : null,
+    ticketId: typeof raw.ticketId === 'string' ? raw.ticketId : null,
     reviewStatus: VALID_REVIEW_STATUSES.has(raw.reviewStatus)
       ? raw.reviewStatus
       : 'pending',
@@ -521,7 +845,14 @@ async function readSongWishesItems() {
   }
 }
 
-export async function createSongWish({ songName, artist = '', note = '' }) {
+export async function createSongWish({
+  songName,
+  artist = '',
+  note = '',
+  clientId = null,
+  lionId = null,
+  ticketId = null,
+}) {
   return withWriteLock(async () => {
     const items = await readSongWishesItems();
     const record = {
@@ -529,6 +860,9 @@ export async function createSongWish({ songName, artist = '', note = '' }) {
       songName,
       artist,
       note,
+      clientId: clientId || null,
+      lionId: lionId || null,
+      ticketId: ticketId || null,
       reviewStatus: 'pending',
       reviewedAt: null,
       reviewNote: '',

@@ -30,6 +30,7 @@ import {
   getSongTitleInfo,
 } from '../config/guessSongData';
 import { submitSongWish } from '../services/songWishApi';
+import { reportQuizProgress } from '../services/lotteryApi';
 import { AvatarConfig } from '../types/avatar';
 import {
   readSolvedSongIdsCookie,
@@ -251,6 +252,7 @@ export function GuessSongPage() {
       if (!alreadySolved) {
         setSolvedIds(nextSolvedIds);
         writeSolvedSongIdsCookie(nextSolvedIds);
+        void reportQuizProgress(nextSolvedIds);
       }
 
       const prevTitle = getSongTitleInfo(correctCount).title;

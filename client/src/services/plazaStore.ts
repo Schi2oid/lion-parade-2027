@@ -7,6 +7,7 @@ import {
   writeLionIdCookie,
 } from '../utils/lionCookie';
 import { validateText } from '../utils/sensitiveFilter';
+import { clientIdHeaders } from '../utils/clientId';
 
 const LEGACY_STORAGE_KEY = 'parade_plaza_avatars_v2';
 
@@ -366,6 +367,7 @@ export const usePlazaStore = create<PlazaStoreState>((set, get) => ({
       const res = await fetch('/api/avatars', {
         method: 'POST',
         credentials: 'include',
+        headers: clientIdHeaders(),
         body: formData,
       });
       const data = (await res.json().catch(() => null)) as {

@@ -14,6 +14,7 @@ import path from 'node:path';
  *   reviews.json
  *   submissions-index.json
  *   song-wishes.json
+ *   lottery-entries.json
  */
 
 const KEY_PATTERN = /^[A-Za-z0-9._/-]+$/;

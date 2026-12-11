@@ -213,3 +213,62 @@ export function validatePhotoBuffer(buffer, declaredMime = '') {
 
   return { ok: false, message: '仅支持 JPG / PNG 格式的图片' };
 }
+
+const CLIENT_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+const STUDENT_ID_RE = /^[a-zA-Z0-9-]{5,20}$/;
+const PHONE_RE = /^1[3-9]\d{9}$/;
+const PERSON_NAME_RE = /^[\u3400-\u9fffA-Za-z·.\-\s]{2,20}$/;
+const QUIZ_SOLVED_ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+
+/** 浏览器本地匿名标识，用于把许愿、猜歌进度、抽奖报名关联到同一位用户 */
+export function validateClientId(raw) {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) return { ok: true, value: null };
+  if (!CLIENT_ID_RE.test(value)) {
+    return { ok: false, message: '客户端标识格式不正确' };
+  }
+  return { ok: true, value };
+}
+
+export function validatePersonName(raw) {
+  const base = validateText(raw, '姓名', 20);
+  if (!base.ok) return base;
+  if (!PERSON_NAME_RE.test(base.value)) {
+    return { ok: false, message: '姓名仅支持中文、英文、空格与间隔号，长度为 2–20 个字符' };
+  }
+  return base;
+}
+
+export function validateStudentId(raw) {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) return { ok: false, message: '请先填写学号' };
+  if (!STUDENT_ID_RE.test(value)) {
+    return { ok: false, message: '学号应为 5–20 位字母或数字' };
+  }
+  return { ok: true, value };
+}
+
+export function validatePhone(raw) {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) return { ok: false, message: '请先填写手机号' };
+  if (!PHONE_RE.test(value)) {
+    return { ok: false, message: '请输入正确的 11 位中国大陆手机号' };
+  }
+  return { ok: true, value };
+}
+
+/** 过滤并去重猜歌答案 ID，最多保留 20 个 */
+export function normalizeQuizSolvedIds(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const result = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const id = item.trim();
+    if (!id || !QUIZ_SOLVED_ID_RE.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    result.push(id);
+    if (result.length >= 20) break;
+  }
+  return result;
+}

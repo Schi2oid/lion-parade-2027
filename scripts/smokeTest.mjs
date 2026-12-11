@@ -44,10 +44,26 @@ async function main() {
   const admin = await fetch(`${base}/api/admin/avatars`);
   record('GET /api/admin/avatars 未登录被拒', admin.status === 401, `status=${admin.status}`);
 
+  const adminLottery = await fetch(`${base}/api/admin/lottery`);
+  record(
+    'GET /api/admin/lottery 未登录被拒',
+    adminLottery.status === 401,
+    `status=${adminLottery.status}`,
+  );
+
   const photoGuess = await fetch(`${base}/api/admin/photos/test.jpg`);
   record('GET /api/admin/photos 未登录被拒', photoGuess.status === 401, `status=${photoGuess.status}`);
 
-  // 4. 前端首页
+  // 4. 未报名用户的抽奖查询应返回空记录
+  const lotteryMine = await fetch(`${base}/api/lottery/mine`);
+  const lotteryMineBody = await lotteryMine.json().catch(() => ({}));
+  record(
+    'GET /api/lottery/mine 未报名',
+    lotteryMine.ok && lotteryMineBody.ok === true && lotteryMineBody.exists === false,
+    `exists=${lotteryMineBody.exists}`,
+  );
+
+  // 5. 前端首页
   const home = await fetch(`${base}/`);
   const html = await home.text();
   record('GET / 首页', home.ok && html.includes('<div id="root">'), `status=${home.status}`);
@@ -55,7 +71,7 @@ async function main() {
   const spa = await fetch(`${base}/plaza`);
   record('GET /plaza SPA 回退', spa.ok, `status=${spa.status}`);
 
-  // 5. 写入链路（可选）
+  // 6. 写入链路（可选）
   if (withWrite) {
     const jpeg = Buffer.concat([
       Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]),
@@ -110,7 +126,7 @@ async function main() {
     }
   }
 
-  // 6. 管理后台链路（可选，需要提供测试口令）
+  // 7. 管理后台链路（可选，需要提供测试口令）
   const adminPassword = process.env.SMOKE_ADMIN_PASSWORD;
   if (adminPassword) {
     const login = await fetch(`${base}/api/admin/login`, {
@@ -130,6 +146,16 @@ async function main() {
     const firstWithPhoto = (listBody.items || []).find((item) => item.photoUrl);
     record('GET /api/admin/avatars（已登录）', list.ok && Array.isArray(listBody.items),
       `items=${listBody.items?.length ?? 0}`);
+
+    const lotteryList = await fetch(`${base}/api/admin/lottery`, {
+      headers: { cookie: sessionCookie },
+    });
+    const lotteryListBody = await lotteryList.json().catch(() => ({}));
+    record(
+      'GET /api/admin/lottery（已登录）',
+      lotteryList.ok && Array.isArray(lotteryListBody.items),
+      `报名=${lotteryListBody.summary?.total ?? 0}`,
+    );
 
     if (firstWithPhoto) {
       const photo = await fetch(`${base}${firstWithPhoto.photoUrl}`, {

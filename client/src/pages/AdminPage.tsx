@@ -18,6 +18,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Ticket,
   User,
   X,
   XCircle,
@@ -49,9 +50,15 @@ import {
   FestiveStudioLighting,
 } from '../components/three/FestiveStage3D';
 import { LionAvatar3D } from '../components/three/LionAvatar3D';
+import { LotteryAdminPanel } from '../components/LotteryAdminPanel';
 
 type StatusFilter = 'all' | ReviewStatus;
-type AdminSectionTab = 'avatars' | 'wishes';
+type AdminSectionTab = 'avatars' | 'wishes' | 'lottery';
+
+interface AdminPageProps {
+  initialTab?: AdminSectionTab;
+  dedicated?: boolean;
+}
 
 const EMPTY_SUMMARY: AdminSummary = {
   total: 0,
@@ -116,7 +123,7 @@ function StatusBadge({ status }: { status: ReviewStatus }) {
   );
 }
 
-export function AdminPage() {
+export function AdminPage({ initialTab = 'avatars', dedicated = false }: AdminPageProps) {
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
@@ -129,7 +136,8 @@ export function AdminPage() {
   const [summary, setSummary] = useState<AdminSummary>(EMPTY_SUMMARY);
   const [wishItems, setWishItems] = useState<SongWishRecord[]>([]);
   const [wishSummary, setWishSummary] = useState<SongWishSummary>(EMPTY_WISH_SUMMARY);
-  const [activeTab, setActiveTab] = useState<AdminSectionTab>('avatars');
+  const [activeTab, setActiveTab] = useState<AdminSectionTab>(initialTab);
+  const [lotteryRefreshKey, setLotteryRefreshKey] = useState(0);
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -183,6 +191,23 @@ export function AdminPage() {
       setLoadingList(false);
     }
   }, []);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const handleUnauthorized = useCallback(() => {
+    setAuthenticated(false);
+    setAdminRole(null);
+  }, []);
+
+  const handleRefresh = useCallback(() => {
+    if (activeTab === 'lottery') {
+      setLotteryRefreshKey((key) => key + 1);
+      return;
+    }
+    void loadList();
+  }, [activeTab, loadList]);
 
   useEffect(() => {
     let active = true;
@@ -368,10 +393,12 @@ export function AdminPage() {
             <Lock className="h-6 w-6" />
           </div>
           <h1 className="text-center text-xl font-extrabold text-amber-50">
-            管理审核后台
+            {dedicated ? '抽奖参与管理后台' : '管理审核后台'}
           </h1>
           <p className="mt-1.5 text-center text-xs text-amber-100/65">
-            信息科学技术学院 · 2027 攻城狮游园会 · 内部审核后台
+            {dedicated
+              ? '信息科学技术学院 · 2027 攻城狮游园会 · 抽奖报名与任务进度'
+              : '信息科学技术学院 · 2027 攻城狮游园会 · 内部审核后台'}
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -452,7 +479,9 @@ export function AdminPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-extrabold text-amber-50 sm:text-lg">
-                2027 攻城狮游园会 · 后台审核中心
+                {dedicated || activeTab === 'lottery'
+                  ? '2027 攻城狮游园会 · 抽奖参与与任务进度'
+                  : '2027 攻城狮游园会 · 后台审核中心'}
               </h1>
               {adminRole && (
                 <span
@@ -467,7 +496,9 @@ export function AdminPage() {
               )}
             </div>
             <p className="text-xs text-amber-100/65">
-              信息科学技术学院新年晚会预热 · 审核用户昵称、上传照片与形象搭配
+              {dedicated || activeTab === 'lottery'
+                ? '仅统计已报名抽奖的用户：集赞截图、形象定制、祝福语、猜歌进度与许愿歌名'
+                : '信息科学技术学院新年晚会预热 · 审核用户昵称、上传照片与形象搭配'}
             </p>
           </div>
         </div>
@@ -475,7 +506,7 @@ export function AdminPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void loadList()}
+            onClick={handleRefresh}
             disabled={loadingList}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:border-amber-300/60 hover:bg-rose-900/80 disabled:opacity-50"
           >
@@ -483,14 +514,36 @@ export function AdminPage() {
             <span>刷新数据</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => void handleExportReviews()}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>导出审核记录 JSON</span>
-          </button>
+          {!dedicated && (
+            <Link
+              to="/admin/lottery"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-300/35 bg-gradient-to-r from-rose-600/80 to-amber-500/70 px-3 py-2 text-xs font-bold text-white shadow-[0_0_18px_rgba(251,191,36,0.18)] transition hover:brightness-110"
+            >
+              <Ticket className="h-3.5 w-3.5" />
+              <span>抽奖参与进度</span>
+            </Link>
+          )}
+
+          {dedicated && (
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/30 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:border-amber-300/60 hover:bg-rose-900/80"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>返回审核中心</span>
+            </Link>
+          )}
+
+          {!dedicated && activeTab !== 'lottery' && (
+            <button
+              type="button"
+              onClick={() => void handleExportReviews()}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/25"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>导出审核记录 JSON</span>
+            </button>
+          )}
 
           <Link
             to="/"
@@ -512,59 +565,112 @@ export function AdminPage() {
       </header>
 
       {/* 视图切换标签 */}
-      <section className="mt-5 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('avatars');
-            setStatusFilter('all');
-            setSearchQuery('');
-          }}
-          className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
-            activeTab === 'avatars'
-              ? 'border-amber-300 bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow-lg'
-              : 'border-amber-300/25 bg-[#22060e]/85 text-amber-100/80 hover:border-amber-300/50 hover:text-amber-50'
-          }`}
-        >
-          <Sparkles className="h-4 w-4" />
-          <span>攻城狮审核</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+      {dedicated ? (
+        <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300/30 bg-gradient-to-r from-rose-950/80 via-[#2a0711]/90 to-amber-900/25 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-300/40 bg-amber-400/20 text-amber-200">
+              <Ticket className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="text-sm font-extrabold text-amber-50">抽奖参与与任务进度</div>
+              <p className="text-[11px] text-amber-100/60">
+                只展示已提交抽奖报名的用户，任何未报名用户都不会出现在本页
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full border border-emerald-300/35 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-200">
+            实时统计 · 支持导出 CSV
+          </span>
+        </section>
+      ) : (
+        <section className="mt-5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('avatars');
+              setStatusFilter('all');
+              setSearchQuery('');
+            }}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
               activeTab === 'avatars'
-                ? 'bg-rose-950/20 text-rose-950'
-                : 'bg-amber-400/20 text-amber-200'
+                ? 'border-amber-300 bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow-lg'
+                : 'border-amber-300/25 bg-[#22060e]/85 text-amber-100/80 hover:border-amber-300/50 hover:text-amber-50'
             }`}
           >
-            待审 {summary.pending}
-          </span>
-        </button>
+            <Sparkles className="h-4 w-4" />
+            <span>攻城狮审核</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                activeTab === 'avatars'
+                  ? 'bg-rose-950/20 text-rose-950'
+                  : 'bg-amber-400/20 text-amber-200'
+              }`}
+            >
+              待审 {summary.pending}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('wishes');
-            setStatusFilter('all');
-            setSearchQuery('');
-          }}
-          className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
-            activeTab === 'wishes'
-              ? 'border-amber-300 bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow-lg'
-              : 'border-amber-300/25 bg-[#22060e]/85 text-amber-100/80 hover:border-amber-300/50 hover:text-amber-50'
-          }`}
-        >
-          <ListMusic className="h-4 w-4" />
-          <span>曲目许愿池审核</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('wishes');
+              setStatusFilter('all');
+              setSearchQuery('');
+            }}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
               activeTab === 'wishes'
-                ? 'bg-rose-950/20 text-rose-950'
-                : 'bg-amber-400/20 text-amber-200'
+                ? 'border-amber-300 bg-gradient-to-r from-amber-300 to-orange-400 text-rose-950 shadow-lg'
+                : 'border-amber-300/25 bg-[#22060e]/85 text-amber-100/80 hover:border-amber-300/50 hover:text-amber-50'
             }`}
           >
-            待审 {wishSummary.pending}
-          </span>
-        </button>
-      </section>
+            <ListMusic className="h-4 w-4" />
+            <span>曲目许愿池审核</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                activeTab === 'wishes'
+                  ? 'bg-rose-950/20 text-rose-950'
+                  : 'bg-amber-400/20 text-amber-200'
+              }`}
+            >
+              待审 {wishSummary.pending}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('lottery');
+              setStatusFilter('all');
+              setSearchQuery('');
+            }}
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition sm:text-sm ${
+              activeTab === 'lottery'
+                ? 'border-amber-300 bg-gradient-to-r from-rose-500 via-rose-600 to-amber-500 text-white shadow-lg'
+                : 'border-rose-300/30 bg-gradient-to-r from-rose-950/80 to-amber-900/25 text-amber-100/85 hover:border-rose-300/60 hover:text-amber-50'
+            }`}
+          >
+            <Ticket className="h-4 w-4" />
+            <span>抽奖参与与任务进度</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                activeTab === 'lottery'
+                  ? 'bg-black/20 text-white'
+                  : 'bg-amber-400/20 text-amber-200'
+              }`}
+            >
+              报名数据
+            </span>
+          </button>
+        </section>
+      )}
+
+      {activeTab === 'lottery' ? (
+        <LotteryAdminPanel
+          refreshKey={lotteryRefreshKey}
+          onUnauthorized={handleUnauthorized}
+        />
+      ) : (
+        <>
 
       {/* 统计概览 */}
       {activeTab === 'avatars' ? (
@@ -1046,6 +1152,9 @@ export function AdminPage() {
             </div>
           )}
         </section>
+      )}
+
+        </>
       )}
 
       {/* 大图预览弹窗 */}

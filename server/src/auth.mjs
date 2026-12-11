@@ -18,6 +18,10 @@ const LION_TOKEN_COOKIE_NAME = 'parade_lion_token';
 const LION_COOKIE_MAX_AGE_SEC = 30 * 24 * 60 * 60;
 const VALID_LION_ID_RE = /^[a-zA-Z0-9_-]+$/;
 
+const LOTTERY_TICKET_COOKIE_NAME = 'parade_ticket_id';
+const LOTTERY_TICKET_MAX_AGE_SEC = 30 * 24 * 60 * 60;
+const VALID_LOTTERY_TICKET_RE = /^lottery-[a-zA-Z0-9_-]+$/;
+
 const failedAttemptsByIp = new Map();
 const revokedJtis = new Set();
 
@@ -249,6 +253,33 @@ function parseCookies(req) {
     result[key] = val;
   }
   return result;
+}
+
+/** 读取并解码单个 Cookie（供公开接口读取猜歌进度等客户端 Cookie） */
+export function readCookieValue(req, name) {
+  const raw = parseCookies(req)[name];
+  if (typeof raw !== 'string' || !raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function readLotteryTicketId(req) {
+  const raw = readCookieValue(req, LOTTERY_TICKET_COOKIE_NAME);
+  return raw && VALID_LOTTERY_TICKET_RE.test(raw) ? raw : null;
+}
+
+export function createLotteryTicketCookie(ticketId) {
+  if (!VALID_LOTTERY_TICKET_RE.test(String(ticketId || ''))) {
+    throw new Error('Invalid lottery ticket id');
+  }
+  return `${LOTTERY_TICKET_COOKIE_NAME}=${encodeURIComponent(ticketId)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${LOTTERY_TICKET_MAX_AGE_SEC}`;
+}
+
+export function clearLotteryTicketCookie() {
+  return `${LOTTERY_TICKET_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
 }
 
 export function verifyAdminRequest(req) {
