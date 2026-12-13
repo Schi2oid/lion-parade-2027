@@ -181,20 +181,6 @@ const SEED_AVATARS: PlazaAvatar[] = [
     created_at: '2026-12-08T11:05:00Z',
   },
   {
-    id: 'seed-13',
-    blessing: '辞旧迎新，冲鸭！祝认真生活的自己吃遍食堂每个窗口都不长肉！',
-    config: {
-      headwear: 'little_duck',
-      outfit: 'plaid_shirt',
-      handheld: 'coffee',
-      animation: 'Idle',
-      expression: 'happy_squint',
-      color_variant: 'classic_gold',
-      aura_effect: 'golden_ring',
-    },
-    created_at: '2026-12-08T11:15:00Z',
-  },
-  {
     id: 'seed-14',
     blessing: '在攻城狮游园会的今天，祝晚会现场的所有朋友锦鲤附体，今晚抽奖必中特等奖！',
     config: {
@@ -429,26 +415,31 @@ export const usePlazaStore = create<PlazaStoreState>((set, get) => ({
   getPlazaSample: (limit = 18, seedOffset = 0) => {
     const safeLimit = Math.min(20, Math.max(1, limit));
     const { avatars, lastCreatedId } = get();
-    if (avatars.length <= safeLimit) {
-      return avatars;
+
+    // 「乖巧呼吸站（Idle）」会站在原地不动，工坊已不再提供；历史数据也一并挡在广场外
+    const walkable = avatars.filter(
+      (avatar) => avatar.config.animation !== 'Idle',
+    );
+    const pool = walkable.length > 0 ? walkable : avatars;
+    if (pool.length <= safeLimit) {
+      return pool;
     }
 
     const result: PlazaAvatar[] = [];
     const seen = new Set<string>();
 
     if (lastCreatedId) {
-      const mine = avatars.find((a) => a.id === lastCreatedId);
+      const mine = pool.find((a) => a.id === lastCreatedId);
       if (mine) {
         result.push(mine);
         seen.add(mine.id);
       }
     }
 
-    const pool = avatars.filter((a) => !seen.has(a.id));
-    const start = seedOffset % pool.length;
-    for (let i = 0; i < pool.length && result.length < safeLimit; i += 1) {
-      const item = pool[(start + i) % pool.length];
-      result.push(item);
+    const rest = pool.filter((a) => !seen.has(a.id));
+    const start = seedOffset % rest.length;
+    for (let i = 0; i < rest.length && result.length < safeLimit; i += 1) {
+      result.push(rest[(start + i) % rest.length]);
     }
 
     return result;
