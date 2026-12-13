@@ -32,7 +32,6 @@ import {
   GUESS_SONG_QUESTIONS,
   HARDEST_TITLE_MIN_CORRECT,
   SONG_BANK_SIZE,
-  SONG_TITLE_TIERS,
   UNLOCKABLE_TITLE_TIERS,
   checkSongAnswer,
   getQuestionsByMode,
@@ -49,7 +48,6 @@ import {
 } from '../utils/guessSongCookie';
 
 const VALID_QUESTION_IDS = GUESS_SONG_QUESTIONS.map((question) => question.id);
-const HARDEST_TIER = SONG_TITLE_TIERS[SONG_TITLE_TIERS.length - 1];
 
 const STARRY_DURATION_MS = 3500;
 
@@ -164,7 +162,7 @@ function buildWrongHint(mode: SongModeId): string {
       return '小提示：倒放会让人声听起来像外语，试着只跟伴奏的和弦走。';
     case 'clue':
     default:
-      return '小提示：可以再要一个关键词，或者直接进入第二阶段听原曲片段。';
+      return '小提示：可以再要一个关键词，先从歌手、年代或主题缩小范围。';
   }
 }
 
@@ -422,13 +420,6 @@ export function GuessSongPage() {
             <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-amber-50 sm:text-3xl">
               新年猜歌
             </h1>
-            <p className="mt-1 text-xs leading-relaxed text-amber-100/70 sm:text-sm">
-              四大玩法 · {SONG_BANK_SIZE} 道音频题 · 线上答对{' '}
-              <span className="font-bold text-amber-200">
-                {HARDEST_TITLE_MIN_CORRECT} 道
-              </span>{' '}
-              即可获得最难称号「{HARDEST_TIER.title}」
-            </p>
           </div>
 
           <div className="rounded-2xl border border-amber-300/35 bg-rose-950/75 px-4 py-2 text-right">
@@ -509,9 +500,6 @@ export function GuessSongPage() {
           <h2 className="text-xs font-bold tracking-[0.12em] text-amber-200/80">
             四大玩法 · 挑一个开始
           </h2>
-          <span className="text-[10px] text-amber-100/50">
-            编号沿用晚会现场环节
-          </span>
         </div>
 
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">

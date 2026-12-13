@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 从晚会音乐素材包生成《线上猜歌》所需的网页音频。
 
@@ -76,13 +76,9 @@ BANK: list[tuple[str, str, str]] = [
     ("reverse-06", "2026新年晚会猜歌 - 15秒倒放（14首）/13 - 你是我的风景 - 何洁 - 倒放.mp3", "music"),
     # 06 循迹寻歌（伴奏 + 原曲）
     ("clue-01-acc", "伴奏片段/02 - 爱笑的眼睛 - 林俊杰版 - 伴奏.wav", "music"),
-    ("clue-01-full", "原曲片段/02 - 爱笑的眼睛 - 徐若瑄 - 原曲.wav", "music"),
     ("clue-02-acc", "伴奏片段/09 - 想你的365天 - CoCo李玟 - 伴奏.wav", "music"),
-    ("clue-02-full", "原曲片段/09 - 想你的365天 - CoCo李玟 - 原曲.wav", "music"),
     ("clue-03-acc", "伴奏片段/14 - Hello - Adele - 伴奏.wav", "music"),
-    ("clue-03-full", "原曲片段/14 - Hello - Adele - 原曲.wav", "music"),
     ("clue-04-acc", "伴奏片段/03 - 巴拉莱卡（The Rod） - 门尼 - 伴奏.wav", "music"),
-    ("clue-04-full", "原曲片段/03 - 巴拉莱卡（The Rod） - 门尼 - 原曲.wav", "music"),
 ]
 
 # 只解压倒放与伴奏两组（「逐字抢答」保留在线下环节，不进入线上题库）
@@ -216,3 +212,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

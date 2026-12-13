@@ -1,11 +1,11 @@
-/**
+﻿/**
  * 线上猜歌题库（2027 攻城狮大游行 · 新年晚会预热）
  *
- * 四大玩法与现场游戏对应，音频全部取自晚会音乐素材包：
- *   01 听音识曲  —— 环节一「前奏 / 唱段」
- *   02 百变歌声  —— 环节一「AI 变音」
- *   05 逆向旋律  —— 环节三 Part 2「15 秒倒放」
- *   06 循迹寻歌  —— 环节三 Part 3「15 秒伴奏 + 递进关键词」
+ * 线上四大玩法（页面编号 01–04）与现场环节的对应：
+ *   01 听音识曲  —— 现场环节一「前奏 / 唱段」
+ *   02 百变歌声  —— 现场环节一「AI 变音」
+ *   03 逆向旋律  —— 现场环节三 Part 2「15 秒倒放」
+ *   04 循迹寻歌  —— 现场环节三 Part 3「15 秒伴奏 + 递进关键词」
  *
  * 现场第二环节「词曲错位」依赖演员现场演唱、第三环节 Part 1「只字寻音」
  * 依赖主持人逐级播放，二者保留在线下舞台，不进入线上题库。
@@ -18,7 +18,7 @@ export type SongModeId = 'hear' | 'voice' | 'reverse' | 'clue';
 
 export interface SongModeMeta {
   id: SongModeId;
-  /** 玩法编号，与现场环节编号保持一致（01 / 02 / 05 / 06） */
+  /** 页面玩法编号（01–04），与现场环节的对应关系见文件头注释 */
   no: string;
   name: string;
   /** 一句话玩法，卡片副标题 */
@@ -105,7 +105,7 @@ export const GUESS_SONG_MODES: SongModeMeta[] = [
   },
   {
     id: 'reverse',
-    no: '05',
+    no: '03',
     name: '逆向旋律',
     tagline: '倒着放，你还认得吗',
     rule:
@@ -115,11 +115,11 @@ export const GUESS_SONG_MODES: SongModeMeta[] = [
   },
   {
     id: 'clue',
-    no: '06',
+    no: '04',
     name: '循迹寻歌',
     tagline: '先听伴奏，再看线索',
     rule:
-      '先播放 15 秒伴奏，关键词会逐条给出（主题、背景、歌手或歌词意象）。实在想不起来，可以听原曲片段进入第二阶段；两个阶段答对都算过关。',
+      '先播放 15 秒伴奏，关键词会逐条给出（主题、背景、歌手或歌词意象）。实在想不起来，就再要一条关键词；想清楚再提交答案。',
     level: '挑战',
     accent: '#fb923c',
   },
@@ -141,7 +141,7 @@ interface SongQuestionBase {
   revealNote?: string;
 }
 
-/** 01 / 02 / 05：单段音频。 */
+/** 01 / 02 / 03：单段音频。 */
 export interface SingleClipQuestion extends SongQuestionBase {
   mode: 'hear' | 'voice' | 'reverse';
   audioUrl: string;
@@ -149,11 +149,10 @@ export interface SingleClipQuestion extends SongQuestionBase {
   clipLabel: string;
 }
 
-/** 06：15 秒伴奏 + 递进关键词 + 原曲片段。 */
+/** 04：15 秒伴奏 + 递进关键词。 */
 export interface ClueQuestion extends SongQuestionBase {
   mode: 'clue';
   accompanimentUrl: string;
-  originalUrl: string;
   keywords: string[];
 }
 
@@ -276,7 +275,7 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     revealNote: '灵魂乐转音藏在 AI 音色底下，仔细听还能抓到。',
   },
 
-  // ------------------------------------------------------------ 05 逆向旋律
+  // ------------------------------------------------------------ 03 逆向旋律
   {
     id: 'reverse-01',
     mode: 'reverse',
@@ -338,7 +337,7 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     revealNote: '何洁《你是我的风景》，倒带之后风景依旧。',
   },
 
-  // ------------------------------------------------------------ 06 循迹寻歌
+  // ------------------------------------------------------------ 04 循迹寻歌
   {
     id: 'clue-01',
     mode: 'clue',
@@ -346,7 +345,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     artist: '徐若瑄',
     acceptedAnswers: ['爱笑的眼睛'],
     accompanimentUrl: `${AUDIO_BASE}/clue-01-acc.mp3`,
-    originalUrl: `${AUDIO_BASE}/clue-01-full.mp3`,
     keywords: [
       '失恋后的释然',
       '藏不住秘密的镜子',
@@ -361,7 +359,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     artist: '李玟',
     acceptedAnswers: ['想你的365天', '想你的三百六十五天'],
     accompanimentUrl: `${AUDIO_BASE}/clue-02-acc.mp3`,
-    originalUrl: `${AUDIO_BASE}/clue-02-full.mp3`,
     keywords: [
       '久别后的思念',
       '四季和明信片',
@@ -376,7 +373,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     artist: 'Adele',
     acceptedAnswers: ['hello'],
     accompanimentUrl: `${AUDIO_BASE}/clue-03-acc.mp3`,
-    originalUrl: `${AUDIO_BASE}/clue-03-full.mp3`,
     keywords: [
       '多年后的歉意',
       '一通又一通电话',
@@ -391,7 +387,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     artist: '门尼',
     acceptedAnswers: ['巴拉莱卡', 'the rod', '巴拉莱卡 the rod', '巴拉莱卡（the rod）'],
     accompanimentUrl: `${AUDIO_BASE}/clue-04-acc.mp3`,
-    originalUrl: `${AUDIO_BASE}/clue-04-full.mp3`,
     keywords: [
       '童年的阴影',
       '风雪和壁炉',
@@ -439,3 +434,4 @@ export function checkSongAnswer(
     (candidate) => normalizeSongAnswer(candidate) === normalizedInput,
   );
 }
+

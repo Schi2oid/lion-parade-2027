@@ -10,11 +10,14 @@ export function GlobalMusicPlayer() {
   const { pathname } = useLocation();
   const audioRef = useRef<HTMLAudioElement>(null);
   const muted = useMusicPlayerStore((state) => state.muted);
+  const ducked = useMusicPlayerStore((state) => state.ducked);
   const isPlaying = useMusicPlayerStore((state) => state.isPlaying);
   const failed = useMusicPlayerStore((state) => state.failed);
   const attach = useMusicPlayerStore((state) => state.attach);
   const detach = useMusicPlayerStore((state) => state.detach);
   const toggleMuted = useMusicPlayerStore((state) => state.toggleMuted);
+  const duck = useMusicPlayerStore((state) => state.duck);
+  const unduck = useMusicPlayerStore((state) => state.unduck);
   const setPlaying = useMusicPlayerStore((state) => state.setPlaying);
   const setTime = useMusicPlayerStore((state) => state.setTime);
   const setDuration = useMusicPlayerStore((state) => state.setDuration);
@@ -27,12 +30,22 @@ export function GlobalMusicPlayer() {
     return () => detach();
   }, [attach, detach]);
 
+  // 进入猜歌页时自动压低并暂停背景音乐，离开后渐恢复
+  useEffect(() => {
+    if (pathname === '/guess-song') {
+      duck();
+    } else {
+      unduck();
+    }
+  }, [pathname, duck, unduck]);
+
+  const soundOn = !muted && !ducked;
   const label = failed
     ? '背景音乐加载失败'
-    : muted
-      ? '开启背景音乐'
-      : '静音背景音乐';
-  const showHomeHint = pathname === '/' && muted && !failed;
+    : soundOn
+      ? '全局静音'
+      : '开启';
+  const showHomeHint = pathname === '/' && !soundOn && !failed;
 
   return (
     <>
@@ -56,26 +69,27 @@ export function GlobalMusicPlayer() {
       <button
         type="button"
         onClick={toggleMuted}
-        aria-label={label}
-        aria-pressed={!muted}
-        className={`fixed bottom-5 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_10px_30px_rgba(8,1,4,0.55)] backdrop-blur-xl transition duration-300 sm:bottom-6 sm:right-6 ${
-          muted
-            ? 'border-amber-300/35 bg-[#240710]/88 text-amber-200/80 hover:border-amber-300/70 hover:text-amber-100'
-            : 'border-amber-100/70 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-400 text-rose-950 shadow-[0_10px_30px_rgba(245,158,11,0.35)] hover:brightness-105'
+        aria-label={soundOn ? '全局静音背景音乐' : '开启背景音乐'}
+        aria-pressed={soundOn}
+        className={`fixed bottom-5 right-4 z-40 flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold shadow-[0_10px_30px_rgba(8,1,4,0.55)] backdrop-blur-xl transition duration-300 sm:bottom-6 sm:right-6 ${
+          soundOn
+            ? 'border-amber-100/70 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-400 text-rose-950 shadow-[0_10px_30px_rgba(245,158,11,0.35)] hover:brightness-105'
+            : 'border-amber-300/35 bg-[#240710]/88 text-amber-200/80 hover:border-amber-300/70 hover:text-amber-100'
         }`}
       >
-        {muted ? (
-          <VolumeX className="h-5 w-5" />
+        {soundOn ? (
+          <Volume2 className="h-4 w-4" />
         ) : (
-          <Volume2 className="h-5 w-5" />
+          <VolumeX className="h-4 w-4" />
         )}
+        <span>{label}</span>
 
         <span
           aria-hidden="true"
           className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#240710] ${
             failed
               ? 'bg-rose-400'
-              : !muted && isPlaying
+              : soundOn && isPlaying
                 ? 'bg-emerald-300'
                 : 'bg-amber-300/60'
           }`}

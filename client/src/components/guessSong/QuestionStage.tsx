@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, Headphones, KeyRound, Lightbulb } from 'lucide-react';
+import { Headphones, KeyRound, Lightbulb } from 'lucide-react';
 import {
   ClueQuestion,
   SingleClipQuestion,
@@ -39,7 +39,6 @@ function ClueStage({
   solved: boolean;
 }) {
   const [keywordCount, setKeywordCount] = useState(1);
-  const [showOriginal, setShowOriginal] = useState(false);
 
   const total = question.keywords.length;
   const visibleCount = solved ? total : keywordCount;
@@ -49,7 +48,7 @@ function ClueStage({
       <div>
         <AudioClipPlayer
           src={question.accompanimentUrl}
-          label="第一阶段 · 15 秒伴奏"
+          label="15 秒伴奏"
           accent={accent}
         />
       </div>
@@ -97,30 +96,6 @@ function ClueStage({
           </button>
         )}
       </div>
-
-      {showOriginal ? (
-        <AudioClipPlayer
-          src={question.originalUrl}
-          label="第二阶段 · 原曲片段"
-          accent={accent}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowOriginal(true)}
-          className="flex w-full items-center justify-between gap-2 rounded-2xl border border-dashed border-amber-300/35 bg-black/25 px-3.5 py-3 text-left transition hover:border-amber-300/70 hover:bg-black/35"
-        >
-          <span className="min-w-0">
-            <span className="block text-xs font-bold text-amber-100">
-              进入第二阶段：听原曲片段
-            </span>
-            <span className="mt-0.5 block text-[10px] leading-relaxed text-amber-100/55">
-              猜不出来也没关系，原曲片段会更容易辨认；答对同样计入战绩。
-            </span>
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-amber-300" />
-        </button>
-      )}
     </div>
   );
 }

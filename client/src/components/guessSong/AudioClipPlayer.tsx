@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Pause, Play } from 'lucide-react';
-import { useMusicPlayerStore } from '../../services/musicPlayerStore';
 
 interface AudioClipPlayerProps {
   src: string;
@@ -21,7 +20,7 @@ function formatTime(seconds: number): string {
 
 const WAVE_BARS = [0.42, 0.82, 0.58, 1, 0.5, 0.74, 0.36];
 
-/** 猜歌用音频播放器：播放/暂停、进度拖拽、自动暂停背景音乐 */
+/** 猜歌用音频播放器：播放/暂停、进度拖拽 */
 export function AudioClipPlayer({
   src,
   label,
@@ -39,9 +38,6 @@ export function AudioClipPlayer({
   const startPlayback = useCallback(() => {
     const element = audioRef.current;
     if (!element) return;
-    // 播放猜歌音频时静音《喜洋洋》背景音乐，避免两条音轨打架
-    const bgm = useMusicPlayerStore.getState();
-    if (!bgm.muted) bgm.setMuted(true);
     onPlay?.();
     void element.play().catch(() => setIsPlaying(false));
   }, [onPlay]);

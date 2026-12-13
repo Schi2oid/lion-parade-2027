@@ -56,7 +56,7 @@ const warnings = [];
 
 function audioPaths(question) {
   if (question.mode === 'clue') {
-    return [question.accompanimentUrl, question.originalUrl];
+    return [question.accompanimentUrl];
   }
   return [question.audioUrl];
 }
