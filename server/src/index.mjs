@@ -277,7 +277,7 @@ async function buildAdminLotteryPayload() {
 
     const seen = new Set();
     const wishes = wishData.items
-      .filter((wish) => isWishLinkedToEntry(wish, entry))
+      .filter((wish) => isWishLinkedToOwner(wish, entry))
       .filter((wish) => {
         if (seen.has(wish.id)) return false;
         seen.add(wish.id);
