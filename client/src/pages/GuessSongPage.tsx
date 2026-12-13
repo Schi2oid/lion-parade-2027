@@ -6,14 +6,13 @@ import {
   Award,
   Check,
   CheckCircle2,
-  ChevronRight,
   Lightbulb,
   ListMusic,
   Mic,
   Music,
-  RefreshCw,
   Rewind,
   Send,
+  Shuffle,
   Sparkles as SparklesIcon,
   XCircle,
 } from 'lucide-react';
@@ -145,25 +144,21 @@ function FeedbackBanner({ feedback }: { feedback: AnswerFeedback }) {
   );
 }
 
-function pickQuestionId(mode: SongModeId, solvedIds: readonly string[]): string {
-  const list = getQuestionsByMode(mode);
-  const unsolved = list.find((question) => !solvedIds.includes(question.id));
-  return (unsolved ?? list[0]).id;
+const MODE_SHORT_HINT: Record<SongModeId, string> = {
+  hear: '听片段猜歌名',
+  voice: 'AI 变音，听旋律猜歌名',
+  reverse: '音频倒放，听轮廓猜歌名',
+  clue: '听伴奏 + 关键词猜歌名',
+};
+
+function pickRandomItem<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
 }
 
-/** 答错时的分玩法提示，避免所有题都用同一句话 */
-function buildWrongHint(mode: SongModeId): string {
-  switch (mode) {
-    case 'hear':
-      return '小提示：先抓住前奏的乐器与节奏型，再想副歌的走向。';
-    case 'voice':
-      return '小提示：音色被换了，但咬字习惯和换气位置还留在原曲里。';
-    case 'reverse':
-      return '小提示：倒放会让人声听起来像外语，试着只跟伴奏的和弦走。';
-    case 'clue':
-    default:
-      return '小提示：可以再要一个关键词，先从歌手、年代或主题缩小范围。';
-  }
+function pickQuestionId(mode: SongModeId, solvedIds: readonly string[]): string {
+  const list = getQuestionsByMode(mode);
+  const unsolved = list.filter((question) => !solvedIds.includes(question.id));
+  return pickRandomItem(unsolved.length > 0 ? unsolved : list).id;
 }
 
 /** 首次进入时支持 ?q=hear-01 / ?mode=clue 深链，便于把某道题分享给同学 */
@@ -202,21 +197,20 @@ function syncQuestionUrl(questionId: string) {
   }
 }
 
-/** 当前玩法内的下一题：优先跳到还没答对的题 */
-function nextQuestionId(
+/** 当前玩法内随机换一道不一样的题：优先从未答对的其余题目中抽取 */
+function pickRandomDifferentQuestionId(
   currentId: string,
   solvedIds: readonly string[],
 ): string {
   const current = GUESS_SONG_QUESTIONS.find((item) => item.id === currentId);
   if (!current) return GUESS_SONG_QUESTIONS[0].id;
   const list = getQuestionsByMode(current.mode);
-  const index = list.findIndex((item) => item.id === currentId);
+  const others = list.filter((item) => item.id !== currentId);
+  if (others.length === 0) return currentId;
 
-  for (let step = 1; step <= list.length; step += 1) {
-    const candidate = list[(index + step) % list.length];
-    if (!solvedIds.includes(candidate.id)) return candidate.id;
-  }
-  return list[(index + 1) % list.length].id;
+  const otherUnsolved = others.filter((item) => !solvedIds.includes(item.id));
+  const pool = otherUnsolved.length > 0 ? otherUnsolved : others;
+  return pickRandomItem(pool).id;
 }
 
 export function GuessSongPage() {
@@ -229,6 +223,7 @@ export function GuessSongPage() {
 
   const [answerInput, setAnswerInput] = useState('');
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
+  const [unlockBanner, setUnlockBanner] = useState<string | null>(null);
 
   const [wishSongName, setWishSongName] = useState('');
   const [wishArtist, setWishArtist] = useState('');
@@ -244,13 +239,6 @@ export function GuessSongPage() {
     GUESS_SONG_QUESTIONS.find((question) => question.id === activeQuestionId) ??
     GUESS_SONG_QUESTIONS[0];
   const modeMeta = getSongModeMeta(currentQuestion.mode);
-  const modeQuestions = useMemo(
-    () => getQuestionsByMode(currentQuestion.mode),
-    [currentQuestion.mode],
-  );
-  const questionIndexInMode = modeQuestions.findIndex(
-    (question) => question.id === currentQuestion.id,
-  );
 
   const correctCount = solvedIds.length;
   const titleInfo = useMemo(
@@ -258,11 +246,6 @@ export function GuessSongPage() {
     [correctCount],
   );
   const isCurrentSolved = solvedIds.includes(currentQuestion.id);
-  const hardestUnlocked = correctCount >= HARDEST_TITLE_MIN_CORRECT;
-  const remainingToHardest = Math.max(
-    0,
-    HARDEST_TITLE_MIN_CORRECT - correctCount,
-  );
   const titleProgress = Math.min(
     100,
     (Math.min(correctCount, HARDEST_TITLE_MIN_CORRECT) /
@@ -311,15 +294,19 @@ export function GuessSongPage() {
   const resetAnswerState = () => {
     setAnswerInput('');
     setFeedback(null);
+    setUnlockBanner(null);
   };
 
   const handleSelectMode = (mode: SongModeId) => {
+    if (mode === currentQuestion.mode) return;
     setActiveQuestionId(pickQuestionId(mode, solvedIds));
     resetAnswerState();
   };
 
   const handleNextQuestion = () => {
-    setActiveQuestionId(nextQuestionId(currentQuestion.id, solvedIds));
+    setActiveQuestionId(
+      pickRandomDifferentQuestionId(currentQuestion.id, solvedIds),
+    );
     resetAnswerState();
   };
 
@@ -328,15 +315,17 @@ export function GuessSongPage() {
     if (isCurrentSolved) return;
 
     if (!answerInput.trim()) {
-      setFeedback({ type: 'info', message: '请先写下你猜到的歌名' });
+      setFeedback({ type: 'info', message: '请输入歌名' });
       return;
     }
 
     if (!checkSongAnswer(currentQuestion, answerInput)) {
       setFeedback({
         type: 'error',
-        message: '这次没猜中，再听一遍试试',
-        detail: buildWrongHint(currentQuestion.mode),
+        message:
+          currentQuestion.mode === 'clue'
+            ? '没猜中，可以再看一条关键词试试'
+            : '没猜中，再听一遍试试',
       });
       return;
     }
@@ -351,24 +340,13 @@ export function GuessSongPage() {
     triggerCelebration();
 
     if (nextSolvedIds.length === SONG_BANK_SIZE) {
-      setFeedback({
-        type: 'success',
-        message: `答对《${currentQuestion.answer}》！全题库 ${SONG_BANK_SIZE} 道已全部点亮`,
-        detail: currentQuestion.revealNote,
-      });
+      setUnlockBanner(`全题库 ${SONG_BANK_SIZE} 道已全部通关`);
     } else if (nextTitleInfo.title !== prevTitle) {
-      setFeedback({
-        type: 'success',
-        message: `答对《${currentQuestion.answer}》！解锁称号「${nextTitleInfo.title}」`,
-        detail: currentQuestion.revealNote,
-      });
+      setUnlockBanner(`解锁称号「${nextTitleInfo.title}」`);
     } else {
-      setFeedback({
-        type: 'success',
-        message: `答对《${currentQuestion.answer}》· ${currentQuestion.artist}`,
-        detail: currentQuestion.revealNote,
-      });
+      setUnlockBanner(null);
     }
+    setFeedback(null);
     setAnswerInput('');
   };
 
@@ -376,7 +354,7 @@ export function GuessSongPage() {
     event.preventDefault();
     const songName = wishSongName.trim();
     if (!songName) {
-      setWishFeedback({ type: 'info', message: '请填写希望登台的曲目名称' });
+      setWishFeedback({ type: 'info', message: '请填写歌名' });
       return;
     }
 
@@ -402,7 +380,7 @@ export function GuessSongPage() {
     setWishNote('');
     setWishFeedback({
       type: 'success',
-      message: `许愿成功！《${res.wish?.songName ?? songName}》已提交`,
+      message: `许愿成功！《${res.wish?.songName ?? songName}》已投入许愿池，有机会出现在晚会现场的游戏互动猜歌环节`,
     });
   };
 
@@ -410,98 +388,72 @@ export function GuessSongPage() {
     <main className="mx-auto max-w-7xl px-4 py-5 sm:py-6">
       <ConfettiCanvas burstKey={celebrateKey} />
 
-      {/* 页头：标题 + 战绩 + 称号阶梯 */}
-      <section className="glass-lacquer rounded-3xl border border-amber-300/30 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[11px] font-semibold tracking-[0.14em] text-amber-200/80">
-              信息科学技术学院新年晚会预热 · 春信寄未名 丁未启华章
-            </div>
-            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-amber-50 sm:text-3xl">
+      {/* 页头：紧凑战绩 + 称号阶梯 */}
+      <section className="glass-lacquer rounded-3xl border border-amber-300/30 p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-extrabold tracking-tight text-amber-50 sm:text-2xl">
               新年猜歌
             </h1>
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-1 text-xs font-bold text-amber-100"
+              style={{ borderColor: `${titleInfo.accent}66` }}
+            >
+              <Award
+                className="h-3.5 w-3.5 shrink-0"
+                style={{ color: titleInfo.accent }}
+              />
+              {titleInfo.title}
+            </span>
           </div>
 
-          <div className="rounded-2xl border border-amber-300/35 bg-rose-950/75 px-4 py-2 text-right">
-            <div className="text-[11px] font-medium text-amber-200/75">
-              已答对
-            </div>
-            <div className="font-editorial-num mt-0.5 flex items-baseline justify-end gap-1 text-2xl font-bold text-amber-300">
-              <span>{correctCount}</span>
-              <span className="text-xs font-normal text-amber-100/60">
-                / {SONG_BANK_SIZE} 道
-              </span>
-            </div>
+          <div className="inline-flex items-baseline gap-1.5 rounded-full border border-amber-300/35 bg-rose-950/75 px-3.5 py-1 text-xs font-semibold text-amber-200/80">
+            <span>已答对</span>
+            <span className="font-editorial-num text-base font-bold text-amber-300">
+              {correctCount}
+            </span>
+            <span className="text-amber-100/55">/ {SONG_BANK_SIZE}</span>
           </div>
         </div>
 
-        <div className="mt-4 rounded-2xl border border-amber-300/30 bg-gradient-to-r from-amber-400/15 via-rose-500/15 to-transparent px-3.5 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/45 bg-amber-400/20 text-amber-200">
-              <Award className="h-5 w-5" />
-            </div>
-            <span className="text-[11px] font-semibold text-amber-200/70">
-              当前称号
-            </span>
-            <span className="text-base font-extrabold text-amber-50 sm:text-lg">
-              {titleInfo.title}
-            </span>
-            <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-bold text-rose-950"
-              style={{ backgroundColor: titleInfo.accent }}
-            >
-              {titleInfo.badge}
-            </span>
-            <span className="ml-auto text-[11px] font-semibold text-amber-100/75">
-              {hardestUnlocked
-                ? '最难称号已解锁，继续点亮全题库吧'
-                : `再答对 ${remainingToHardest} 道即可解锁最难称号`}
-            </span>
-          </div>
-
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-black/45">
+        <div className="mt-3 space-y-2">
+          <div className="h-1.5 overflow-hidden rounded-full bg-black/45">
             <div
               className="h-full rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-rose-400 transition-[width] duration-500"
               style={{ width: `${titleProgress}%` }}
             />
           </div>
-        </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {UNLOCKABLE_TITLE_TIERS.map((tier) => {
-            const unlocked = correctCount >= tier.minCorrect;
-            return (
-              <div
-                key={tier.minCorrect}
-                className={`min-w-0 rounded-xl border px-2.5 py-2 transition ${
-                  unlocked
-                    ? 'border-amber-300/65 bg-amber-400/15 text-amber-50 shadow-[0_0_16px_rgba(251,191,36,0.16)]'
-                    : 'border-white/10 bg-black/25 text-amber-100/45'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
-                  <span>{tier.badge}</span>
+          <div className="grid grid-cols-3 gap-2">
+            {UNLOCKABLE_TITLE_TIERS.map((tier) => {
+              const unlocked = correctCount >= tier.minCorrect;
+              return (
+                <div
+                  key={tier.minCorrect}
+                  className={`flex min-w-0 items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs transition ${
+                    unlocked
+                      ? 'border-amber-300/65 bg-amber-400/15 text-amber-50 shadow-[0_0_16px_rgba(251,191,36,0.14)]'
+                      : 'border-white/10 bg-black/25 text-amber-100/45'
+                  }`}
+                >
+                  <span className="truncate font-bold">
+                    <span className="mr-1 font-mono text-[10px] opacity-75">
+                      {tier.minCorrect}题
+                    </span>
+                    {tier.title}
+                  </span>
                   {unlocked && (
-                    <Check className="h-3 w-3 shrink-0 text-amber-300" />
+                    <Check className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                   )}
                 </div>
-                <div className="mt-1 truncate text-xs font-bold">
-                  {tier.title}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {/* 四大玩法选择 */}
-      <section className="mt-4">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-xs font-bold tracking-[0.12em] text-amber-200/80">
-            四大玩法 · 挑一个开始
-          </h2>
-        </div>
-
+      <section className="mt-3">
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {GUESS_SONG_MODES.map((mode) => {
             const questions = getQuestionsByMode(mode.id);
@@ -516,7 +468,7 @@ export function GuessSongPage() {
                 type="button"
                 onClick={() => handleSelectMode(mode.id)}
                 aria-pressed={active}
-                className={`group min-w-0 rounded-2xl border px-2.5 py-2 text-left transition ${
+                className={`group min-w-0 rounded-2xl border px-3 py-2 text-left transition ${
                   active
                     ? 'bg-white/10 text-amber-50'
                     : 'border-white/10 bg-black/25 text-amber-100/80 hover:border-amber-300/40 hover:bg-white/5'
@@ -530,42 +482,29 @@ export function GuessSongPage() {
                     : undefined
                 }
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span
-                    className="font-editorial-num text-[10px] font-bold"
-                    style={{ color: active ? mode.accent : undefined }}
-                  >
-                    {mode.no}
-                  </span>
-                  <span className="rounded-full border border-white/10 bg-black/30 px-1.5 py-0.5 text-[9px] font-bold text-amber-100/60">
-                    {complete ? '已通关' : mode.level}
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <ModeIcon
-                    mode={mode.id}
-                    className="h-3.5 w-3.5 shrink-0"
-                  />
-                  <span className="truncate text-xs font-extrabold sm:text-sm">
-                    {mode.name}
-                  </span>
-                </div>
-                <div className="mt-0.5 truncate text-[10px] text-amber-100/50">
-                  {mode.tagline}
-                </div>
-                <div className="mt-1.5 flex items-center gap-1.5">
-                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-500"
-                      style={{
-                        width: `${(solvedInMode / questions.length) * 100}%`,
-                        backgroundColor: mode.accent,
-                      }}
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <ModeIcon
+                      mode={mode.id}
+                      className="h-3.5 w-3.5 shrink-0"
                     />
-                  </div>
-                  <span className="font-mono text-[9px] text-amber-100/55">
+                    <span className="truncate text-xs font-extrabold sm:text-sm">
+                      {mode.name}
+                    </span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] text-amber-100/65">
+                    {complete && <Check className="h-3 w-3 text-emerald-300" />}
                     {solvedInMode}/{questions.length}
                   </span>
+                </div>
+                <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-500"
+                    style={{
+                      width: `${(solvedInMode / questions.length) * 100}%`,
+                      backgroundColor: mode.accent,
+                    }}
+                  />
                 </div>
               </button>
             );
@@ -573,10 +512,10 @@ export function GuessSongPage() {
         </div>
       </section>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="mt-3.5 grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* 3D 攻城狮 */}
         <section className="order-2 lg:order-1 lg:col-span-5">
-          <div className="relative h-[240px] overflow-hidden rounded-3xl border border-amber-300/30 bg-[#21060d] shadow-[0_20px_60px_rgba(127,29,29,0.45)] sm:h-[380px] lg:sticky lg:top-20 lg:h-[540px]">
+          <div className="relative h-[220px] overflow-hidden rounded-3xl border border-amber-300/30 bg-[#21060d] shadow-[0_20px_60px_rgba(127,29,29,0.45)] sm:h-[340px] lg:sticky lg:top-20 lg:h-[460px]">
             <CornerOrnaments />
 
             <Canvas
@@ -625,43 +564,24 @@ export function GuessSongPage() {
         {/* 题目区 */}
         <section className="order-1 lg:order-2 lg:col-span-7">
           <div className="glass-lacquer rounded-3xl border border-amber-300/25 p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
-                  className="font-editorial-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-sm font-bold"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
                   style={{
                     borderColor: `${modeMeta.accent}66`,
                     backgroundColor: `${modeMeta.accent}1f`,
                     color: modeMeta.accent,
                   }}
                 >
-                  {modeMeta.no}
+                  <ModeIcon mode={currentQuestion.mode} className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-base font-extrabold text-amber-50 sm:text-lg">
-                      {modeMeta.name}
-                    </h2>
-                    <span
-                      className="hidden items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold text-amber-50 sm:inline-flex"
-                      style={{
-                        borderColor: `${modeMeta.accent}55`,
-                        backgroundColor: `${modeMeta.accent}1a`,
-                      }}
-                    >
-                      <SparklesIcon className="h-3 w-3" />
-                      {modeMeta.tagline}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-amber-100/55">
-                    第 {questionIndexInMode + 1} / {modeQuestions.length} 题 ·
-                    本玩法已答对{' '}
-                    {
-                      modeQuestions.filter((question) =>
-                        solvedIds.includes(question.id),
-                      ).length
-                    }{' '}
-                    道
+                  <h2 className="text-base font-extrabold text-amber-50 sm:text-lg">
+                    {modeMeta.name}
+                  </h2>
+                  <div className="text-[11px] text-amber-100/60">
+                    {MODE_SHORT_HINT[currentQuestion.mode]}
                   </div>
                 </div>
               </div>
@@ -673,10 +593,6 @@ export function GuessSongPage() {
                 </span>
               )}
             </div>
-
-            <p className="mt-3 rounded-2xl border border-amber-200/15 bg-black/30 p-3 text-xs leading-relaxed text-amber-50/90 sm:text-sm">
-              {modeMeta.rule}
-            </p>
 
             <div className="mt-3">
               <QuestionStage
@@ -690,9 +606,17 @@ export function GuessSongPage() {
             {isCurrentSolved ? (
               <div className="mt-3 space-y-2.5">
                 <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-emerald-200/80">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    答案
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-emerald-200/80">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      已答对
+                    </div>
+                    {unlockBanner && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/50 bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                        <SparklesIcon className="h-3 w-3" />
+                        {unlockBanner}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 text-lg font-extrabold text-amber-50">
                     《{currentQuestion.answer}》
@@ -712,11 +636,9 @@ export function GuessSongPage() {
                   onClick={handleNextQuestion}
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 px-5 py-2.5 text-sm font-extrabold text-rose-950 shadow-[0_8px_24px_rgba(245,158,11,0.35)] transition hover:brightness-105 sm:w-auto"
                 >
-                  <ChevronRight className="h-4 w-4" />
-                  下一题
+                  <Shuffle className="h-4 w-4" />
+                  换一题
                 </button>
-
-                {feedback && <FeedbackBanner feedback={feedback} />}
               </div>
             ) : (
               <form onSubmit={handleSubmitAnswer} className="mt-3 space-y-2.5">
@@ -726,7 +648,7 @@ export function GuessSongPage() {
                     aria-label="输入歌名"
                     value={answerInput}
                     onChange={(event) => setAnswerInput(event.target.value)}
-                    placeholder="写下你猜到的歌名（中英文均可）"
+                    placeholder="输入歌名"
                     maxLength={40}
                     className="min-w-0 flex-1 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
                   />
@@ -743,7 +665,7 @@ export function GuessSongPage() {
                       onClick={handleNextQuestion}
                       className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-300/35 bg-white/5 px-4 py-2.5 text-sm font-bold text-amber-100 transition hover:border-amber-300/75 hover:bg-white/10 sm:flex-none"
                     >
-                      <RefreshCw className="h-4 w-4 shrink-0 text-amber-300" />
+                      <Shuffle className="h-4 w-4 shrink-0 text-amber-300" />
                       换一题
                     </button>
                   </div>
@@ -758,15 +680,16 @@ export function GuessSongPage() {
 
       {/* 晚会曲目许愿池 */}
       <section className="glass-lacquer mt-4 rounded-3xl border border-amber-300/25 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <ListMusic className="h-4 w-4 text-amber-300" />
           <h2 className="text-base font-extrabold text-amber-50">
             晚会曲目许愿池
           </h2>
-          <span className="text-[11px] text-amber-100/55">
-            想在现场听到哪首歌？许愿结果会进入晚会曲目池
-          </span>
         </div>
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-200/85">
+          <SparklesIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+          <span>提交的曲目可能会出现在晚会现场的游戏互动猜歌环节哦～</span>
+        </p>
 
         <form onSubmit={handleSubmitWish} className="mt-3 space-y-2.5">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -776,7 +699,7 @@ export function GuessSongPage() {
               aria-label="曲目名称"
               value={wishSongName}
               onChange={(event) => setWishSongName(event.target.value)}
-              placeholder="许愿曲目名称（必填）"
+              placeholder="歌名（必填）"
               className="min-w-0 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
             />
             <input
@@ -797,7 +720,7 @@ export function GuessSongPage() {
               aria-label="许愿寄语"
               value={wishNote}
               onChange={(event) => setWishNote(event.target.value)}
-              placeholder="想听的原因或舞台许愿（选填）"
+              placeholder="备注或推荐理由（选填）"
               className="min-w-0 flex-1 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
             />
             <button

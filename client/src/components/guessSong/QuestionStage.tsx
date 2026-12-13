@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Headphones, KeyRound, Lightbulb } from 'lucide-react';
+import { KeyRound, Lightbulb } from 'lucide-react';
 import {
   ClueQuestion,
   SingleClipQuestion,
@@ -15,17 +15,11 @@ function SingleClipStage({
   accent: string;
 }) {
   return (
-    <div>
-      <AudioClipPlayer
-        src={question.audioUrl}
-        label={question.clipLabel}
-        accent={accent}
-      />
-      <p className="mt-2 flex items-center gap-1.5 text-[11px] leading-relaxed text-amber-100/55">
-        <Headphones className="h-3.5 w-3.5 shrink-0" />
-        可以反复播放，不限制次数；想清楚再提交答案。
-      </p>
-    </div>
+    <AudioClipPlayer
+      src={question.audioUrl}
+      label={question.clipLabel}
+      accent={accent}
+    />
   );
 }
 
@@ -77,9 +71,9 @@ function ClueStage({
                 }`}
               >
                 <span className="font-mono text-[10px] font-bold opacity-70">
-                  {String(index + 1).padStart(2, '0')}
+                  {index + 1}
                 </span>
-                <span>{unlocked ? keyword : '待解锁 · 继续争取线索'}</span>
+                <span>{unlocked ? keyword : '未解锁'}</span>
               </li>
             );
           })}
@@ -92,7 +86,7 @@ function ClueStage({
             className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border border-orange-300/45 bg-orange-400/15 px-3 py-1.5 text-[11px] font-bold text-orange-50 transition hover:border-orange-200 hover:bg-orange-400/25"
           >
             <Lightbulb className="h-3.5 w-3.5" />
-            再给一个关键词
+            再看一个关键词
           </button>
         )}
       </div>

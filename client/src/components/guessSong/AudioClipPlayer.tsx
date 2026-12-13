@@ -145,7 +145,7 @@ export function AudioClipPlayer({
         </div>
       </div>
 
-      <div className="relative mt-3 h-7">
+      <div className="relative mt-2.5 h-5">
         <div className="pointer-events-none absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-black/45">
           <div
             className="h-full rounded-full transition-[width] duration-100"
