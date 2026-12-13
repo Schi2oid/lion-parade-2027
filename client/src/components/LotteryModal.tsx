@@ -70,11 +70,6 @@ function buildProgressRows(
       detail: tasks?.hasAvatar ? tasks.nickname || '已完成' : '未定制',
     },
     {
-      label: '新年祝福语',
-      done: Boolean(tasks?.blessing?.trim()),
-      detail: tasks?.blessing?.trim() || '未填写',
-    },
-    {
       label: '新年猜歌',
       done: quizCount > 0,
       detail: `已答对 ${quizCount} / ${GUESS_SONG_QUESTIONS.length} 题`,

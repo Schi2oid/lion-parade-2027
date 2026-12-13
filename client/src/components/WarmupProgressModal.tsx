@@ -149,16 +149,6 @@ export function WarmupProgressModal({
       to: '/workshop',
     },
     {
-      key: 'blessing',
-      label: '新年祝福语',
-      done: Boolean(tasks?.blessing?.trim()),
-      detail: tasks?.blessing?.trim()
-        ? tasks.blessing.trim()
-        : '在定制工坊写下一句新年祝福',
-      actionLabel: tasks?.blessing?.trim() ? '去修改' : '去填写',
-      to: '/workshop',
-    },
-    {
       key: 'quiz',
       label: '新年猜歌',
       done: quizCount > 0,
