@@ -76,16 +76,16 @@ const SHOWCASE_STEPS: ShowcaseStep[] = [
       },
       {
         id: 'tiger_hat',
-        label: '福运虎头帽',
-        shortLabel: '虎头帽',
+        label: '福运虎头棉帽',
+        shortLabel: '虎头棉帽',
         accent: '#ef4444',
         glyph: '🐯',
         patch: { headwear: 'tiger_hat' },
       },
       {
         id: 'grad_cap',
-        label: '金穗学士帽',
-        shortLabel: '学士帽',
+        label: '金穗学士礼帽',
+        shortLabel: '学士礼帽',
         accent: '#3b82f6',
         glyph: '🎓',
         patch: { headwear: 'grad_cap' },
@@ -114,7 +114,7 @@ const SHOWCASE_STEPS: ShowcaseStep[] = [
       },
       {
         id: 'red_scarf',
-        label: '冬日国潮羽织',
+        label: '暗纹国风大氅',
         subLabel: '绯红祥云',
         accent: '#ef4444',
         secondaryAccent: '#fde68a',
@@ -144,14 +144,14 @@ const SHOWCASE_STEPS: ShowcaseStep[] = [
     choices: [
       {
         id: 'happy_squint',
-        label: '眯眯笑',
+        label: '经典眯眯笑',
         glyph: '> ◡ <',
         accent: '#fbbf24',
         patch: { expression: 'happy_squint' },
       },
       {
         id: 'starry_eyed',
-        label: '星星眼',
+        label: '星芒期待眼',
         glyph: '★ ◡ ★',
         accent: '#fde047',
         patch: { expression: 'starry_eyed' },
@@ -214,7 +214,7 @@ const SHOWCASE_STEPS: ShowcaseStep[] = [
     choices: [
       {
         id: 'Walk_Happy',
-        label: '欢快小碎步',
+        label: '轻快小碎步',
         subLabel: '鎏金祥云环',
         accent: '#f59e0b',
         patch: { animation: 'Walk_Happy', aura_effect: 'golden_ring' },
@@ -228,8 +228,8 @@ const SHOWCASE_STEPS: ShowcaseStep[] = [
       },
       {
         id: 'Skate_Cruise',
-        label: '滑板酷炫巡游',
-        subLabel: '极光双波纹',
+        label: '炫彩滑板巡游',
+        subLabel: '极光双漪纹',
         accent: '#22d3ee',
         patch: { animation: 'Skate_Cruise', aura_effect: 'cyber_pulse' },
       },

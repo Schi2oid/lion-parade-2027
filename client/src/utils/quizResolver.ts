@@ -34,46 +34,46 @@ const FORTUNE_TAGS = [
   '步步生花',
 ];
 
-const Q1_OUTFIT_POOLS: Record<string, [OutfitId, OutfitId]> = {
+const Q1_OUTFIT_POOLS: Record<string, OutfitId[]> = {
   q1_fire: ['red_cape', 'red_scarf'],
   q1_street: ['street_bomber', 'plaid_shirt'],
-  q1_snow: ['cloud_poncho', 'bowtie'],
-  q1_cyber: ['hoodie', 'backpack'],
+  q1_snow: ['cloud_poncho', 'lamb_coat'],
+  q1_cyber: ['backpack', 'bowtie'],
 };
 
-const Q2_HEADWEAR_POOLS: Record<string, [HeadwearId, HeadwearId]> = {
+const Q2_HEADWEAR_POOLS: Record<string, HeadwearId[]> = {
   q2_spark: ['little_duck', 'headphones'],
-  q2_luck: ['tiger_hat', 'hardhat'],
-  q2_wish: ['grad_cap', 'hardhat'],
-  q2_fresh: ['sprout', 'headphones'],
+  q2_luck: ['tiger_hat', 'lion_dance_hat'],
+  q2_wish: ['grad_cap', 'beret'],
+  q2_fresh: ['sprout', 'ram_horns'],
 };
 
 const Q3_STYLE_POOLS: Record<
   string,
   {
-    handheld: [HandheldId, HandheldId];
-    animation: [AnimationId, AnimationId];
-    expression: [ExpressionId, ExpressionId];
+    handheld: HandheldId[];
+    animation: AnimationId[];
+    expression: ExpressionId[];
   }
 > = {
   q3_lantern: {
-    handheld: ['lantern', 'coffee'],
+    handheld: ['lantern', 'folding_fan'],
     animation: ['Skate_Cruise', 'Walk_Swagger'],
     expression: ['cool_shades', 'happy_squint'],
   },
   q3_firework: {
-    handheld: ['sparkler', 'lantern'],
+    handheld: ['sparkler', 'candy_jar'],
     animation: ['Broom_Fly', 'Walk_Bounce'],
     expression: ['starry_eyed', 'surprised_o'],
   },
   q3_star: {
-    handheld: ['coffee', 'laptop'],
-    animation: ['Cloud_Surf', 'Idle'],
+    handheld: ['coffee', 'csapp_book'],
+    animation: ['Cloud_Surf', 'Walk_Happy'],
     expression: ['bliss_smile', 'happy_squint'],
   },
   q3_party: {
-    handheld: ['keyboard', 'sparkler'],
-    animation: ['Dance_Groove', 'Walk_Happy'],
+    handheld: ['keyboard', 'laptop'],
+    animation: ['Dance_Groove', 'Walk_Bounce'],
     expression: ['wink_playful', 'surprised_o'],
   },
 };
@@ -139,11 +139,11 @@ export function resolveQuizAndNickname(
     ],
   };
 
-  const outfit = outfitPool[(nickHash >>> 1) & 1];
-  const headwear = headwearPool[(nickHash >>> 4) & 1];
-  const handheld = stylePool.handheld[(comboHash >>> 2) & 1];
-  const animation = stylePool.animation[(comboHash >>> 5) & 1];
-  const expression = stylePool.expression[(comboHash >>> 9) & 1];
+  const outfit = outfitPool[(nickHash >>> 1) % outfitPool.length];
+  const headwear = headwearPool[(nickHash >>> 4) % headwearPool.length];
+  const handheld = stylePool.handheld[(comboHash >>> 2) % stylePool.handheld.length];
+  const animation = stylePool.animation[(comboHash >>> 5) % stylePool.animation.length];
+  const expression = stylePool.expression[(comboHash >>> 9) % stylePool.expression.length];
   const auraEffect = AURA_OPTIONS[(comboHash >>> 7) % AURA_OPTIONS.length].id;
 
   const themePool = Q2_BLESSING_THEME_POOLS[picks[1]] ?? Q2_BLESSING_THEME_POOLS[0];

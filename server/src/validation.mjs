@@ -5,6 +5,9 @@ const HEADWEAR_IDS = new Set([
   'headphones',
   'sprout',
   'little_duck',
+  'beret',
+  'lion_dance_hat',
+  'ram_horns',
 ]);
 
 const OUTFIT_IDS = new Set([
@@ -16,6 +19,7 @@ const OUTFIT_IDS = new Set([
   'red_cape',
   'street_bomber',
   'cloud_poncho',
+  'lamb_coat',
 ]);
 
 const HANDHELD_IDS = new Set([
@@ -24,6 +28,9 @@ const HANDHELD_IDS = new Set([
   'lantern',
   'keyboard',
   'sparkler',
+  'candy_jar',
+  'folding_fan',
+  'csapp_book',
 ]);
 
 const ANIMATION_IDS = new Set([

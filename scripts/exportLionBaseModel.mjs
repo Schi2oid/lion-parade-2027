@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * 导出「2027 攻城狮」3D 基础素体模型（不含头饰/服装/手持/坐骑/光环等可选配件）
- * 输出：工作区根目录下的 攻城狮基础模型.glb
+ * 支持 .glb 与 .stl（根据输出路径后缀自动判断，默认 攻城狮基础模型.glb）
  *
- * 用法：node scripts/exportLionBaseModel.mjs [输出路径]
+ * 用法：
+ *   node scripts/exportLionBaseModel.mjs [输出路径]
+ *   node scripts/exportLionBaseModel.mjs 攻城狮基础模型.stl
  */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -31,6 +33,7 @@ const virtualSource = `
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { CLASSIC_LION_PALETTE } from './client/src/config/avatarOptions';
 import {
   createBackManeGeometry,
@@ -592,6 +595,23 @@ export async function exportLionBaseGlb(targetPath) {
   writeFileSync(targetPath, buf);
   return buf.byteLength;
 }
+
+export function exportLionBaseStl(targetPath) {
+  const root = buildLionBaseRoot();
+  // STL 不支持透明贴片与零厚度双面屏幕，移除透明腮红球和屏幕底面以保持实体几何整洁
+  for (const name of ['Blush_L', 'Blush_R', 'EcgScreenPanel']) {
+    const obj = root.getObjectByName(name);
+    if (obj?.parent) {
+      obj.parent.remove(obj);
+    }
+  }
+  root.updateMatrixWorld(true);
+  const exporter = new STLExporter();
+  const view = exporter.parse(root, { binary: true });
+  const buf = Buffer.from(view.buffer, view.byteOffset, view.byteLength);
+  writeFileSync(targetPath, buf);
+  return buf.byteLength;
+}
 `;
 
 await esbuild.build({
@@ -608,66 +628,126 @@ await esbuild.build({
   logLevel: 'silent',
 });
 
-const { exportLionBaseGlb } = await import(pathToFileURL(bundlePath).href);
-const bytes = await exportLionBaseGlb(outputPath);
+const { exportLionBaseGlb, exportLionBaseStl } = await import(
+  pathToFileURL(bundlePath).href
+);
 
-// 读取并校验生成的 GLB 文件
-const glb = readFileSync(outputPath);
-const magic = glb.toString('ascii', 0, 4);
-const version = glb.readUInt32LE(4);
-const totalLength = glb.readUInt32LE(8);
-const jsonLen = glb.readUInt32LE(12);
-const jsonType = glb.toString('ascii', 16, 20);
-
-if (magic !== 'glTF' || version !== 2 || jsonType !== 'JSON') {
-  throw new Error(`GLB 头校验失败：magic=${magic}, version=${version}, jsonType=${jsonType}`);
+const ext = path.extname(outputPath).toLowerCase();
+if (ext !== '.glb' && ext !== '.stl') {
+  throw new Error(`不支持的输出格式 "${ext || '(无后缀)'}"，请使用 .glb 或 .stl`);
 }
 
-const gltf = JSON.parse(glb.toString('utf8', 20, 20 + jsonLen));
-const binOffset = 20 + jsonLen;
-const binLen = glb.readUInt32LE(binOffset);
-const binBuf = glb.subarray(binOffset + 8, binOffset + 8 + binLen);
+if (ext === '.stl') {
+  const bytes = exportLionBaseStl(outputPath);
+  const stl = readFileSync(outputPath);
+  if (stl.byteLength < 84) {
+    throw new Error(`STL 文件过小：${stl.byteLength} bytes`);
+  }
+  const triangleCount = stl.readUInt32LE(80);
+  const expectedSize = 84 + triangleCount * 50;
+  if (stl.byteLength !== expectedSize) {
+    throw new Error(
+      `STL 字节长度异常：实际 ${stl.byteLength} bytes，预期 ${expectedSize} bytes`,
+    );
+  }
 
-let totalVertices = 0;
-let totalTriangles = 0;
-let hasNaN = false;
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
 
-for (const mesh of gltf.meshes || []) {
-  for (const prim of mesh.primitives || []) {
-    const posAcc = gltf.accessors[prim.attributes.POSITION];
-    totalVertices += posAcc.count;
-    if (prim.indices !== undefined) {
-      const idxAcc = gltf.accessors[prim.indices];
-      totalTriangles += Math.floor(idxAcc.count / 3);
-    } else {
-      totalTriangles += Math.floor(posAcc.count / 3);
-    }
-
-    const bv = gltf.bufferViews[posAcc.bufferView];
-    const start = (bv.byteOffset || 0) + (posAcc.byteOffset || 0);
-    for (let i = 0; i < posAcc.count * 3; i += 1) {
-      const val = binBuf.readFloatLE(start + i * 4);
+  for (let i = 0; i < triangleCount; i += 1) {
+    const faceOffset = 84 + i * 50;
+    for (let f = 0; f < 12; f += 1) {
+      const val = stl.readFloatLE(faceOffset + f * 4);
       if (!Number.isFinite(val)) {
-        hasNaN = true;
-        break;
+        throw new Error(`STL 第 ${i} 个三角面存在非有限浮点数`);
+      }
+      if (f >= 3) {
+        const axis = (f - 3) % 3;
+        if (axis === 0) {
+          if (val < minX) minX = val;
+          if (val > maxX) maxX = val;
+        } else if (axis === 1) {
+          if (val < minY) minY = val;
+          if (val > maxY) maxY = val;
+        } else {
+          if (val < minZ) minZ = val;
+          if (val > maxZ) maxZ = val;
+        }
       }
     }
   }
-}
 
-const nodeNames = (gltf.nodes || []).map((n) => n.name).filter(Boolean);
-const requiredSockets = ['Socket_Head', 'Socket_Torso', 'Socket_Hand_R', 'Socket_Bubble'];
-const missingSockets = requiredSockets.filter((name) => !nodeNames.includes(name));
+  console.log(`导出成功: ${outputPath}`);
+  console.log(`文件大小: ${(bytes / 1024).toFixed(1)} KB (${bytes} bytes)`);
+  console.log(`三角面数: ${triangleCount}`);
+  console.log(
+    `包围盒尺寸 (X × Y × Z): ${(maxX - minX).toFixed(3)} × ${(maxY - minY).toFixed(3)} × ${(maxZ - minZ).toFixed(3)}`,
+  );
+} else {
+  const bytes = await exportLionBaseGlb(outputPath);
 
-if (hasNaN) {
-  throw new Error('导出的 GLB 存在非有限顶点坐标 (NaN/Infinity)');
-}
-if (missingSockets.length > 0) {
-  throw new Error(`缺少预期挂点：${missingSockets.join(', ')}`);
-}
+  // 读取并校验生成的 GLB 文件
+  const glb = readFileSync(outputPath);
+  const magic = glb.toString('ascii', 0, 4);
+  const version = glb.readUInt32LE(4);
+  const totalLength = glb.readUInt32LE(8);
+  const jsonLen = glb.readUInt32LE(12);
+  const jsonType = glb.toString('ascii', 16, 20);
 
-console.log(`导出成功: ${outputPath}`);
-console.log(`文件大小: ${(bytes / 1024).toFixed(1)} KB (${totalLength} bytes)`);
-console.log(`节点数: ${(gltf.nodes || []).length} · 网格数: ${(gltf.meshes || []).length} · 材质数: ${(gltf.materials || []).length}`);
-console.log(`总顶点数: ${totalVertices} · 总三角面数: ${totalTriangles}`);
-console.log(`挂点校验通过: ${requiredSockets.join(', ')}`);
+  if (magic !== 'glTF' || version !== 2 || jsonType !== 'JSON') {
+    throw new Error(`GLB 头校验失败：magic=${magic}, version=${version}, jsonType=${jsonType}`);
+  }
+
+  const gltf = JSON.parse(glb.toString('utf8', 20, 20 + jsonLen));
+  const binOffset = 20 + jsonLen;
+  const binLen = glb.readUInt32LE(binOffset);
+  const binBuf = glb.subarray(binOffset + 8, binOffset + 8 + binLen);
+
+  let totalVertices = 0;
+  let totalTriangles = 0;
+  let hasNaN = false;
+
+  for (const mesh of gltf.meshes || []) {
+    for (const prim of mesh.primitives || []) {
+      const posAcc = gltf.accessors[prim.attributes.POSITION];
+      totalVertices += posAcc.count;
+      if (prim.indices !== undefined) {
+        const idxAcc = gltf.accessors[prim.indices];
+        totalTriangles += Math.floor(idxAcc.count / 3);
+      } else {
+        totalTriangles += Math.floor(posAcc.count / 3);
+      }
+
+      const bv = gltf.bufferViews[posAcc.bufferView];
+      const start = (bv.byteOffset || 0) + (posAcc.byteOffset || 0);
+      for (let i = 0; i < posAcc.count * 3; i += 1) {
+        const val = binBuf.readFloatLE(start + i * 4);
+        if (!Number.isFinite(val)) {
+          hasNaN = true;
+          break;
+        }
+      }
+    }
+  }
+
+  const nodeNames = (gltf.nodes || []).map((n) => n.name).filter(Boolean);
+  const requiredSockets = ['Socket_Head', 'Socket_Torso', 'Socket_Hand_R', 'Socket_Bubble'];
+  const missingSockets = requiredSockets.filter((name) => !nodeNames.includes(name));
+
+  if (hasNaN) {
+    throw new Error('导出的 GLB 存在非有限顶点坐标 (NaN/Infinity)');
+  }
+  if (missingSockets.length > 0) {
+    throw new Error(`缺少预期挂点：${missingSockets.join(', ')}`);
+  }
+
+  console.log(`导出成功: ${outputPath}`);
+  console.log(`文件大小: ${(bytes / 1024).toFixed(1)} KB (${totalLength} bytes)`);
+  console.log(`节点数: ${(gltf.nodes || []).length} · 网格数: ${(gltf.meshes || []).length} · 材质数: ${(gltf.materials || []).length}`);
+  console.log(`总顶点数: ${totalVertices} · 总三角面数: ${totalTriangles}`);
+  console.log(`挂点校验通过: ${requiredSockets.join(', ')}`);
+}

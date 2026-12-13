@@ -4,7 +4,10 @@ export type HeadwearId =
   | 'grad_cap'
   | 'headphones'
   | 'sprout'
-  | 'little_duck';
+  | 'little_duck'
+  | 'beret'
+  | 'lion_dance_hat'
+  | 'ram_horns';
 
 export type OutfitId =
   | 'plaid_shirt'
@@ -14,14 +17,18 @@ export type OutfitId =
   | 'backpack'
   | 'red_cape'
   | 'street_bomber'
-  | 'cloud_poncho';
+  | 'cloud_poncho'
+  | 'lamb_coat';
 
 export type HandheldId =
   | 'laptop'
   | 'coffee'
   | 'lantern'
   | 'keyboard'
-  | 'sparkler';
+  | 'sparkler'
+  | 'candy_jar'
+  | 'folding_fan'
+  | 'csapp_book';
 
 export type AnimationId =
   | 'Idle'

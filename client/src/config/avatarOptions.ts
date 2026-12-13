@@ -52,37 +52,37 @@ export const COLOR_VARIANT_OPTIONS: ColorPaletteOption[] = [
 export const EXPRESSION_OPTIONS: SlotOption<ExpressionId>[] = [
   {
     id: 'happy_squint',
-    label: '经典眯眯笑 > <',
+    label: '经典眯眯笑',
     tag: '经典招牌笑脸',
     accent: '#fbbf24',
   },
   {
     id: 'starry_eyed',
-    label: '星星期待眼 ★ ★',
+    label: '星芒期待眼',
     tag: '眼底闪烁新年星光',
     accent: '#fde047',
   },
   {
     id: 'cool_shades',
-    label: '酷盖炫彩墨镜',
+    label: '炫彩墨镜',
     tag: '全能气场拉满登场',
     accent: '#38bdf8',
   },
   {
     id: 'wink_playful',
-    label: '俏皮眨眼 ;3',
+    label: '俏皮wink',
     tag: '歪头吐舌萌度爆表',
     accent: '#fb7185',
   },
   {
     id: 'bliss_smile',
-    label: '温柔弯月眼 ^ ^',
+    label: '柔月弯眼',
     tag: '软萌治愈新年微笑',
     accent: '#f472b6',
   },
   {
     id: 'surprised_o',
-    label: '惊喜哇塞 o_o',
+    label: '惊喜哇塞',
     tag: '开出隐藏大奖的表情',
     accent: '#34d399',
   },
@@ -98,31 +98,24 @@ export const HEADWEAR_OPTIONS: SlotOption<HeadwearId>[] = [
   },
   {
     id: 'tiger_hat',
-    label: '福运虎头帽',
+    label: '福运虎头棉帽',
     tag: '绒球金纹满年味',
     accent: '#ef4444',
     glbPath: '/assets/models/headwear/tiger_hat.glb',
   },
   {
     id: 'grad_cap',
-    label: '金穗学士帽',
+    label: '金穗学士礼帽',
     tag: '步步生花顺意签',
     accent: '#3b82f6',
     glbPath: '/assets/models/headwear/grad_cap.glb',
   },
   {
     id: 'sprout',
-    label: '元气小嫩芽',
+    label: '元气青苗嫩芽',
     tag: '万物向新萌动芽',
     accent: '#22c55e',
     glbPath: '/assets/models/headwear/sprout.glb',
-  },
-  {
-    id: 'hardhat',
-    label: '亮漆安全帽',
-    tag: '稳稳护航新一年',
-    accent: '#fbbf24',
-    glbPath: '/assets/models/headwear/hardhat.glb',
   },
   {
     id: 'headphones',
@@ -130,6 +123,24 @@ export const HEADWEAR_OPTIONS: SlotOption<HeadwearId>[] = [
     tag: '听见跨年好声音',
     accent: '#06b6d4',
     glbPath: '/assets/models/headwear/headphones.glb',
+  },
+  {
+    id: 'beret',
+    label: '软绒贝雷帽',
+    tag: '文艺复古斜戴绒帽',
+    accent: '#e11d48',
+  },
+  {
+    id: 'lion_dance_hat',
+    label: '舞狮头套',
+    tag: '醒狮闹春福运满堂',
+    accent: '#dc2626',
+  },
+  {
+    id: 'ram_horns',
+    label: '羊年尖尖角',
+    tag: '丁未羊年萌趣双角',
+    accent: '#fef3c7',
   },
 ];
 
@@ -143,7 +154,7 @@ export const OUTFIT_OPTIONS: SlotOption<OutfitId>[] = [
   },
   {
     id: 'street_bomber',
-    label: '潮酷棒球夹克',
+    label: '街头棒球夹克',
     tag: '街头撞色条纹 · 刺绣胸章',
     accent: '#10b981',
   },
@@ -154,22 +165,8 @@ export const OUTFIT_OPTIONS: SlotOption<OutfitId>[] = [
     accent: '#c4b5fd',
   },
   {
-    id: 'hoodie',
-    label: '机能赛博斗篷',
-    tag: '大廓形连帽 · 发光灯带',
-    accent: '#38bdf8',
-    glbPath: '/assets/models/outfit/hoodie.glb',
-  },
-  {
-    id: 'red_scarf',
-    label: '冬日国潮羽织',
-    tag: '祥云阔袖斗篷 · 绒领飘带',
-    accent: '#ef4444',
-    glbPath: '/assets/models/outfit/red_scarf.glb',
-  },
-  {
     id: 'plaid_shirt',
-    label: '学院风斗篷风衣',
+    label: '学院斗篷风衣',
     tag: '厚垂坠格纹 · 防风肩披肩',
     accent: '#2563eb',
     glbPath: '/assets/models/outfit/plaid_shirt.glb',
@@ -188,19 +185,32 @@ export const OUTFIT_OPTIONS: SlotOption<OutfitId>[] = [
     accent: '#14b8a6',
     glbPath: '/assets/models/outfit/backpack.glb',
   },
+  {
+    id: 'lamb_coat',
+    label: '软糯羊羔外套',
+    tag: '奶白羊羔绒 · 焦糖麂皮滚边',
+    accent: '#f5e6d3',
+  },
+  {
+    id: 'red_scarf',
+    label: '暗纹国风大氅',
+    tag: '暗纹锦缎大氅 · 雪绒毛领',
+    accent: '#ef4444',
+    glbPath: '/assets/models/outfit/red_scarf.glb',
+  },
 ];
 
 export const HANDHELD_OPTIONS: SlotOption<HandheldId>[] = [
   {
     id: 'lantern',
-    label: '福字小灯笼',
+    label: '福字鎏金小灯笼',
     tag: '暖光灯火照前程',
     accent: '#f97316',
     glbPath: '/assets/models/handheld/lantern.glb',
   },
   {
     id: 'sparkler',
-    label: '新年仙女棒',
+    label: '星芒仙女棒',
     tag: '星花闪烁贺新岁',
     accent: '#fbbf24',
     glbPath: '/assets/models/handheld/sparkler.glb',
@@ -221,23 +231,41 @@ export const HANDHELD_OPTIONS: SlotOption<HandheldId>[] = [
   },
   {
     id: 'keyboard',
-    label: '定制机械键盘',
+    label: '炫彩机械键盘',
     tag: '立体多彩机械键',
     accent: '#a855f7',
     glbPath: '/assets/models/handheld/keyboard.glb',
+  },
+  {
+    id: 'candy_jar',
+    label: '琉璃糖罐',
+    tag: '满罐七彩甜运星糖',
+    accent: '#f472b6',
+  },
+  {
+    id: 'folding_fan',
+    label: '星尘折扇',
+    tag: '鎏金星河国风折扇',
+    accent: '#818cf8',
+  },
+  {
+    id: 'csapp_book',
+    label: '神秘黑色教材',
+    tag: '硬核神书 · 深入理解计算机系统',
+    accent: '#eab308',
   },
 ];
 
 export const ANIMATION_OPTIONS: SlotOption<AnimationId>[] = [
   {
     id: 'Skate_Cruise',
-    label: '滑板酷炫巡游',
+    label: '炫彩滑板巡游',
     tag: '脚踏流光滑板 · 压弯滑行',
     accent: '#22d3ee',
   },
   {
     id: 'Broom_Fly',
-    label: '扫帚魔法飞驰',
+    label: '魔法扫帚飞驰',
     tag: '骑乘飞天扫帚 · 星尘拖尾',
     accent: '#a855f7',
   },
@@ -255,13 +283,13 @@ export const ANIMATION_OPTIONS: SlotOption<AnimationId>[] = [
   },
   {
     id: 'Walk_Happy',
-    label: '欢快小碎步',
+    label: '轻快小碎步',
     tag: '轻盈赴约游园',
     accent: '#f59e0b',
   },
   {
     id: 'Walk_Bounce',
-    label: '元气蹦蹦跳',
+    label: '元气蹦跳',
     tag: '快乐弹性起飞',
     accent: '#10b981',
   },
@@ -300,13 +328,13 @@ export const AURA_OPTIONS: SlotOption<AuraEffectId>[] = [
   },
   {
     id: 'cyber_pulse',
-    label: '极光双波纹',
+    label: '极光双漪纹',
     tag: '星夜双环律动',
     accent: '#38bdf8',
   },
   {
     id: 'code_matrix',
-    label: '翠竹灵光阵',
+    label: '翠影灵光阵',
     tag: '生机绿意脉冲',
     accent: '#47ff73',
   },
@@ -375,7 +403,7 @@ export const QUIZ_QUESTIONS: [
         title: '星光流动的极光之夜',
         desc: '仰望璀璨夜空与城市灯海，许下独一无二的星愿',
         traitKeyword: '星海逐梦',
-        mapping: { outfit: 'hoodie' },
+        mapping: { outfit: 'backpack' },
       },
     ],
   },
@@ -672,9 +700,14 @@ export function getColorPalette(_id?: ColorVariantId): ColorPaletteOption {
   return CLASSIC_LION_PALETTE;
 }
 
+const LEGACY_OPTION_LABELS: Record<string, string> = {
+  hardhat: '亮漆安全帽',
+  hoodie: '机能赛博斗篷',
+};
+
 export function getOptionLabel<T extends string>(
   list: SlotOption<T>[],
   id: T,
 ): string {
-  return list.find((item) => item.id === id)?.label ?? id;
+  return list.find((item) => item.id === id)?.label ?? LEGACY_OPTION_LABELS[id] ?? id;
 }

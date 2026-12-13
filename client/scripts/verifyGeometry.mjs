@@ -458,6 +458,160 @@ console.log('\n=== Suite 1: Headwear Ellipsoid Fit & Ear Clearance ===');
   );
 }
 
+// 1.7 beret
+{
+  const { capRadius: R, tiltX, tiltZ, theta: thetaMax, domeScale, domeProfile } =
+    HEADWEAR_SPECS.beret;
+  let minD = Infinity;
+  let maxD = -Infinity;
+  let minRimEar = Infinity;
+  for (let ti = 0; ti <= 10; ti += 1) {
+    const th = (ti / 10) * thetaMax;
+    for (let pi = 0; pi < 24; pi += 1) {
+      const ph = (pi / 24) * Math.PI * 2;
+      const p = sampleTiltedCapPoint(R, tiltX, th, ph);
+      const d = getHeadEllipsoidSignedDistance(p.x, p.y, p.z);
+      if (d < minD) minD = d;
+      if (d > maxD) maxD = d;
+      if (ti === 10) {
+        const ed = earSignedDistance(p.x, p.y, p.z);
+        if (ed < minRimEar) minRimEar = ed;
+      }
+    }
+  }
+  const rotM = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tiltX, 0, tiltZ, 'XYZ'));
+  let minDomeEar = Infinity;
+  for (const [r, y] of domeProfile) {
+    for (let i = 0; i < 24; i += 1) {
+      const a = (i / 24) * Math.PI * 2;
+      const p = new THREE.Vector3(
+        Math.cos(a) * r * domeScale[0],
+        y * domeScale[1],
+        Math.sin(a) * r * domeScale[2],
+      ).applyMatrix4(rotM);
+      const ed = earSignedDistance(p.x, p.y, p.z);
+      if (ed < minDomeEar) minDomeEar = ed;
+    }
+  }
+  assertCheck(
+    'Suite1',
+    'beret concentric shell & tilted puff crown ear clearance',
+    minD >= 0.014 && maxD <= 0.030 && minRimEar >= 0.010 && minDomeEar >= 0.010,
+    `scalp=[${(minD * 1000).toFixed(1)}, ${(maxD * 1000).toFixed(1)}]mm, rimEar=${(minRimEar * 1000).toFixed(1)}mm, domeEar=${(minDomeEar * 1000).toFixed(1)}mm`,
+  );
+}
+
+// 1.8 lion_dance_hat
+{
+  const {
+    capRadius: R,
+    tiltX: tilt,
+    theta: thetaMax,
+    domeScale,
+    domeProfile,
+    pomCount,
+    pomRadius,
+    pomYBase,
+    pomYArch,
+    pomRBase,
+    pomRArch,
+  } = HEADWEAR_SPECS.lionDanceHat;
+  let minD = Infinity;
+  let maxD = -Infinity;
+  for (let ti = 0; ti <= 10; ti += 1) {
+    const th = (ti / 10) * thetaMax;
+    for (let pi = 0; pi < 24; pi += 1) {
+      const ph = (pi / 24) * Math.PI * 2;
+      const p = sampleTiltedCapPoint(R, tilt, th, ph);
+      const d = getHeadEllipsoidSignedDistance(p.x, p.y, p.z);
+      if (d < minD) minD = d;
+      if (d > maxD) maxD = d;
+    }
+  }
+  const rotM = new THREE.Matrix4().makeRotationX(tilt);
+  let minDomeEar = Infinity;
+  for (const [r, y] of domeProfile) {
+    for (let i = 0; i < 24; i += 1) {
+      const a = (i / 24) * Math.PI * 2;
+      const p = new THREE.Vector3(
+        Math.cos(a) * r * domeScale[0],
+        y * domeScale[1],
+        Math.sin(a) * r * domeScale[2],
+      ).applyMatrix4(rotM);
+      const ed = earSignedDistance(p.x, p.y, p.z);
+      if (ed < minDomeEar) minDomeEar = ed;
+    }
+  }
+  let minPomHead = Infinity;
+  let minRimEar = Infinity;
+  for (let i = 0; i < pomCount; i += 1) {
+    const ph = (i / pomCount) * Math.PI * 2;
+    const c = Math.cos(ph);
+    const s = Math.sin(ph);
+    const yLocal = pomYBase + pomYArch * c * c;
+    const rBase = pomRBase + pomRArch * c * c;
+    const p = new THREE.Vector3(
+      c * rBase * domeScale[0],
+      yLocal * domeScale[1],
+      s * rBase * domeScale[2],
+    ).applyMatrix4(rotM);
+    const d = getHeadEllipsoidSignedDistance(p.x, p.y, p.z);
+    if (d < minPomHead) minPomHead = d;
+    const ed = earSignedDistance(p.x, p.y, p.z) - pomRadius;
+    if (ed < minRimEar) minRimEar = ed;
+  }
+  assertCheck(
+    'Suite1',
+    'lion_dance_hat concentric shell, dome & pom-pom ear clearance',
+    minD >= 0.015 && maxD <= 0.030 && minDomeEar >= 0.010 && minPomHead >= 0.015 && minRimEar >= 0.005,
+    `scalp=[${(minD * 1000).toFixed(1)}, ${(maxD * 1000).toFixed(1)}]mm, domeEar=${(minDomeEar * 1000).toFixed(1)}mm, pomEar=${(minRimEar * 1000).toFixed(1)}mm`,
+  );
+}
+
+// 1.9 ram_horns
+{
+  const { anchorX, anchorZ, baseRadius, tipRadius, curvePts } = HEADWEAR_SPECS.ramHorns;
+  const pt = evaluateHeadSurfacePoint(anchorX, anchorZ);
+  const curve = new THREE.CatmullRomCurve3(
+    curvePts.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+  );
+  let minEarClear = Infinity;
+  let minUpperScalp = Infinity;
+  for (let i = 0; i <= 16; i += 1) {
+    const u = i / 16;
+    const localP = curve.getPointAt(u);
+    const r = tipRadius + (baseRadius - tipRadius) * Math.pow(1 - u, 0.72);
+    const px = anchorX + localP.x;
+    const py = pt.y + localP.y;
+    const pz = anchorZ + localP.z;
+    const ed = earSignedDistance(px, py, pz) - r;
+    if (ed < minEarClear) minEarClear = ed;
+    if (u >= 0.25) {
+      const sd = getHeadEllipsoidSignedDistance(px, py, pz) - r;
+      if (sd < minUpperScalp) minUpperScalp = sd;
+    }
+  }
+  const rootD = getHeadEllipsoidSignedDistance(anchorX, pt.y + curvePts[0][1], anchorZ);
+  let minRingWrapMargin = Infinity;
+  let minRingEarClear = Infinity;
+  for (const [u, tubeR] of [[0.08, 0.010], [0.25, 0.009], [0.48, 0.0085], [0.70, 0.008]]) {
+    const rHorn = tipRadius + (baseRadius - tipRadius) * Math.pow(1 - u, 0.72);
+    const hornOuterR = rHorn * 1.055;
+    const torusR = hornOuterR + tubeR * 0.72;
+    const wrapMargin = torusR + tubeR - hornOuterR;
+    if (wrapMargin < minRingWrapMargin) minRingWrapMargin = wrapMargin;
+    const rp = curve.getPointAt(u);
+    const ed = earSignedDistance(anchorX + rp.x, pt.y + rp.y, anchorZ + rp.z) - (torusR + tubeR);
+    if (ed < minRingEarClear) minRingEarClear = ed;
+  }
+  assertCheck(
+    'Suite1',
+    'ram_horns root seating, upper arch scalp, outer ring wrap & ear clearance',
+    rootD < 0 && minEarClear >= 0.015 && minUpperScalp >= 0.010 && minRingWrapMargin >= 0.012 && minRingEarClear >= 0.010,
+    `rootEmbed=${(rootD * 1000).toFixed(1)}mm, earClear=${(minEarClear * 1000).toFixed(1)}mm, ringWrap=${(minRingWrapMargin * 1000).toFixed(1)}mm, ringEar=${(minRingEarClear * 1000).toFixed(1)}mm`,
+  );
+}
+
 // ============================================================
 // Suite 2: 服装上沿贴合脖子 & 躯干防穿 & 心电屏避让检验
 // ============================================================
@@ -976,12 +1130,34 @@ function getHandheldAuditSamples(type) {
         pts.push({ v: new THREE.Vector3(x, 0.01, z), r: 0.022 });
       }
     }
+  } else if (type === 'candy_jar') {
+    for (const y of [-0.09, -0.02, 0.06, 0.14]) {
+      pts.push({ v: new THREE.Vector3(0, y, 0), r: y > 0.08 ? 0.078 : 0.102 });
+    }
+  } else if (type === 'folding_fan') {
+    const aMax = Math.PI / 3;
+    for (const r of [0.11, 0.20, 0.275]) {
+      for (let i = 0; i <= 4; i += 1) {
+        const ang = -aMax + (i / 4) * (aMax * 2);
+        pts.push({
+          v: new THREE.Vector3(Math.sin(ang) * r, -0.02 + Math.cos(ang) * r, 0),
+          r: 0.014,
+        });
+      }
+    }
+    pts.push({ v: new THREE.Vector3(0, -0.095, 0), r: 0.022 });
+  } else if (type === 'csapp_book') {
+    for (const x of [-0.108, 0, 0.108]) {
+      for (const y of [-0.126, 0.02, 0.166]) {
+        pts.push({ v: new THREE.Vector3(x, y, 0), r: 0.032 });
+      }
+    }
   }
   return pts;
 }
 
-// 5.1 全部 5 件手持道具 × 全部 8 种动作（正立不倒扣、不穿头、不穿耳机、不穿躯干、不穿地面）
-for (const hh of ['lantern', 'sparkler', 'laptop', 'coffee', 'keyboard']) {
+// 5.1 全部 8 件手持道具 × 全部 8 种动作（正立不倒扣、不穿头、不穿耳机、不穿躯干、不穿地面）
+for (const hh of ['lantern', 'sparkler', 'laptop', 'coffee', 'keyboard', 'candy_jar', 'folding_fan', 'csapp_book']) {
   const samples = getHandheldAuditSamples(hh);
   let minHead = Infinity;
   let minHP = Infinity;
@@ -1294,6 +1470,23 @@ for (const hh of ['lantern', 'sparkler', 'laptop', 'coffee', 'keyboard']) {
   );
 }
 
+// 5.7 Broom_Fly 扫帚尾锥尖朝前插入束带环、宽口朝后散开校验
+{
+  const broomConeM = new THREE.Matrix4().compose(
+    new THREE.Vector3(0, 0.275, -0.75),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 + 0.15, 0, 0)),
+    new THREE.Vector3(1, 1, 1),
+  );
+  const apexWorld = new THREE.Vector3(0, 0.26, 0).applyMatrix4(broomConeM);
+  const baseWorld = new THREE.Vector3(0, -0.26, 0).applyMatrix4(broomConeM);
+  assertCheck(
+    'Suite5',
+    'Broom_Fly bristle cone apex plugs forward into gold ring & base flares backward',
+    apexWorld.z > -0.56 && baseWorld.z < -0.95 && apexWorld.z > baseWorld.z,
+    `apexZ=${apexWorld.z.toFixed(3)}, baseZ=${baseWorld.z.toFixed(3)}`,
+  );
+}
+
 // ============================================================
 // Suite 6: 基础模型后脑鬃毛零黄缝、全覆盖与圆润四肢雕塑校验
 // ============================================================
@@ -1507,7 +1700,13 @@ function inspectClosedGeometry(geo) {
   );
 
   let minHatClear = Infinity;
-  for (const hw of [HEADWEAR_SPECS.tigerHat, HEADWEAR_SPECS.hardhat, HEADWEAR_SPECS.gradCap]) {
+  for (const hw of [
+    HEADWEAR_SPECS.tigerHat,
+    HEADWEAR_SPECS.hardhat,
+    HEADWEAR_SPECS.gradCap,
+    HEADWEAR_SPECS.beret,
+    HEADWEAR_SPECS.lionDanceHat,
+  ]) {
     for (let pi = 0; pi < 32; pi += 1) {
       const ph = (pi / 32) * Math.PI * 2;
       const rimPt = sampleTiltedCapPoint(hw.capRadius, hw.tiltX, hw.theta, ph);

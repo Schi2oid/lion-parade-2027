@@ -261,6 +261,58 @@ export const HEADWEAR_SPECS = {
     stemTopY: 0.42,
     stemRadius: 0.034,
   },
+  beret: {
+    tiltX: 0.10,
+    tiltZ: -0.08,
+    capRadius: HEAD_BASE_RADIUS + 0.022,
+    theta: 0.44,
+    domeScale: [1.0, 1.0, 0.96] as const,
+    domeProfile: [
+      [0.212, 0.415],
+      [0.226, 0.468],
+      [0.236, 0.516],
+      [0.320, 0.568],
+      [0.365, 0.612],
+      [0.330, 0.660],
+      [0.205, 0.692],
+      [0.001, 0.705],
+    ] as readonly (readonly [number, number])[],
+  },
+  lionDanceHat: {
+    tiltX: 0.09,
+    capRadius: HEAD_BASE_RADIUS + 0.024,
+    theta: 0.46,
+    domeScale: [1.06, 1.0, 0.94] as const,
+    domeProfile: [
+      [0.228, 0.415],
+      [0.248, 0.465],
+      [0.285, 0.530],
+      [0.302, 0.595],
+      [0.270, 0.665],
+      [0.180, 0.725],
+      [0.001, 0.755],
+    ] as readonly (readonly [number, number])[],
+    pomCount: 20,
+    pomRadius: 0.038,
+    pomYBase: 0.452,
+    pomYArch: 0.072,
+    pomRBase: 0.242,
+    pomRArch: 0.028,
+  },
+  ramHorns: {
+    anchorX: 0.115,
+    anchorZ: 0.115,
+    embed: 0.018,
+    baseRadius: 0.06,
+    tipRadius: 0.011,
+    curvePts: [
+      [0, -0.018, 0],
+      [0.018, 0.155, -0.005],
+      [0.095, 0.285, -0.045],
+      [0.168, 0.355, -0.01],
+      [0.148, 0.405, 0.075],
+    ] as readonly (readonly [number, number, number])[],
+  },
 } as const;
 
 export interface AnimationPose {
@@ -541,6 +593,24 @@ export function evaluateHandheldGrip(
       return {
         position: isDance ? [0.18, 0.02, 0.145] : [0.165, 0.015, 0.135],
         rotation: isDance ? [0.38, -0.22, -0.22 + beatSway * 0.5] : [0.42, -0.20, -0.14],
+      };
+    case 'candy_jar':
+      // 琉璃糖罐直立托举于右掌外前侧
+      return {
+        position: isDance ? [0.112, 0.02, 0.122] : [0.098, 0.015, 0.11],
+        rotation: isDance ? [0.10, 0, -0.16 + beatSway * 0.5] : [0.06, 0, -0.08],
+      };
+    case 'folding_fan':
+      // 星尘折扇底枢握于掌心，扇面外展展示，安全避开头部与耳机
+      return {
+        position: isDance ? [0.175, 0.015, 0.165] : [0.145, 0.01, 0.145],
+        rotation: isDance ? [0.16, -0.24, -0.32 + beatSway * 0.5] : [0.18, -0.22, -0.24],
+      };
+    case 'csapp_book':
+      // 神秘黑色教材（CS:APP）稳稳斜抱展示封面
+      return {
+        position: isDance ? [0.165, 0.02, 0.165] : [0.148, 0.015, 0.15],
+        rotation: isDance ? [0.08, -0.26, -0.22 + beatSway * 0.5] : [-0.10, -0.24, -0.14],
       };
   }
 }

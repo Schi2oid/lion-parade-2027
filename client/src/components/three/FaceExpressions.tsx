@@ -8,6 +8,7 @@ interface FaceGeoCache {
   smileRightGeo: THREE.BufferGeometry;
   crescentEyeGeo: THREE.BufferGeometry;
   smirkGeo: THREE.BufferGeometry;
+  surprisedMouthGeo: THREE.BufferGeometry;
   templeLeftGeo: THREE.BufferGeometry;
   templeRightGeo: THREE.BufferGeometry;
 }
@@ -79,6 +80,8 @@ function getFaceGeos(): FaceGeoCache {
     smileRightGeo,
     crescentEyeGeo,
     smirkGeo,
+    // 显式缓存「惊喜哇塞」的圆嘴几何，避免与墨镜微笑嘴复用同一个 mesh 时丢失 geometry
+    surprisedMouthGeo: new THREE.TorusGeometry(0.032, 0.012, 10, 20),
     templeLeftGeo: buildTemple(-1),
     templeRightGeo: buildTemple(1),
   };
@@ -101,9 +104,13 @@ export function FaceExpressions({
     smileRightGeo,
     crescentEyeGeo,
     smirkGeo,
+    surprisedMouthGeo,
     templeLeftGeo,
     templeRightGeo,
   } = useMemo(() => getFaceGeos(), []);
+
+  const blushOpacity =
+    expression === 'bliss_smile' || expression === 'surprised_o' ? 0.48 : 0.32;
 
   return (
     <group>
@@ -117,7 +124,7 @@ export function FaceExpressions({
         <meshBasicMaterial
           color={palette.blush}
           transparent
-          opacity={expression === 'bliss_smile' || expression === 'surprised_o' ? 0.48 : 0.32}
+          opacity={blushOpacity}
         />
       </mesh>
       <mesh
@@ -129,7 +136,7 @@ export function FaceExpressions({
         <meshBasicMaterial
           color={palette.blush}
           transparent
-          opacity={expression === 'bliss_smile' || expression === 'surprised_o' ? 0.48 : 0.32}
+          opacity={blushOpacity}
         />
       </mesh>
 
@@ -356,16 +363,23 @@ export function FaceExpressions({
       </mesh>
 
       {/* ====== 嘴部表情 ====== */}
-      {expression === 'cool_shades' ? (
+      {expression === 'cool_shades' && (
         <mesh geometry={smirkGeo}>
           <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
         </mesh>
-      ) : expression === 'surprised_o' ? (
-        <mesh position={[0, -0.105, 0.442]} scale={[0.92, 1.15, 0.6]}>
-          <torusGeometry args={[0.032, 0.012, 10, 20]} />
+      )}
+
+      {expression === 'surprised_o' && (
+        <mesh
+          geometry={surprisedMouthGeo}
+          position={[0, -0.105, 0.442]}
+          scale={[0.92, 1.15, 0.6]}
+        >
           <meshStandardMaterial color="#f43f5e" roughness={0.35} />
         </mesh>
-      ) : (
+      )}
+
+      {expression !== 'cool_shades' && expression !== 'surprised_o' && (
         <>
           <mesh position={[0, -0.06, 0.452]}>
             <capsuleGeometry args={[0.01, 0.03, 4, 8]} />

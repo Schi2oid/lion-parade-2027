@@ -39,16 +39,22 @@ import {
 } from '../../utils/mascotGeometrySpec';
 import {
   getAcademyCrestTexture,
+  getBookPagesTexture,
   getCapeVelvetTexture,
   getCloudPonchoTexture,
   getCoffeeSleeveTexture,
+  getCsappCoverTexture,
+  getCsappSpineTexture,
   getCyberTechTexture,
   getGoldBrocadeTexture,
   getGuochaoCloudTexture,
   getHaoriFuEmblemTexture,
+  getLambBackBadgeTexture,
+  getLambFleeceTexture,
   getLanternTexture,
   getLaptopScreenTexture,
   getPlaidTexture,
+  getStarryFanTexture,
   getStarryVelvetTexture,
   getTigerForeheadTexture,
   getVarsityBackPatchTexture,
@@ -147,6 +153,76 @@ function createRoundedRectShape(w: number, h: number, r: number): THREE.Shape {
   return s;
 }
 
+function createTaperedHornGeometry(
+  curvePts: readonly (readonly [number, number, number])[],
+  baseRadius: number,
+  tipRadius: number,
+  tubularSegs = 22,
+  radialSegs = 14,
+): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(
+    curvePts.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+  );
+  const frames = curve.computeFrenetFrames(tubularSegs, false);
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= tubularSegs; i += 1) {
+    const u = i / tubularSegs;
+    const center = curve.getPointAt(u);
+    const n = frames.normals[i];
+    const b = frames.binormals[i];
+    const taper = Math.pow(1 - u, 0.72);
+    const r = tipRadius + (baseRadius - tipRadius) * taper;
+    // 轻微羊角环形节纹起伏
+    const ridge = 1 + Math.sin(u * Math.PI * 10) * 0.055 * (1 - u * 0.6);
+
+    for (let j = 0; j <= radialSegs; j += 1) {
+      const phi = (j / radialSegs) * Math.PI * 2;
+      const cosP = Math.cos(phi);
+      const sinP = Math.sin(phi);
+      const vx = center.x + (n.x * cosP + b.x * sinP) * r * ridge;
+      const vy = center.y + (n.y * cosP + b.y * sinP) * r * ridge;
+      const vz = center.z + (n.z * cosP + b.z * sinP) * r * ridge;
+      positions.push(vx, vy, vz);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let i = 0; i < tubularSegs; i += 1) {
+    for (let j = 0; j < radialSegs; j += 1) {
+      const a = i * stride + j;
+      const b = (i + 1) * stride + j;
+      const c = (i + 1) * stride + (j + 1);
+      const d = i * stride + (j + 1);
+      indices.push(a, d, b);
+      indices.push(b, d, c);
+    }
+  }
+
+  // 封闭尖端与底端
+  const baseCenterIdx = positions.length / 3;
+  const pStart = curve.getPointAt(0);
+  positions.push(pStart.x, pStart.y, pStart.z);
+  for (let j = 0; j < radialSegs; j += 1) {
+    indices.push(baseCenterIdx, j + 1, j);
+  }
+
+  const tipCenterIdx = positions.length / 3;
+  const pEnd = curve.getPointAt(1);
+  positions.push(pEnd.x, pEnd.y, pEnd.z);
+  const lastRow = tubularSegs * stride;
+  for (let j = 0; j < radialSegs; j += 1) {
+    indices.push(tipCenterIdx, lastRow + j, lastRow + j + 1);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /**
  * 与同轴手臂骨骼 100% 同心对齐的联动衣袖（肩帽圆心 [0,0,0]，袖口止于手腕 -0.176，彻底告别断层与穿模）
  */
@@ -173,6 +249,10 @@ export function ArmSleeveMesh({
   );
   const starryTex = useMemo(
     () => (outfit === 'bowtie' ? getStarryVelvetTexture() : null),
+    [outfit],
+  );
+  const lambFleeceTex = useMemo(
+    () => (outfit === 'lamb_coat' ? getLambFleeceTexture() : null),
     [outfit],
   );
   const dir = side === 'left' ? -1 : 1;
@@ -437,6 +517,67 @@ export function ArmSleeveMesh({
             emissiveIntensity={1.2}
           />
         </mesh>
+      </group>
+    );
+  }
+
+  if (outfit === 'lamb_coat' && lambFleeceTex) {
+    // 软糯羊羔外套：奶白卷绒袖身 + 焦糖麂皮肘贴 + 蓬松翻折羊羔毛袖口（外径 <= 0.115）
+    return (
+      <group key={`sleeve-lamb-${side}`}>
+        <mesh position={[0, 0, 0]} castShadow={!lite}>
+          <sphereGeometry args={[0.1, 16, 16]} />
+          {lite ? (
+            <meshStandardMaterial map={lambFleeceTex} roughness={0.86} />
+          ) : (
+            <meshPhysicalMaterial
+              map={lambFleeceTex}
+              roughness={0.86}
+              sheen={0.85}
+              sheenColor="#fffbeb"
+            />
+          )}
+        </mesh>
+        <mesh position={[0, -0.092, 0]} castShadow={!lite}>
+          <cylinderGeometry args={[0.086, 0.102, 0.168, 22]} />
+          {lite ? (
+            <meshStandardMaterial map={lambFleeceTex} roughness={0.86} />
+          ) : (
+            <meshPhysicalMaterial
+              map={lambFleeceTex}
+              roughness={0.86}
+              sheen={0.85}
+              sheenColor="#fffbeb"
+            />
+          )}
+        </mesh>
+        {/* 焦糖麂皮暖棕肘部贴片 */}
+        <mesh position={[dir * 0.022, -0.09, -0.074]} scale={[0.92, 1.2, 0.45]} castShadow={!lite}>
+          <sphereGeometry args={[0.044, 12, 12]} />
+          <meshStandardMaterial color="#b45309" roughness={0.78} />
+        </mesh>
+        {/* 焦糖麂皮袖口束带 */}
+        <mesh position={[0, -0.145, 0]}>
+          <cylinderGeometry args={[0.103, 0.103, 0.015, 22]} />
+          <meshStandardMaterial color="#92400e" roughness={0.72} />
+        </mesh>
+        {/* 翻折蓬松奶白羊羔毛袖口 */}
+        <mesh position={[0, -0.168, 0]} castShadow={!lite}>
+          <cylinderGeometry args={[0.108, 0.108, 0.03, 22]} />
+          <meshStandardMaterial color="#fffbeb" roughness={0.9} />
+        </mesh>
+        {Array.from({ length: 8 }, (_, idx) => {
+          const a = (idx / 8) * Math.PI * 2;
+          return (
+            <mesh
+              key={idx}
+              position={[Math.cos(a) * 0.094, -0.168, Math.sin(a) * 0.094]}
+            >
+              <sphereGeometry args={[0.02, 10, 10]} />
+              <meshStandardMaterial color="#fefce8" roughness={0.92} />
+            </mesh>
+          );
+        })}
       </group>
     );
   }
@@ -724,8 +865,120 @@ export function HeadwearMesh({
     [type],
   );
 
+  // 6) 软绒贝雷帽：贴合内帽壳 + 斜戴蓬松浆果红丝绒帽冠 + 金边星珠胸针 + 顶部小绒蒂
+  const beretDomeGeo = useMemo(() => {
+    if (type !== 'beret') return null;
+    return getOrBuildGeo('headwear:beretDomeGeo', () => {
+      const pts = HEADWEAR_SPECS.beret.domeProfile.map(
+        ([r, y]) => new THREE.Vector2(r, y),
+      );
+      return new THREE.LatheGeometry(pts, 32);
+    });
+  }, [type]);
+
+  const beretStemGeo = useMemo(() => {
+    if (type !== 'beret') return null;
+    return getOrBuildGeo('headwear:beretStemGeo', () => {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.695, 0),
+        new THREE.Vector3(-0.015, 0.74, 0.01),
+        new THREE.Vector3(-0.04, 0.765, 0.02),
+      ]);
+      return new THREE.TubeGeometry(curve, 10, 0.016, 8, false);
+    });
+  }, [type]);
+
+  // 7) 舞狮头套：红金祥狮高耸帽冠 + 20 颗白绒球圈 + 大眼醒狮 + 独角彩球 + 灵动狮耳
+  const lionDanceDomeGeo = useMemo(() => {
+    if (type !== 'lion_dance_hat') return null;
+    return getOrBuildGeo('headwear:lionDanceDomeGeo', () => {
+      const pts = HEADWEAR_SPECS.lionDanceHat.domeProfile.map(
+        ([r, y]) => new THREE.Vector2(r, y),
+      );
+      return new THREE.LatheGeometry(pts, 32);
+    });
+  }, [type]);
+
+  const lionDancePomPoms = useMemo(() => {
+    if (type !== 'lion_dance_hat') return null;
+    const { pomCount, pomYBase, pomYArch, pomRBase, pomRArch, domeScale } =
+      HEADWEAR_SPECS.lionDanceHat;
+    return Array.from({ length: pomCount }, (_, idx) => {
+      const phi = (idx / pomCount) * Math.PI * 2;
+      const c = Math.cos(phi);
+      const s = Math.sin(phi);
+      const yLocal = pomYBase + pomYArch * c * c;
+      const rBase = pomRBase + pomRArch * c * c;
+      return [
+        c * rBase * domeScale[0],
+        yLocal * domeScale[1],
+        s * rBase * domeScale[2],
+      ] as [number, number, number];
+    });
+  }, [type]);
+
+  // 8) 羊年尖尖角：左右独立放样实心象牙白螺旋羊角 + 贴角外围金色节环 + 额前蓬松小羊毛簇
+  const ramHornData = useMemo(() => {
+    if (type !== 'ram_horns') return null;
+    const { baseRadius, tipRadius, curvePts } = HEADWEAR_SPECS.ramHorns;
+    const ringDefs = [
+      { u: 0.08, tubeR: 0.010, isRed: true },
+      { u: 0.25, tubeR: 0.009, isRed: false },
+      { u: 0.48, tubeR: 0.0085, isRed: false },
+      { u: 0.70, tubeR: 0.008, isRed: false },
+    ] as const;
+    const zAxis = new THREE.Vector3(0, 0, 1);
+
+    const buildSide = (sign: -1 | 1) => {
+      const sidePts = curvePts.map(
+        ([x, y, z]) => [sign * x, y, z] as readonly [number, number, number],
+      );
+      const geo = getOrBuildGeo(`headwear:ramHornGeo:v2:${sign}`, () =>
+        createTaperedHornGeometry(sidePts, baseRadius, tipRadius),
+      );
+      const curve = new THREE.CatmullRomCurve3(
+        sidePts.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+      );
+      const rings = ringDefs.map(({ u, tubeR, isRed }) => {
+        const pt = curve.getPointAt(u);
+        const tan = curve.getTangentAt(u).normalize();
+        const quat = new THREE.Quaternion().setFromUnitVectors(zAxis, tan);
+        const rHorn = tipRadius + (baseRadius - tipRadius) * Math.pow(1 - u, 0.72);
+        const torusR = rHorn * 1.055 + tubeR * 0.72;
+        return {
+          pos: [pt.x, pt.y, pt.z] as [number, number, number],
+          quat: [quat.x, quat.y, quat.z, quat.w] as [number, number, number, number],
+          torusR,
+          tubeR,
+          isRed,
+        };
+      });
+      const tip = curve.getPointAt(1);
+      return {
+        sign,
+        geo,
+        rings,
+        tipPos: [tip.x, tip.y, tip.z] as [number, number, number],
+      };
+    };
+
+    return [buildSide(-1), buildSide(1)] as const;
+  }, [type]);
+
+  const ramHornAnchorY = useMemo(() => {
+    if (type !== 'ram_horns') return HEAD_RADII.ry;
+    const { anchorX, anchorZ } = HEADWEAR_SPECS.ramHorns;
+    const pt = evaluateHeadSurfacePoint(anchorX, anchorZ);
+    return pt ? pt.y : HEAD_RADII.ry * 0.85;
+  }, [type]);
+
   useFrame(({ clock }) => {
-    if (type !== 'little_duck' && type !== 'sprout' && type !== 'grad_cap') {
+    if (
+      type !== 'little_duck' &&
+      type !== 'sprout' &&
+      type !== 'grad_cap' &&
+      type !== 'lion_dance_hat'
+    ) {
       return;
     }
     const t = clock.getElapsedTime() + animPhase - 0.12;
@@ -1530,6 +1783,326 @@ export function HeadwearMesh({
           </group>
         </group>
       );
+
+    case 'beret':
+      if (!beretDomeGeo || !beretStemGeo) return null;
+      return (
+        <group position={headCenterOffset}>
+          {/* 贴合头皮的内衬丝绒帽底 */}
+          <group scale={[HEAD_SCALE.x, HEAD_SCALE.y, HEAD_SCALE.z]}>
+            <mesh rotation={[HEADWEAR_SPECS.beret.tiltX, 0, 0]} castShadow={!lite}>
+              <sphereGeometry
+                args={[
+                  HEADWEAR_SPECS.beret.capRadius,
+                  32,
+                  20,
+                  0,
+                  Math.PI * 2,
+                  0,
+                  HEADWEAR_SPECS.beret.theta,
+                ]}
+              />
+              <meshPhysicalMaterial
+                color="#9f1239"
+                roughness={0.62}
+                sheen={0.85}
+                sheenColor="#fda4af"
+              />
+            </mesh>
+          </group>
+
+          {/* 斜戴蓬松浆果红软绒贝雷帽主体 */}
+          <group rotation={[HEADWEAR_SPECS.beret.tiltX, 0, HEADWEAR_SPECS.beret.tiltZ]}>
+            <mesh
+              geometry={beretDomeGeo}
+              scale={[
+                HEADWEAR_SPECS.beret.domeScale[0],
+                HEADWEAR_SPECS.beret.domeScale[1],
+                HEADWEAR_SPECS.beret.domeScale[2],
+              ]}
+              castShadow={!lite}
+            >
+              {lite ? (
+                <meshStandardMaterial color="#be123c" roughness={0.62} />
+              ) : (
+                <meshPhysicalMaterial
+                  color="#be123c"
+                  roughness={0.62}
+                  sheen={0.92}
+                  sheenColor="#fecdd3"
+                />
+              )}
+            </mesh>
+
+            {/* 奶金罗纹帽口环 */}
+            <mesh position={[0, 0.452, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.228, 0.022, 10, 28]} />
+              <meshStandardMaterial color="#fef3c7" roughness={0.68} />
+            </mesh>
+
+            {/* 帽顶立体弯曲绒蒂 */}
+            <mesh geometry={beretStemGeo} castShadow={!lite}>
+              <meshStandardMaterial color="#881337" roughness={0.68} />
+            </mesh>
+
+            {/* 前左侧金色小星星与珍珠徽章胸针 */}
+            <group position={[-0.22, 0.585, 0.245]} rotation={[-0.18, -0.55, 0.12]}>
+              <mesh>
+                <cylinderGeometry args={[0.042, 0.042, 0.014, 16]} />
+                <meshStandardMaterial color="#fbbf24" metalness={0.75} roughness={0.22} />
+              </mesh>
+              <mesh position={[0, 0.012, 0]}>
+                <octahedronGeometry args={[0.024, 0]} />
+                <meshStandardMaterial
+                  color="#fef08a"
+                  emissive="#f59e0b"
+                  emissiveIntensity={0.45}
+                  metalness={0.75}
+                  roughness={0.18}
+                />
+              </mesh>
+              <mesh position={[0.046, 0.006, 0]}>
+                <sphereGeometry args={[0.014, 10, 10]} />
+                <meshStandardMaterial color="#fffbeb" roughness={0.25} />
+              </mesh>
+            </group>
+          </group>
+        </group>
+      );
+
+    case 'lion_dance_hat':
+      if (!lionDanceDomeGeo || !lionDancePomPoms) return null;
+      return (
+        <group position={headCenterOffset}>
+          {/* 贴合头皮的红锦底帽壳 */}
+          <group scale={[HEAD_SCALE.x, HEAD_SCALE.y, HEAD_SCALE.z]}>
+            <mesh rotation={[HEADWEAR_SPECS.lionDanceHat.tiltX, 0, 0]} castShadow={!lite}>
+              <sphereGeometry
+                args={[
+                  HEADWEAR_SPECS.lionDanceHat.capRadius,
+                  32,
+                  20,
+                  0,
+                  Math.PI * 2,
+                  0,
+                  HEADWEAR_SPECS.lionDanceHat.theta,
+                ]}
+              />
+              <meshPhysicalMaterial
+                color="#b91c1c"
+                emissive="#7f1d1d"
+                emissiveIntensity={0.2}
+                roughness={0.48}
+                sheen={0.85}
+                sheenColor="#fde047"
+              />
+            </mesh>
+          </group>
+
+          {/* 醒狮闹春立体头套冠体 */}
+          <group rotation={[HEADWEAR_SPECS.lionDanceHat.tiltX, 0, 0]}>
+            <mesh
+              geometry={lionDanceDomeGeo}
+              scale={[
+                HEADWEAR_SPECS.lionDanceHat.domeScale[0],
+                HEADWEAR_SPECS.lionDanceHat.domeScale[1],
+                HEADWEAR_SPECS.lionDanceHat.domeScale[2],
+              ]}
+              castShadow={!lite}
+            >
+              <meshPhysicalMaterial
+                color="#dc2626"
+                emissive="#7f1d1d"
+                emissiveIntensity={0.2}
+                roughness={0.45}
+                sheen={0.85}
+                sheenColor="#fef08a"
+              />
+            </mesh>
+
+            {/* 20 颗避耳起伏洁白滚边绒球 */}
+            {lionDancePomPoms.map((p, idx) => (
+              <mesh key={idx} position={p} castShadow={!lite}>
+                <sphereGeometry args={[HEADWEAR_SPECS.lionDanceHat.pomRadius, 12, 12]} />
+                <meshStandardMaterial color="#fffbeb" roughness={0.82} />
+              </mesh>
+            ))}
+
+            {/* 醒狮双眉 + 超大圆润大眼（白眼眶 + 黑亮瞳仁 + 翠绿/金滚边） */}
+            {([-1, 1] as const).map((sign) => (
+              <group
+                key={sign}
+                position={[sign * 0.135, 0.605, 0.235]}
+                rotation={[-0.2, sign * 0.38, 0]}
+              >
+                <mesh scale={[1.15, 0.95, 0.55]}>
+                  <sphereGeometry args={[0.072, 16, 14]} />
+                  <meshStandardMaterial color="#ffffff" roughness={0.25} />
+                </mesh>
+                <mesh position={[0, 0, 0.018]} rotation={[0, 0, 0]}>
+                  <torusGeometry args={[0.068, 0.012, 8, 20]} />
+                  <meshStandardMaterial color="#10b981" roughness={0.35} />
+                </mesh>
+                <mesh position={[0, -0.004, 0.036]} scale={[1, 1, 0.6]}>
+                  <sphereGeometry args={[0.038, 12, 12]} />
+                  <meshStandardMaterial color="#0f172a" roughness={0.12} />
+                </mesh>
+                <mesh position={[-0.014, 0.014, 0.058]}>
+                  <sphereGeometry args={[0.012, 8, 8]} />
+                  <meshBasicMaterial color="#ffffff" />
+                </mesh>
+                {/* 上挑金白绒毛狮眉 */}
+                <mesh
+                  position={[sign * 0.015, 0.078, 0.012]}
+                  rotation={[0, 0, sign * -0.25]}
+                  scale={[1.4, 0.65, 0.7]}
+                >
+                  <sphereGeometry args={[0.038, 10, 10]} />
+                  <meshStandardMaterial color="#fef08a" roughness={0.75} />
+                </mesh>
+              </group>
+            ))}
+
+            {/* 额中黄金镜牌 + 弹簧轻晃独角与彩球 */}
+            <group position={[0, 0.66, 0.22]} rotation={[-0.3, 0, 0]}>
+              <mesh>
+                <cylinderGeometry args={[0.052, 0.052, 0.02, 18]} />
+                <meshStandardMaterial color="#fbbf24" metalness={0.78} roughness={0.2} />
+              </mesh>
+              <mesh position={[0, 0.012, 0]}>
+                <cylinderGeometry args={[0.034, 0.034, 0.012, 18]} />
+                <meshStandardMaterial
+                  color="#fef9c3"
+                  emissive="#fde047"
+                  emissiveIntensity={0.45}
+                  metalness={0.85}
+                  roughness={0.1}
+                />
+              </mesh>
+            </group>
+
+            <group ref={springRef} position={[0, 0.745, 0.05]}>
+              {/* 祥瑞金角 */}
+              <mesh position={[0, 0.065, 0.02]} rotation={[0.18, 0, 0]} castShadow={!lite}>
+                <coneGeometry args={[0.044, 0.145, 16]} />
+                <meshStandardMaterial color="#fbbf24" metalness={0.72} roughness={0.22} />
+              </mesh>
+              {/* 角尖喜庆大绒球 */}
+              <mesh position={[0, 0.145, 0.035]} castShadow={!lite}>
+                <sphereGeometry args={[0.056, 14, 14]} />
+                <meshStandardMaterial color="#fef08a" roughness={0.75} />
+              </mesh>
+              <mesh position={[-0.042, 0.02, -0.02]}>
+                <sphereGeometry args={[0.036, 10, 10]} />
+                <meshStandardMaterial color="#ef4444" roughness={0.7} />
+              </mesh>
+              <mesh position={[0.042, 0.02, -0.02]}>
+                <sphereGeometry args={[0.036, 10, 10]} />
+                <meshStandardMaterial color="#10b981" roughness={0.7} />
+              </mesh>
+            </group>
+
+            {/* 两侧扇形醒狮双耳 */}
+            {([-1, 1] as const).map((sign) => (
+              <group
+                key={sign}
+                position={[sign * 0.265, 0.685, -0.02]}
+                rotation={[0.08, sign * -0.15, sign * -0.45]}
+              >
+                <mesh scale={[1.15, 0.85, 0.42]} castShadow={!lite}>
+                  <sphereGeometry args={[0.108, 14, 14]} />
+                  <meshStandardMaterial color="#dc2626" roughness={0.48} />
+                </mesh>
+                <mesh position={[0, 0, 0.024]} scale={[1.1, 0.8, 0.45]}>
+                  <torusGeometry args={[0.095, 0.015, 8, 18]} />
+                  <meshStandardMaterial color="#fffbeb" roughness={0.82} />
+                </mesh>
+              </group>
+            ))}
+
+            {/* 脑后金红飘带结 */}
+            <mesh position={[0, 0.56, -0.275]} rotation={[0.35, 0, 0]}>
+              <boxGeometry args={[0.14, 0.032, 0.022]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.65} roughness={0.28} />
+            </mesh>
+          </group>
+        </group>
+      );
+
+    case 'ram_horns':
+      if (!ramHornData) return null;
+      return (
+        <group position={headCenterOffset}>
+          {/* 额顶蓬松小绵羊云朵毛簇底座 */}
+          <group position={[0, ramHornAnchorY + 0.022, 0.12]}>
+            {[
+              [0, 0.02, 0, 0.072],
+              [-0.072, 0.005, 0.01, 0.058],
+              [0.072, 0.005, 0.01, 0.058],
+              [-0.038, 0.036, -0.01, 0.052],
+              [0.038, 0.036, -0.01, 0.052],
+            ].map(([cx, cy, cz, cr], idx) => (
+              <mesh key={idx} position={[cx, cy, cz]} castShadow={!lite}>
+                <sphereGeometry args={[cr, 14, 14]} />
+                <meshStandardMaterial color="#fffbeb" roughness={0.85} />
+              </mesh>
+            ))}
+          </group>
+
+          {/* 左右对称实心螺旋羊年尖尖角（无负缩放 + 外包金色环饰） */}
+          {ramHornData.map((side) => (
+            <group
+              key={side.sign}
+              position={[
+                side.sign * HEADWEAR_SPECS.ramHorns.anchorX,
+                ramHornAnchorY,
+                HEADWEAR_SPECS.ramHorns.anchorZ,
+              ]}
+            >
+              <mesh geometry={side.geo} castShadow={!lite}>
+                <meshStandardMaterial
+                  color="#fef3c7"
+                  roughness={0.42}
+                  metalness={0.04}
+                />
+              </mesh>
+
+              {/* 贴角外围喜庆红环与 3 道实心金色套环 */}
+              {side.rings.map((ring, idx) => (
+                <mesh
+                  key={idx}
+                  position={ring.pos}
+                  quaternion={ring.quat}
+                  castShadow={!lite}
+                >
+                  <torusGeometry args={[ring.torusR, ring.tubeR, 12, 24]} />
+                  {ring.isRed ? (
+                    <meshStandardMaterial color="#dc2626" roughness={0.45} />
+                  ) : (
+                    <meshStandardMaterial
+                      color="#fbbf24"
+                      metalness={0.78}
+                      roughness={0.2}
+                    />
+                  )}
+                </mesh>
+              ))}
+
+              {/* 角尖微金星点缀 */}
+              <mesh position={side.tipPos}>
+                <octahedronGeometry args={[0.02, 0]} />
+                <meshStandardMaterial
+                  color="#fde047"
+                  emissive="#fbbf24"
+                  emissiveIntensity={0.45}
+                  metalness={0.8}
+                  roughness={0.18}
+                />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      );
   }
 }
 
@@ -1579,6 +2152,8 @@ export function OutfitMesh({
   const starryVelvetTex = useMemo(() => (type === 'bowtie' ? getStarryVelvetTexture() : null), [type]);
   const academyCrestTex = useMemo(() => (type === 'plaid_shirt' ? getAcademyCrestTexture() : null), [type]);
   const haoriFuEmblemTex = useMemo(() => (type === 'red_scarf' ? getHaoriFuEmblemTexture() : null), [type]);
+  const lambFleeceTex = useMemo(() => (type === 'lamb_coat' ? getLambFleeceTexture() : null), [type]);
+  const lambBackBadgeTex = useMemo(() => (type === 'lamb_coat' ? getLambBackBadgeTexture() : null), [type]);
 
   const buildCloth = (key: string, fn: () => ThickClothHandle) =>
     lite ? getOrBuildStaticCloth(key, fn) : fn();
@@ -2060,6 +2635,69 @@ export function OutfitMesh({
       backpackGeo,
       holoWingGeo,
       holoSubWingGeo,
+    };
+  }, [type]);
+
+  // 8) 软糯羊羔外套（静止衣身可安全永久缓存）
+  const lambBundle = useMemo(() => {
+    if (type !== 'lamb_coat') return null;
+    return {
+      coatGeo: getOrBuildStaticCloth('cloth:lambCoat', () =>
+        createThickDrapedGarmentGeometry(GARMENT_SPECS.bomber),
+      ).geometry,
+      hemTrimGeo: getOrBuildStaticCloth('cloth:lambHem', () =>
+        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+          region: 'hem',
+          vStart: 0.0,
+          vEnd: 0.12,
+          trimThickness: 0.014,
+          radialGap: 0.0018,
+        }),
+      ).geometry,
+      lapelLGeo: getOrBuildStaticCloth('cloth:lambLapelL', () =>
+        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+          region: 'left_edge',
+          uWidth: 0.042,
+          vStart: 0.04,
+          vEnd: 0.99,
+          trimThickness: 0.011,
+          radialGap: 0.0018,
+        }),
+      ).geometry,
+      lapelRGeo: getOrBuildStaticCloth('cloth:lambLapelR', () =>
+        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+          region: 'right_edge',
+          uWidth: 0.042,
+          vStart: 0.04,
+          vEnd: 0.99,
+          trimThickness: 0.011,
+          radialGap: 0.0018,
+        }),
+      ).geometry,
+      collarPuffs: Array.from({ length: 16 }, (_, idx) => {
+        const a = (idx / 16) * Math.PI * 2;
+        const r = 0.252 + (idx % 2 === 0 ? 0.007 : -0.003);
+        return {
+          pos: [
+            Math.sin(a) * r,
+            NECK_Y_TORSO - 0.004 + (idx % 2 === 0 ? 0.005 : -0.003),
+            Math.cos(a) * r + 0.005,
+          ] as [number, number, number],
+          radius: idx % 2 === 0 ? 0.038 : 0.032,
+        };
+      }),
+      toggleAnchors: [
+        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.032, 0.30, 0.013),
+        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.968, 0.30, 0.013),
+        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.032, 0.54, 0.013),
+        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.968, 0.54, 0.013),
+        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.032, 0.76, 0.013),
+        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.968, 0.76, 0.013),
+      ],
+      pocketLAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.085, 0.28, 0.011),
+      pocketRAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.915, 0.28, 0.011),
+      chestBadgeAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.945, 0.68, 0.01),
+      backBadgeAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.5, 0.54, 0.009),
     };
   }, [type]);
 
@@ -3840,6 +4478,109 @@ export function OutfitMesh({
           </group>
         </group>
       );
+
+    case 'lamb_coat':
+      if (!lambBundle || !lambFleeceTex || !lambBackBadgeTex) return null;
+      return (
+        <group>
+          {/* 奶白软糯羊羔毛衣身 */}
+          <mesh geometry={lambBundle.coatGeo} castShadow={!lite}>
+            {lite ? (
+              <meshStandardMaterial map={lambFleeceTex} roughness={0.86} side={THREE.DoubleSide} />
+            ) : (
+              <meshPhysicalMaterial
+                map={lambFleeceTex}
+                roughness={0.86}
+                sheen={0.88}
+                sheenColor="#fffbeb"
+                side={THREE.DoubleSide}
+              />
+            )}
+          </mesh>
+          {/* 焦糖麂皮门襟与下摆滚边 */}
+          <mesh geometry={lambBundle.hemTrimGeo} castShadow={!lite}>
+            <meshStandardMaterial color="#b45309" roughness={0.76} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={lambBundle.lapelLGeo}>
+            <meshStandardMaterial color="#b45309" roughness={0.76} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={lambBundle.lapelRGeo}>
+            <meshStandardMaterial color="#b45309" roughness={0.76} side={THREE.DoubleSide} />
+          </mesh>
+          {/* 16 颗蓬松羊羔毛领圈 */}
+          {lambBundle.collarPuffs.map((puff, idx) => (
+            <mesh key={idx} position={puff.pos} castShadow={!lite}>
+              <sphereGeometry args={[puff.radius, 12, 12]} />
+              {lite ? (
+                <meshStandardMaterial color="#fffbeb" roughness={0.9} />
+              ) : (
+                <meshPhysicalMaterial
+                  color="#fffbeb"
+                  roughness={0.9}
+                  sheen={0.8}
+                  sheenColor="#ffffff"
+                />
+              )}
+            </mesh>
+          ))}
+          {/* 牛角扣与麂皮袢 */}
+          {lambBundle.toggleAnchors.map((anc, idx) => (
+            <group key={idx} position={anc.position} quaternion={anc.quaternion}>
+              <mesh rotation={[0, 0, Math.PI / 2]} castShadow={!lite}>
+                <capsuleGeometry args={[0.01, 0.026, 6, 8]} />
+                <meshStandardMaterial color="#78350f" roughness={0.55} />
+              </mesh>
+              <mesh position={[0, 0, -0.005]}>
+                <boxGeometry args={[0.032, 0.012, 0.008]} />
+                <meshStandardMaterial color="#d97706" roughness={0.75} />
+              </mesh>
+            </group>
+          ))}
+          {/* 前下两侧软糯贴兜 + 焦糖兜盖 */}
+          {[lambBundle.pocketLAnchor, lambBundle.pocketRAnchor].map((pk, idx) => (
+            <group key={idx} position={pk.position} quaternion={pk.quaternion}>
+              <mesh castShadow={!lite}>
+                <boxGeometry args={[0.095, 0.085, 0.02]} />
+                <meshStandardMaterial color="#fef3c7" roughness={0.86} />
+              </mesh>
+              <mesh position={[0, 0.042, 0.006]}>
+                <boxGeometry args={[0.098, 0.024, 0.022]} />
+                <meshStandardMaterial color="#b45309" roughness={0.75} />
+              </mesh>
+            </group>
+          ))}
+          {/* 左前胸织唛贴标 */}
+          <mesh
+            position={lambBundle.chestBadgeAnchor.position}
+            quaternion={lambBundle.chestBadgeAnchor.quaternion}
+          >
+            <boxGeometry args={[0.072, 0.052, 0.014]} />
+            <meshStandardMaterial color="#92400e" roughness={0.65} />
+          </mesh>
+          {/* 背部圆形 2027 软萌绵羊云绣章 */}
+          <group
+            position={lambBundle.backBadgeAnchor.position}
+            quaternion={lambBundle.backBadgeAnchor.quaternion}
+          >
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow={!lite}>
+              <cylinderGeometry args={[0.128, 0.128, 0.016, 32]} />
+              <meshStandardMaterial color="#d97706" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0, 0.009]}>
+              <circleGeometry args={[0.118, 32]} />
+              <meshStandardMaterial map={lambBackBadgeTex} roughness={0.62} />
+            </mesh>
+          </group>
+          <group ref={vfxGroupRef}>
+            {vfxSeeds.map((_, idx) => (
+              <mesh key={idx}>
+                <sphereGeometry args={[0.019, 8, 8]} />
+                <meshBasicMaterial color={idx % 2 === 0 ? '#fef3c7' : '#fde047'} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      );
   }
 }
 
@@ -3858,11 +4599,16 @@ export function HandheldMesh({
   const sparkCoreRef = useRef<THREE.Group>(null);
   const lanternBodyRef = useRef<THREE.Group>(null);
   const steamRef = useRef<THREE.Group>(null);
+  const fanTasselRef = useRef<THREE.Group>(null);
   const gripInitRef = useRef(false);
 
   const lanternTex = useMemo(() => (type === 'lantern' ? getLanternTexture() : null), [type]);
   const laptopScreenTex = useMemo(() => (type === 'laptop' ? getLaptopScreenTexture() : null), [type]);
   const coffeeSleeveTex = useMemo(() => (type === 'coffee' ? getCoffeeSleeveTexture() : null), [type]);
+  const starryFanTex = useMemo(() => (type === 'folding_fan' ? getStarryFanTexture() : null), [type]);
+  const csappCoverTex = useMemo(() => (type === 'csapp_book' ? getCsappCoverTexture() : null), [type]);
+  const csappSpineTex = useMemo(() => (type === 'csapp_book' ? getCsappSpineTexture() : null), [type]);
+  const bookPagesTex = useMemo(() => (type === 'csapp_book' ? getBookPagesTexture() : null), [type]);
 
   const lanternStickGeo = useMemo(() => {
     if (type !== 'lantern') return null;
@@ -3916,6 +4662,69 @@ export function HandheldMesh({
         throw new Error('Failed to merge keyboard keycaps geometry');
       }
       return merged;
+    });
+  }, [type]);
+
+  const candyJarGlassGeo = useMemo(() => {
+    if (type !== 'candy_jar') return null;
+    return getOrBuildGeo('handheld:candyJarGlassGeo', () => {
+      const pts = [
+        new THREE.Vector2(0.001, -0.095),
+        new THREE.Vector2(0.068, -0.095),
+        new THREE.Vector2(0.094, -0.072),
+        new THREE.Vector2(0.102, -0.015),
+        new THREE.Vector2(0.098, 0.055),
+        new THREE.Vector2(0.070, 0.088),
+        new THREE.Vector2(0.074, 0.112),
+      ];
+      return new THREE.LatheGeometry(pts, 28);
+    });
+  }, [type]);
+
+  const fanLeafGeo = useMemo(() => {
+    if (type !== 'folding_fan') return null;
+    return getOrBuildGeo('handheld:fanLeafGeo', () => {
+      const aSegs = 24;
+      const rSegs = 4;
+      const aMax = Math.PI / 3;
+      const rIn = 0.095;
+      const rOut = 0.275;
+      const positions: number[] = [];
+      const uvs: number[] = [];
+      const indices: number[] = [];
+
+      for (let j = 0; j <= rSegs; j += 1) {
+        const v = j / rSegs;
+        const r = rIn + v * (rOut - rIn);
+        for (let i = 0; i <= aSegs; i += 1) {
+          const u = i / aSegs;
+          const ang = -aMax + u * (aMax * 2);
+          const x = Math.sin(ang) * r;
+          const y = -0.02 + Math.cos(ang) * r;
+          const z = (i % 2 === 0 ? 0.005 : -0.005) * (0.45 + v * 0.55);
+          positions.push(x, y, z);
+          uvs.push(u, v);
+        }
+      }
+
+      const stride = aSegs + 1;
+      for (let j = 0; j < rSegs; j += 1) {
+        for (let i = 0; i < aSegs; i += 1) {
+          const a = j * stride + i;
+          const b = j * stride + i + 1;
+          const c = (j + 1) * stride + i;
+          const d = (j + 1) * stride + i + 1;
+          indices.push(a, b, c);
+          indices.push(b, d, c);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
     });
   }, [type]);
 
@@ -3993,6 +4802,9 @@ export function HandheldMesh({
     if (steamRef.current) {
       steamRef.current.position.y = 0.18 + ((t * 0.09) % 0.08);
       steamRef.current.rotation.y = t * 1.6;
+    }
+    if (fanTasselRef.current) {
+      fanTasselRef.current.rotation.z = Math.sin(t * 5.0) * 0.14 * amp;
     }
   });
 
@@ -4198,6 +5010,188 @@ export function HandheldMesh({
                 emissive="#a855f7"
                 emissiveIntensity={1.25}
               />
+            </mesh>
+          </group>
+        );
+
+      case 'candy_jar':
+        if (!candyJarGlassGeo) return null;
+        return (
+          <group>
+            {/* 内部七彩甜运糖果与闪亮金星糖 */}
+            {[
+              [-0.036, -0.058, 0.024, '#f472b6', 0.025],
+              [0.034, -0.056, -0.02, '#38bdf8', 0.026],
+              [0.0, -0.062, -0.032, '#fbbf24', 0.024],
+              [-0.042, -0.012, -0.022, '#a78bfa', 0.025],
+              [0.04, -0.008, 0.024, '#34d399', 0.025],
+              [0.002, -0.022, 0.038, '#fb7185', 0.024],
+              [-0.026, 0.034, 0.022, '#fde047', 0.023],
+              [0.032, 0.036, -0.018, '#f43f5e', 0.023],
+              [-0.012, 0.006, -0.006, '#fef08a', 0.024],
+              [0.016, 0.054, 0.012, '#60a5fa', 0.021],
+            ].map(([cx, cy, cz, col, cr], idx) => (
+              <mesh key={idx} position={[cx as number, cy as number, cz as number]}>
+                {idx % 3 === 0 ? (
+                  <octahedronGeometry args={[cr as number, 0]} />
+                ) : (
+                  <sphereGeometry args={[cr as number, 10, 10]} />
+                )}
+                <meshStandardMaterial
+                  color={col as string}
+                  emissive={col as string}
+                  emissiveIntensity={0.22}
+                  roughness={0.25}
+                />
+              </mesh>
+            ))}
+            {/* 琉璃透明罐身 */}
+            <mesh geometry={candyJarGlassGeo} castShadow={!lite}>
+              {lite ? (
+                <meshStandardMaterial
+                  color="#fdf2f8"
+                  transparent
+                  opacity={0.42}
+                  roughness={0.12}
+                  depthWrite={false}
+                />
+              ) : (
+                <meshPhysicalMaterial
+                  color="#fdf2f8"
+                  transparent
+                  opacity={0.38}
+                  roughness={0.08}
+                  clearcoat={1}
+                  depthWrite={false}
+                />
+              )}
+            </mesh>
+            {/* 玻璃底托环 */}
+            <mesh position={[0, -0.095, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.068, 0.009, 8, 22]} />
+              <meshStandardMaterial color="#e0f2fe" roughness={0.15} />
+            </mesh>
+            {/* 罐口红丝带与蝴蝶结 */}
+            <mesh position={[0, 0.092, 0]}>
+              <cylinderGeometry args={[0.075, 0.075, 0.02, 22]} />
+              <meshStandardMaterial color="#e11d48" roughness={0.45} />
+            </mesh>
+            <mesh position={[-0.02, 0.092, 0.076]} rotation={[0, 0, 0.25]}>
+              <sphereGeometry args={[0.016, 8, 8]} />
+              <meshStandardMaterial color="#fb7185" roughness={0.4} />
+            </mesh>
+            <mesh position={[0.02, 0.092, 0.076]} rotation={[0, 0, -0.25]}>
+              <sphereGeometry args={[0.016, 8, 8]} />
+              <meshStandardMaterial color="#fb7185" roughness={0.4} />
+            </mesh>
+            {/* 鎏金盖缘与朱红罐盖 + 金星顶钮 */}
+            <mesh position={[0, 0.118, 0]} castShadow={!lite}>
+              <cylinderGeometry args={[0.08, 0.078, 0.026, 22]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.75} roughness={0.22} />
+            </mesh>
+            <mesh position={[0, 0.135, 0]} castShadow={!lite}>
+              <cylinderGeometry args={[0.072, 0.078, 0.02, 22]} />
+              <meshStandardMaterial color="#dc2626" roughness={0.38} />
+            </mesh>
+            <mesh position={[0, 0.162, 0]}>
+              <octahedronGeometry args={[0.022, 0]} />
+              <meshStandardMaterial
+                color="#fde047"
+                emissive="#fbbf24"
+                emissiveIntensity={0.45}
+                metalness={0.78}
+                roughness={0.18}
+              />
+            </mesh>
+          </group>
+        );
+
+      case 'folding_fan':
+        if (!fanLeafGeo || !starryFanTex) return null;
+        return (
+          <group>
+            {/* 折扇星河扇面 */}
+            <mesh geometry={fanLeafGeo} castShadow={!lite}>
+              <meshStandardMaterial
+                map={starryFanTex}
+                roughness={0.36}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            {/* 乌木镶金扇骨（9 根放射展开） */}
+            {Array.from({ length: 9 }, (_, idx) => {
+              const aMax = Math.PI / 3;
+              const ang = -aMax + (idx / 8) * (aMax * 2);
+              const isEdge = idx === 0 || idx === 8;
+              const len = isEdge ? 0.278 : 0.245;
+              const cx = Math.sin(ang) * (len / 2);
+              const cy = -0.02 + Math.cos(ang) * (len / 2);
+              return (
+                <mesh
+                  key={idx}
+                  position={[cx, cy, isEdge ? 0.004 : -0.002]}
+                  rotation={[0, 0, -ang]}
+                  castShadow={!lite}
+                >
+                  <boxGeometry args={[isEdge ? 0.016 : 0.008, len, isEdge ? 0.012 : 0.006]} />
+                  <meshStandardMaterial
+                    color={isEdge ? '#1e1b4b' : '#334155'}
+                    roughness={0.35}
+                  />
+                </mesh>
+              );
+            })}
+            {/* 扇钉鎏金扇轴 */}
+            <mesh position={[0, -0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.016, 0.016, 0.022, 16]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.8} roughness={0.2} />
+            </mesh>
+            {/* 随动作摇曳的底端红金流苏 */}
+            <group ref={fanTasselRef} position={[0, -0.032, 0]}>
+              <mesh position={[0, -0.015, 0]}>
+                <sphereGeometry args={[0.014, 10, 10]} />
+                <meshStandardMaterial color="#fbbf24" metalness={0.75} roughness={0.22} />
+              </mesh>
+              <mesh position={[0, -0.056, 0]}>
+                <coneGeometry args={[0.022, 0.072, 12]} />
+                <meshStandardMaterial color="#dc2626" roughness={0.55} />
+              </mesh>
+            </group>
+          </group>
+        );
+
+      case 'csapp_book':
+        if (!csappCoverTex || !csappSpineTex || !bookPagesTex) return null;
+        return (
+          <group>
+            {/* 精装硬壳黑色封面与封底板 */}
+            <mesh position={[0, 0.02, 0.028]} castShadow={!lite}>
+              <boxGeometry args={[0.216, 0.292, 0.008]} />
+              <meshStandardMaterial color="#090b10" roughness={0.48} />
+            </mesh>
+            <mesh position={[0, 0.02, -0.028]} castShadow={!lite}>
+              <boxGeometry args={[0.216, 0.292, 0.008]} />
+              <meshStandardMaterial color="#090b10" roughness={0.48} />
+            </mesh>
+            {/* 封面正贴（CS:APP 深入理解计算机系统 原书第3版） */}
+            <mesh position={[0, 0.02, 0.033]}>
+              <planeGeometry args={[0.208, 0.284]} />
+              <meshStandardMaterial map={csappCoverTex} roughness={0.38} />
+            </mesh>
+            {/* 左侧黑金书脊 */}
+            <mesh position={[-0.105, 0.02, 0]} castShadow={!lite}>
+              <boxGeometry args={[0.01, 0.292, 0.064]} />
+              <meshStandardMaterial map={csappSpineTex} roughness={0.44} />
+            </mesh>
+            {/* 乳白厚实书页切口内芯 */}
+            <mesh position={[0.004, 0.02, 0]} castShadow={!lite}>
+              <boxGeometry args={[0.204, 0.278, 0.048]} />
+              <meshStandardMaterial map={bookPagesTex} roughness={0.78} />
+            </mesh>
+            {/* 底部探出的朱红丝带书签 */}
+            <mesh position={[0.04, -0.135, 0.005]} rotation={[0, 0, 0.12]}>
+              <boxGeometry args={[0.016, 0.046, 0.004]} />
+              <meshStandardMaterial color="#dc2626" roughness={0.5} />
             </mesh>
           </group>
         );

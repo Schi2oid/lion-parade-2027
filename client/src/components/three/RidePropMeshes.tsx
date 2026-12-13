@@ -109,8 +109,8 @@ export function RidePropMesh({
     }
     if (broomTrailRef.current) {
       broomTrailRef.current.children.forEach((c, idx) => {
-        c.position.z = -0.82 - ((t * 0.7 + idx * 0.18) % 0.65);
-        c.position.y = 0.22 + Math.sin(t * 5 + idx) * 0.07;
+        c.position.z = -1.02 - ((t * 0.7 + idx * 0.18) % 0.65);
+        c.position.y = 0.31 + Math.sin(t * 5 + idx) * 0.07;
         const s = 1 - ((t * 0.7 + idx * 0.18) % 0.65);
         c.scale.setScalar(Math.max(0.25, s));
       });
@@ -215,18 +215,22 @@ export function RidePropMesh({
             roughness={0.2}
           />
         </mesh>
-        {/* 束带金环 */}
-        <mesh position={[0, 0.24, -0.52]} rotation={[Math.PI / 2 - 0.15, 0, 0]}>
-          <torusGeometry args={[0.056, 0.02, 10, 20]} />
+        {/* 束带双金环（垂直包裹扫帚杆） */}
+        <mesh position={[0, 0.24, -0.52]} rotation={[0.15, 0, 0]}>
+          <torusGeometry args={[0.056, 0.018, 10, 20]} />
           <meshStandardMaterial color="#fbbf24" metalness={0.8} roughness={0.2} />
         </mesh>
-        {/* 蓬松多层金色魔法帚尾 */}
-        <group position={[0, 0.27, -0.74]} rotation={[-Math.PI / 2 + 0.12, 0, 0]}>
+        <mesh position={[0, 0.248, -0.57]} rotation={[0.15, 0, 0]}>
+          <torusGeometry args={[0.068, 0.014, 10, 20]} />
+          <meshStandardMaterial color="#fde047" metalness={0.82} roughness={0.18} />
+        </mesh>
+        {/* 蓬松多层金色魔法帚尾（锥尖朝前插入束带环，宽口朝后散开） */}
+        <group position={[0, 0.275, -0.75]} rotation={[Math.PI / 2 + 0.15, 0, 0]}>
           <mesh castShadow={!lite}>
             <coneGeometry args={[0.20, 0.52, 18]} />
             <meshStandardMaterial color="#f59e0b" roughness={0.68} />
           </mesh>
-          <mesh position={[0, 0.05, 0]} scale={[0.82, 0.92, 0.82]}>
+          <mesh position={[0, -0.05, 0]} scale={[0.82, 0.92, 0.82]}>
             <coneGeometry args={[0.19, 0.48, 18]} />
             <meshStandardMaterial color="#fde047" roughness={0.62} />
           </mesh>
@@ -234,7 +238,7 @@ export function RidePropMesh({
         {/* 拖尾金色星尘粒子 */}
         <group ref={broomTrailRef}>
           {[0, 1, 2, 3, 4, 5].map((idx) => (
-            <mesh key={idx} position={[(idx % 2 === 0 ? -1 : 1) * 0.08, 0.22, -0.9]}>
+            <mesh key={idx} position={[(idx % 2 === 0 ? -1 : 1) * 0.08, 0.31, -1.05]}>
               <octahedronGeometry args={[0.036, 0]} />
               <meshBasicMaterial color={idx % 2 === 0 ? '#fde047' : '#38bdf8'} />
             </mesh>

@@ -968,6 +968,383 @@ export function getHaoriFuEmblemTexture(): THREE.CanvasTexture {
   });
 }
 
+/**
+ * 软糯羊羔外套：奶白暖绒卷曲羊羔毛纹理
+ */
+export function getLambFleeceTexture(): THREE.CanvasTexture {
+  return createCachedCanvasTexture(
+    'lamb-fleece-v1',
+    256,
+    256,
+    (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#fdf8f0');
+      grad.addColorStop(0.55, '#f7ecdc');
+      grad.addColorStop(1, '#efe0c9');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 卷曲绒毛粒斑点与柔和弧纹
+      for (let y = 10; y < h; y += 18) {
+        for (let x = 10; x < w; x += 18) {
+          const jitterX = ((x * 13 + y * 7) % 7) - 3;
+          const jitterY = ((x * 5 + y * 17) % 7) - 3;
+          const cx = x + jitterX;
+          const cy = y + jitterY;
+
+          ctx.fillStyle = 'rgba(255, 253, 248, 0.72)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(180, 130, 86, 0.16)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx + 1.5, cy + 1.5, 4.8, 0.2, Math.PI * 1.35);
+          ctx.stroke();
+        }
+      }
+    },
+    [2.4, 1.6],
+  );
+}
+
+/**
+ * 软糯羊羔外套：背部圆形 "2027" 焦糖绒标纹理
+ */
+export function getLambBackBadgeTexture(): THREE.CanvasTexture {
+  return createCachedCanvasTexture('lamb-back-badge-v1', 256, 256, (ctx, w, h) => {
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 112, 0, Math.PI * 2);
+    ctx.fillStyle = '#fffbeb';
+    ctx.fill();
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#d97706';
+    ctx.stroke();
+
+    // 软萌小云朵羊轮廓
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx - 24, cy - 22, 16, 0, Math.PI * 2);
+    ctx.arc(cx + 24, cy - 22, 16, 0, Math.PI * 2);
+    ctx.arc(cx, cy - 30, 20, 0, Math.PI * 2);
+    ctx.arc(cx, cy - 14, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#92400e';
+    ctx.font = 'bold 48px "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('2027', cx, cy + 44);
+  });
+}
+
+/**
+ * 星尘折扇：靛紫夜空星河鎏金扇面纹理
+ */
+export function getStarryFanTexture(): THREE.CanvasTexture {
+  return createCachedCanvasTexture('starry-fan-v1', 512, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.45, '#1e1b4b');
+    grad.addColorStop(0.8, '#312e81');
+    grad.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 柔和星河光带
+    const milky = ctx.createRadialGradient(w * 0.52, h * 0.45, 16, w * 0.52, h * 0.45, 240);
+    milky.addColorStop(0, 'rgba(167, 139, 250, 0.36)');
+    milky.addColorStop(0.5, 'rgba(56, 189, 248, 0.16)');
+    milky.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = milky;
+    ctx.fillRect(0, 0, w, h);
+
+    // 星座连线
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(96, 150);
+    ctx.lineTo(168, 92);
+    ctx.lineTo(256, 122);
+    ctx.lineTo(340, 74);
+    ctx.lineTo(422, 138);
+    ctx.stroke();
+
+    // 金箔四角星与星尘点
+    const drawFourStar = (sx: number, sy: number, r: number) => {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i / 8) * Math.PI * 2;
+        const rad = i % 2 === 0 ? r : r * 0.3;
+        const px = sx + Math.cos(a) * rad;
+        const py = sy + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawFourStar(168, 92, 14);
+    drawFourStar(256, 122, 11);
+    drawFourStar(340, 74, 16);
+    drawFourStar(96, 150, 9);
+    drawFourStar(422, 138, 10);
+
+    for (let i = 0; i < 42; i += 1) {
+      const px = (i * 97 + 23) % w;
+      const py = (i * 61 + 19) % h;
+      ctx.fillStyle = i % 3 === 0 ? '#fef08a' : 'rgba(255,255,255,0.78)';
+      ctx.beginPath();
+      ctx.arc(px, py, (i % 3) + 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 上下鎏金扇边
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(0, 0, w, 10);
+    ctx.fillRect(0, h - 10, w, 10);
+  });
+}
+
+/**
+ * 神秘黑色教材（CS:APP 原书第3版 中文精装封面复刻）
+ */
+export function getCsappCoverTexture(): THREE.CanvasTexture {
+  return createCachedCanvasTexture('csapp-cover-v1', 512, 688, (ctx, w, h) => {
+    // 哑光纯黑封面底色
+    ctx.fillStyle = '#06070a';
+    ctx.fillRect(0, 0, w, h);
+
+    // 顶部系列丛书标题与左上角华章条纹徽标
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(28, 22, 22, 34);
+    ctx.fillStyle = '#06070a';
+    for (let sy = 26; sy < 52; sy += 6) {
+      ctx.fillRect(30, sy, 14, 2.5);
+    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 18px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('计  算  机  科  学  丛  书', w / 2 + 12, 42);
+
+    // 上弧形金线 + 红色“原书第3版”椭圆徽标 + 左侧 Pearson 蓝标
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 74);
+    ctx.quadraticCurveTo(w / 2, 54, w, 74);
+    ctx.stroke();
+
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.ellipse(w / 2, 68, 72, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 17px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('原书第3版', w / 2, 74);
+
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath();
+    ctx.arc(38, 84, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 15px Georgia, serif';
+    ctx.fillText('Pearson', 52, 89);
+
+    // 鎏金主标题：深入理解计算机系统
+    const goldTitleGrad = ctx.createLinearGradient(0, 118, 0, 178);
+    goldTitleGrad.addColorStop(0, '#fef08a');
+    goldTitleGrad.addColorStop(0.55, '#eab308');
+    goldTitleGrad.addColorStop(1, '#ca8a04');
+    ctx.fillStyle = goldTitleGrad;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 42px "STZhongsong", "Songti SC", "Microsoft YaHei", serif';
+    ctx.fillText('深入理解计算机系统', w / 2, 152);
+
+    // 英文译著者信息与金线分割
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '14px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('兰德尔 E. 布莱恩特 (Randal E. Bryant)   著', w / 2, 192);
+    ctx.fillText('大卫 R. 奥哈拉伦 (David R. O\'Hallaron)', w / 2, 214);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('龚奕利  贺莲  译', w / 2, 238);
+
+    ctx.strokeStyle = '#ca8a04';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(20, 260);
+    ctx.lineTo(w - 20, 260);
+    ctx.stroke();
+
+    // 英文副标题
+    ctx.fillStyle = '#eab308';
+    ctx.font = 'bold 26px Georgia, serif';
+    ctx.fillText('Computer Systems', w / 2, 294);
+    ctx.fillStyle = '#d4af37';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText("A Programmer's Perspective  Third Edition", w / 2, 318);
+
+    // 两侧金色银杏/植物暗纹剪影
+    const drawGoldenLeafCluster = (ox: number, flip: number) => {
+      ctx.save();
+      ctx.translate(ox, 470);
+      ctx.scale(flip, 1);
+      for (let i = 0; i < 4; i += 1) {
+        const ang = -0.45 + i * 0.34;
+        ctx.save();
+        ctx.rotate(ang);
+        const leafGrad = ctx.createLinearGradient(0, 0, 120, -40);
+        leafGrad.addColorStop(0, 'rgba(161, 98, 7, 0.25)');
+        leafGrad.addColorStop(0.7, 'rgba(202, 138, 4, 0.72)');
+        leafGrad.addColorStop(1, 'rgba(234, 179, 8, 0.35)');
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(60, -70, 135, -32);
+        ctx.quadraticCurveTo(100, 18, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+    drawGoldenLeafCluster(12, 1);
+    drawGoldenLeafCluster(w - 12, -1);
+
+    // 中央经典白色插图内嵌卡片
+    const cardX = 148;
+    const cardY = 336;
+    const cardW = 216;
+    const cardH = 294;
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('THIRD EDITION', w / 2, cardY + 20);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 17px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText('COMPUTER SYSTEMS', w / 2, cardY + 42);
+
+    // 蓝色英文副题横条
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(cardX, cardY + 50, cardW, 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 9.5px sans-serif';
+    ctx.fillText("A PROGRAMMER'S PERSPECTIVE", w / 2, cardY + 63);
+
+    // 黑底彩色多面体折线山峰核心视觉
+    const artX = cardX + 12;
+    const artY = cardY + 76;
+    const artW = cardW - 24;
+    const artH = 172;
+    ctx.fillStyle = '#030712';
+    ctx.fillRect(artX, artY, artW, artH);
+
+    const bands = [
+      { y0: 26, y1: 52, c1: '#f97316', c2: '#ea580c' },
+      { y0: 46, y1: 72, c1: '#38bdf8', c2: '#0284c7' },
+      { y0: 66, y1: 92, c1: '#a855f7', c2: '#7e22ce' },
+      { y0: 86, y1: 112, c1: '#84cc16', c2: '#16a34a' },
+      { y0: 106, y1: 132, c1: '#ef4444', c2: '#b91c1c' },
+      { y0: 126, y1: 158, c1: '#2563eb', c2: '#1e3a8a' },
+    ];
+    bands.forEach((b, idx) => {
+      const peakX = artX + artW * (0.62 - idx * 0.04);
+      const leftX = artX + 14 + idx * 4;
+      const rightX = artX + artW - 14 - (bands.length - idx) * 3;
+      ctx.fillStyle = b.c1;
+      ctx.beginPath();
+      ctx.moveTo(leftX, artY + b.y0 + 18);
+      ctx.lineTo(peakX, artY + b.y0);
+      ctx.lineTo(peakX, artY + b.y1);
+      ctx.lineTo(leftX, artY + b.y1 + 14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = b.c2;
+      ctx.beginPath();
+      ctx.moveTo(peakX, artY + b.y0);
+      ctx.lineTo(rightX, artY + b.y0 + 16);
+      ctx.lineTo(rightX, artY + b.y1 + 12);
+      ctx.lineTo(peakX, artY + b.y1);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.fillText("BRYANT • O'HALLARON", w / 2, cardY + cardH - 14);
+
+    // 底部出版社标识
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.arc(w / 2 - 72, h - 28, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '13px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('机械工业出版社  China Machine Press', w / 2 + 6, h - 23);
+  });
+}
+
+/**
+ * 神秘黑色教材：书脊黑金纹理
+ */
+export function getCsappSpineTexture(): THREE.CanvasTexture {
+  return createCachedCanvasTexture('csapp-spine-v1', 128, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#090b10';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(0, 32, w, 8);
+    ctx.fillRect(0, h - 42, w, 8);
+
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(22, 62, w - 44, 24);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('第3版', w / 2, 79);
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2 + 12);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = '#eab308';
+    ctx.font = 'bold 26px "STZhongsong", "Microsoft YaHei", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('深入理解计算机系统', 0, 0);
+    ctx.restore();
+  });
+}
+
+/**
+ * 精装教材书页切口条纹纹理
+ */
+export function getBookPagesTexture(): THREE.CanvasTexture {
+  return createCachedCanvasTexture('book-pages-v1', 128, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#f5f0e4';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(148, 134, 112, 0.28)';
+    for (let x = 4; x < w; x += 6) {
+      ctx.fillRect(x, 0, 2, h);
+    }
+  });
+}
+
 let sharedEcgMaterial: THREE.ShaderMaterial | null = null;
 let sharedEcgLastTime = -1;
 
