@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 生成《2027 攻城狮游园会 · 全站文案清单》：
   1) 网站文案总表.md      —— 分模块、分条目、可直接阅读与批注
@@ -452,7 +452,7 @@ MODULES = [
     {
         "code": "SONG",
         "title": "新年猜歌",
-        "intro": "猜歌玩法：四大玩法 + 21 道音频题 + 称号阶梯 + 晚会曲目许愿池；答对 3 道即可获得最难称号。题库数据在 config/guessSongData.ts，界面文案在 pages/GuessSongPage.tsx，分玩法交互文案在 components/guessSong/，完整题库与线上规则见《线上猜歌题库与规则.md》。",
+        "intro": "猜歌玩法：三大玩法 + 16 道音频题 + 称号阶梯 + 晚会曲目许愿池；答对 3 道即可获得最难称号。题库数据在 config/guessSongData.ts，界面文案在 pages/GuessSongPage.tsx，分玩法交互文案在 components/guessSong/，完整题库与线上规则见《线上猜歌题库与规则.md》。",
         "sections": [
             {
                 "title": "页头与战绩",
@@ -463,7 +463,7 @@ MODULES = [
                     ("client/src/pages/GuessSongPage.tsx:444", "当前称号", "当前称号条标签"),
                     ("client/src/pages/GuessSongPage.tsx:458", "再答对", "距最难称号的提示：再答对 {N} 道即可解锁最难称号"),
                     ("client/src/pages/GuessSongPage.tsx:457", "最难称号已解锁", "已解锁后的提示：最难称号已解锁，继续点亮全题库吧"),
-                    ("client/src/pages/GuessSongPage.tsx:501", "四大玩法 · 挑一个开始", "玩法选择区标题"),
+                    ("client/src/pages/GuessSongPage.tsx:501", "三大玩法 · 挑一个开始", "玩法选择区标题"),
                     ("client/src/pages/GuessSongPage.tsx:544", "已通关", "玩法卡全部答对后的状态标签"),
                     ("client/src/pages/GuessSongPage.tsx:667", "本玩法已答对", "题目卡副标题：第 {x} / {y} 题 · 本玩法已答对 {z} 道"),
                 ],
@@ -478,25 +478,23 @@ MODULES = [
                 ],
             },
             {
-                "title": "四大玩法与规则（页面题目卡上方固定展示）",
+                "title": "三大玩法与规则（页面题目卡上方固定展示）",
                 "items": [
                     ("client/src/config/guessSongData.ts:84", "听音识曲", "现场第一环节题型的名称（编号 01）"),
                     ("client/src/config/guessSongData.ts:87", "播放歌曲的前奏或最具辨识度的片段，请根据旋律猜出歌曲名称。同一段可以反复播放，想清楚再作答。", "01 规则；与现场「播放前奏/片段」一致，线上允许反复播放"),
-                    ("client/src/config/guessSongData.ts:94", "百变歌声", "现场第一环节 AI 变音题型的名称（编号 02）"),
-                    ("client/src/config/guessSongData.ts:97", "歌曲人声经过 AI 变音处理，音色变得陌生，但旋律与节奏基本保留。请透过陌生的声音，找出那首熟悉的歌。", "02 规则；对应现场 AI 变音两题"),
-                    ("client/src/config/guessSongData.ts:104", "逆向旋律", "现场第三环节 Part 2 的名称（线上编号 03）"),
-                    ("client/src/config/guessSongData.ts:107", "歌曲片段将以倒放形式呈现，人声与伴奏一起被逆转。当熟悉的旋律被倒转，请凭轮廓猜出它原本的模样。", "03 规则；对应现场 15 秒倒放"),
-                    ("client/src/config/guessSongData.ts:114", "循迹寻歌", "现场第三环节 Part 3 的名称（线上编号 04）"),
-                    ("client/src/config/guessSongData.ts:117", "先播放 15 秒伴奏，关键词会逐条给出（主题、背景、歌手或歌词意象）。实在想不起来，就再要一条关键词；想清楚再提交答案。", "04 规则；对应现场「伴奏 + 递进关键词」，线上不再设第二阶段"),
+                    ("client/src/config/guessSongData.ts:104", "逆向旋律", "现场第三环节 Part 2 的名称（线上编号 02）"),
+                    ("client/src/config/guessSongData.ts:107", "歌曲片段将以倒放形式呈现，人声与伴奏一起被逆转。当熟悉的旋律被倒转，请凭轮廓猜出它原本的模样。", "02 规则；对应现场 15 秒倒放"),
+                    ("client/src/config/guessSongData.ts:114", "循迹寻歌", "现场第三环节 Part 3 的名称（线上编号 03）"),
+                    ("client/src/config/guessSongData.ts:117", "先播放 15 秒伴奏，关键词会逐条给出（主题、背景、歌手或歌词意象）。实在想不起来，就再要一条关键词；想清楚再提交答案。", "03 规则；对应现场「伴奏 + 递进关键词」，线上不再设第二阶段"),
                 ],
             },
             {
                 "title": "题目区与答题反馈",
                 "items": [
-                    ("client/src/components/guessSong/QuestionStage.tsx:23", "可以反复播放，不限制次数；想清楚再提交答案。", "01/02/03 单段音频题的提示"),
-                    ("client/src/components/guessSong/QuestionStage.tsx:56", "15 秒伴奏", "04 伴奏标签"),
-                    ("client/src/components/guessSong/QuestionStage.tsx:87", "待解锁 · 继续争取线索", "04 尚未解锁的关键词占位"),
-                    ("client/src/components/guessSong/QuestionStage.tsx:100", "再给一个关键词", "04 解锁下一条关键词的按钮"),
+                    ("client/src/components/guessSong/QuestionStage.tsx:23", "可以反复播放，不限制次数；想清楚再提交答案。", "01/02 单段音频题的提示"),
+                    ("client/src/components/guessSong/QuestionStage.tsx:56", "15 秒伴奏", "03 伴奏标签"),
+                    ("client/src/components/guessSong/QuestionStage.tsx:87", "待解锁 · 继续争取线索", "03 尚未解锁的关键词占位"),
+                    ("client/src/components/guessSong/QuestionStage.tsx:100", "再给一个关键词", "03 解锁下一条关键词的按钮"),
                     ("client/src/pages/GuessSongPage.tsx:738", "写下你猜到的歌名（中英文均可）", "答题输入框占位"),
                     ("client/src/pages/GuessSongPage.tsx:748", "提交答案", "提交按钮"),
                     ("client/src/pages/GuessSongPage.tsx:756", "换一题", "跳过当前题按钮"),
@@ -509,7 +507,7 @@ MODULES = [
                 ],
             },
             {
-                "title": "题库（21 题，答案只在答对后展示）",
+                "title": "题库（16 题，答案只在答对后展示）",
                 "items": [
                     ("client/src/config/guessSongData.ts:238", "说爱你", "hear-01 · 蔡依林；01 听音识曲 · 前奏 19.5s"),
                     ("client/src/config/guessSongData.ts:248", "下雨天", "hear-02 · 南拳妈妈；01 听音识曲 · 前奏 19.5s"),
@@ -517,21 +515,16 @@ MODULES = [
                     ("client/src/config/guessSongData.ts:268", "Havana", "hear-04 · Camila Cabello；01 听音识曲 · 前奏 19.5s"),
                     ("client/src/config/guessSongData.ts:278", "指纹", "hear-05 · 杜宣达；01 听音识曲 · 前奏 19.5s"),
                     ("client/src/config/guessSongData.ts:288", "野子", "hear-06 · 苏运莹；01 听音识曲 · 副歌 24s"),
-                    ("client/src/config/guessSongData.ts:300", "想你时风起", "voice-01 · 单依纯；02 百变歌声 · AI 变音 24s"),
-                    ("client/src/config/guessSongData.ts:310", "旅行中忘记", "voice-02 · 袁娅维；02 百变歌声 · AI 变音 24s"),
-                    ("client/src/config/guessSongData.ts:320", "我用什么把你留住", "voice-03 · 福禄寿 FloruitShow；02 百变歌声 · AI 变音 24s"),
-                    ("client/src/config/guessSongData.ts:330", "Beauty And A Beat", "voice-04 · Justin Bieber / Nicki Minaj；02 百变歌声 · AI 变音 24s"),
-                    ("client/src/config/guessSongData.ts:340", "If I Ain't Got You", "voice-05 · Alicia Keys；02 百变歌声 · AI 变音 28s"),
-                    ("client/src/config/guessSongData.ts:434", "童话", "reverse-01 · 光良；03 逆向旋律 · 倒放 15s"),
-                    ("client/src/config/guessSongData.ts:444", "突然好想你", "reverse-02 · 五月天；03 逆向旋律 · 倒放 15s"),
-                    ("client/src/config/guessSongData.ts:454", "天外来物", "reverse-03 · 薛之谦；03 逆向旋律 · 倒放 15s"),
-                    ("client/src/config/guessSongData.ts:464", "雪落下的声音", "reverse-04 · 陆虎；03 逆向旋律 · 倒放 15s"),
-                    ("client/src/config/guessSongData.ts:474", "Poker Face", "reverse-05 · Lady Gaga；03 逆向旋律 · 倒放 15s"),
-                    ("client/src/config/guessSongData.ts:484", "你是我的风景", "reverse-06 · 何洁；03 逆向旋律 · 倒放 15s"),
-                    ("client/src/config/guessSongData.ts:496", "爱笑的眼睛", "clue-01 · 徐若瑄；04 循迹寻歌 · 伴奏；关键词：失恋的释然 / 镜子 / 林俊杰作曲"),
-                    ("client/src/config/guessSongData.ts:511", "想你的365天", "clue-02 · 李玟；04 循迹寻歌 · 伴奏；关键词：久别的思念 / 四季明信片 / 宝莲灯"),
-                    ("client/src/config/guessSongData.ts:526", "Hello", "clue-03 · Adele；04 循迹寻歌 · 伴奏；关键词：多年后的歉意 / 电话 / 专辑《25》"),
-                    ("client/src/config/guessSongData.ts:541", "巴拉莱卡（The Rod）", "clue-04 · 门尼；04 循迹寻歌 · 伴奏；关键词：童年阴影 / 风雪壁炉 / 俄罗斯三角琴"),
+                    ("client/src/config/guessSongData.ts:434", "童话", "reverse-01 · 光良；02 逆向旋律 · 倒放 15s"),
+                    ("client/src/config/guessSongData.ts:444", "突然好想你", "reverse-02 · 五月天；02 逆向旋律 · 倒放 15s"),
+                    ("client/src/config/guessSongData.ts:454", "天外来物", "reverse-03 · 薛之谦；02 逆向旋律 · 倒放 15s"),
+                    ("client/src/config/guessSongData.ts:464", "雪落下的声音", "reverse-04 · 陆虎；02 逆向旋律 · 倒放 15s"),
+                    ("client/src/config/guessSongData.ts:474", "Poker Face", "reverse-05 · Lady Gaga；02 逆向旋律 · 倒放 15s"),
+                    ("client/src/config/guessSongData.ts:484", "你是我的风景", "reverse-06 · 何洁；02 逆向旋律 · 倒放 15s"),
+                    ("client/src/config/guessSongData.ts:496", "爱笑的眼睛", "clue-01 · 徐若瑄；03 循迹寻歌 · 伴奏；关键词：失恋的释然 / 镜子 / 林俊杰作曲"),
+                    ("client/src/config/guessSongData.ts:511", "想你的365天", "clue-02 · 李玟；03 循迹寻歌 · 伴奏；关键词：久别的思念 / 四季明信片 / 宝莲灯"),
+                    ("client/src/config/guessSongData.ts:526", "Hello", "clue-03 · Adele；03 循迹寻歌 · 伴奏；关键词：多年后的歉意 / 电话 / 专辑《25》"),
+                    ("client/src/config/guessSongData.ts:541", "巴拉莱卡（The Rod）", "clue-04 · 门尼；03 循迹寻歌 · 伴奏；关键词：童年阴影 / 风雪壁炉 / 俄罗斯三角琴"),
                 ],
             },
             {
@@ -1090,8 +1083,8 @@ def render_markdown(total: int, sec_total: int) -> str:
     out.append("## 二、审核重点（建议优先确认）")
     out.append("")
     highlights = [
-        ("猜歌题库已整体换代", "线上猜歌重构为「四大玩法 + 21 道音频题」，03 词曲错位、04 只字寻音只保留在现场，原有 6 道占位题（规则里写答案、音频为空）已全部移除。题库、音频与线上规则见《线上猜歌题库与规则.md》，新增文案集中在 SONG 模块。"),
-        ("03/04 只在线下", "线上题库只保留 01 听音识曲、02 百变歌声、03 逆向旋律、04 循迹寻歌（页面编号 01–04）；词曲错位与只字寻音依赖演员/主持人，只在晚会现场进行，页面与配图里不应再出现这两类入口或说明。"),
+        ("猜歌题库已整体换代", "线上猜歌重构为「三大玩法 + 16 道音频题」，03 词曲错位、04 只字寻音只保留在现场，原有 6 道占位题（规则里写答案、音频为空）已全部移除。题库、音频与线上规则见《线上猜歌题库与规则.md》，新增文案集中在 SONG 模块。"),
+        ("03/04 只在线下", "线上题库只保留 01 听音识曲、02 逆向旋律、03 循迹寻歌（页面编号 01–03）；02 百变歌声已下线，03 词曲错位与 04 只字寻音依赖演员/主持人，只在晚会现场进行，页面与配图里不应再出现这些入口或说明。"),
         ("海报二维码不可扫", "海报右下「扫码加入 2027 攻城狮游园会」旁的二维码由哈希随机绘制，并非真实二维码；要么换成真二维码，要么改文案（见 POSTER-22）。"),
         ("昵称没有露出", "当前实现出于隐私考虑：广场气泡只显示祝福、海报也不绘制昵称。若活动希望展示昵称，需要同时改数据结构、绘制逻辑与隐私说明（见 PLAZA 模块）。"),
         ("同一件物品两套叫法", "首页浮窗为适配小卡片使用了短名（二进雉、小灯笼、仙女棒、热拿铁），工坊使用全名（呆萌二进雉、福字小灯笼等）。属有意压缩还是漏改，建议确认；若要统一品牌名，需同时改两处。"),
@@ -1113,9 +1106,9 @@ def render_markdown(total: int, sec_total: int) -> str:
         ("client/src/pages/HomePage.tsx", "首页主视觉、六幕浮窗、15 个试穿选项与祝福示例、底部进度条", "首页"),
         ("client/src/pages/WorkshopPage.tsx", "工坊步骤、昵称/祝福、提交按钮、海报弹窗", "定制工坊"),
         ("client/src/components/BlindBoxModal.tsx", "四步问答流程、出金动画、弹窗按钮", "盲盒弹窗"),
-        ("client/src/pages/GuessSongPage.tsx", "猜歌页头、四大玩法选择、题目卡、答题反馈、许愿池、3D 舞台提示", "新年猜歌"),
+        ("client/src/pages/GuessSongPage.tsx", "猜歌页头、三大玩法选择、题目卡、答题反馈、许愿池、3D 舞台提示", "新年猜歌"),
         ("client/src/components/guessSong/", "分玩法交互文案：关键词与音频播放器", "新年猜歌"),
-        ("client/src/config/guessSongData.ts", "四大玩法名称与规则、21 道题的答案/线索、称号阶梯", "新年猜歌"),
+        ("client/src/config/guessSongData.ts", "三大玩法名称与规则、16 道题的答案/线索、称号阶梯", "新年猜歌"),
         ("client/src/pages/PlazaPage.tsx", "广场 HUD、跟随/显示祝福/换一批、空状态提示", "游园广场"),
         ("client/src/pages/AdminPage.tsx", "后台登录、统计、筛选、审核卡片、弹窗", "管理后台"),
         ("client/src/utils/posterGenerator.ts", "海报全部绘制文字（标题、编号、贺笺、二维码区）", "分享海报"),
