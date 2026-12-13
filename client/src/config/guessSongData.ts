@@ -162,16 +162,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     revealNote: '2003 年的前奏一响，全场自动接上「说爱你」。',
   },
   {
-    id: 'hear-02',
-    mode: 'hear',
-    answer: '下雨天',
-    artist: '南拳妈妈',
-    acceptedAnswers: ['下雨天'],
-    audioUrl: `${AUDIO_BASE}/hear-02.mp3`,
-    clipLabel: '前奏片段',
-    revealNote: '南拳妈妈的《下雨天》，前奏一响就是青春的味道。',
-  },
-  {
     id: 'hear-03',
     mode: 'hear',
     answer: '浪费',
@@ -282,6 +272,34 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
       'Adele《25》',
     ],
     revealNote: 'Adele《Hello》，收录于 2015 年专辑《25》。',
+  },
+  {
+    id: 'clue-05',
+    mode: 'clue',
+    answer: '我不难过',
+    artist: '孙燕姿',
+    acceptedAnswers: ['我不难过'],
+    accompanimentUrl: `${AUDIO_BASE}/clue-05-acc.mp3`,
+    keywords: [
+      '分手时的克制',
+      '说没事却落泪',
+      '孙燕姿《未完成》',
+    ],
+    revealNote: '孙燕姿《我不难过》，收录于专辑《未完成》。',
+  },
+  {
+    id: 'clue-06',
+    mode: 'clue',
+    answer: '违背的青春',
+    artist: '薛之谦',
+    acceptedAnswers: ['违背的青春'],
+    accompanimentUrl: `${AUDIO_BASE}/clue-06-acc.mp3`,
+    keywords: [
+      '年少的叛逆',
+      '五颜六色的自行车',
+      '薛之谦献给「不易青年」',
+    ],
+    revealNote: '薛之谦《违背的青春》，写给每一位「不易青年」。',
   },
 ];
 

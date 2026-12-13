@@ -60,7 +60,6 @@ FFPROBE = ffmpeg_bin("ffprobe")
 BANK: list[tuple[str, str, str]] = [
     # 01 听音识曲
     ("hear-01", "环节一/蔡依林 - 说爱你/1_前奏.flac", "music"),
-    ("hear-02", "环节一/南拳妈妈 - 下雨天/1_前奏.flac", "music"),
     ("hear-03", "环节一/林宥嘉 - 浪费/1_前奏.flac", "music"),
     ("hear-05", "环节一/杜宣达 - 指纹/1_前奏.flac", "music"),
     ("hear-06", "环节一/苏运莹 - 野子 (Live)/2_副歌.flac", "music"),
@@ -73,6 +72,8 @@ BANK: list[tuple[str, str, str]] = [
     # 03 循迹寻歌（伴奏 + 原曲）
     ("clue-02-acc", "伴奏片段/09 - 想你的365天 - CoCo李玟 - 伴奏.wav", "music"),
     ("clue-03-acc", "伴奏片段/14 - Hello - Adele - 伴奏.wav", "music"),
+    ("clue-05-acc", "伴奏片段/08 - 我不难过 - 孙燕姿 - 伴奏.wav", "music"),
+    ("clue-06-acc", "伴奏片段/07 - 违背的青春 - 薛之谦 - 伴奏.wav", "music"),
 ]
 
 # 只解压倒放与伴奏两组（「逐字抢答」保留在线下环节，不进入线上题库）
