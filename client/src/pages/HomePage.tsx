@@ -3,8 +3,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Html, OrbitControls, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Gift, Music, Sparkles as SparklesIcon, Ticket, Trees } from 'lucide-react';
+import { ArrowRight, Check, Gift, ListChecks, Music, Sparkles as SparklesIcon, Ticket, Trees } from 'lucide-react';
 import { HangingLantern } from '../components/FestiveDecor';
+import { WarmupProgressModal } from '../components/WarmupProgressModal';
 import {
   EquipPulseEffect,
   FestivePedestal,
@@ -345,6 +346,7 @@ function AnimatedShowcaseLion({
 export function HomePage() {
   const navigate = useNavigate();
   const openLotteryModal = useLotteryModalStore((state) => state.openModal);
+  const [progressOpen, setProgressOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedChoiceId, setSelectedChoiceId] = useState(
     SHOWCASE_STEPS[0].defaultActiveId,
@@ -873,11 +875,11 @@ export function HomePage() {
               </span>
             </button>
 
-            <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => handleEnterWorkshop()}
-                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300/30 px-2 py-2.5 text-xs font-semibold text-amber-100 transition hover:border-amber-300/70 hover:text-white sm:px-4 sm:text-sm"
+                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300/30 px-2.5 py-2.5 text-xs font-semibold text-amber-100 transition hover:border-amber-300/70 hover:text-white sm:px-4 sm:text-sm"
               >
                 <SparklesIcon className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
                 <span>直接去定制</span>
@@ -885,7 +887,7 @@ export function HomePage() {
 
               <Link
                 to="/guess-song"
-                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
+                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2.5 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
               >
                 <Music className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
                 <span>新年猜歌</span>
@@ -893,11 +895,20 @@ export function HomePage() {
 
               <Link
                 to="/plaza"
-                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
+                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2.5 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
               >
                 <Trees className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
                 <span>游园广场</span>
               </Link>
+
+              <button
+                type="button"
+                onClick={() => setProgressOpen(true)}
+                className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2.5 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
+              >
+                <ListChecks className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
+                <span>预热活动进度</span>
+              </button>
             </div>
           </div>
         </div>
@@ -936,6 +947,10 @@ export function HomePage() {
           })}
         </div>
       </div>
+      <WarmupProgressModal
+        open={progressOpen}
+        onClose={() => setProgressOpen(false)}
+      />
     </main>
   );
 }

@@ -89,6 +89,7 @@ function buildProgressRows(
 
 export function LotteryModal() {
   const open = useLotteryModalStore((state) => state.open);
+  const initialMode = useLotteryModalStore((state) => state.initialMode);
   const closeModal = useLotteryModalStore((state) => state.closeModal);
 
   const [mode, setMode] = useState<ModalMode>('form');
@@ -168,7 +169,7 @@ export function LotteryModal() {
           setStudentId(data.entry.studentId);
           setPhone(data.entry.phone);
           setHasExistingShare(data.entry.hasSharePhoto);
-          setMode('success');
+          setMode(initialMode === 'form' ? 'form' : 'success');
         }
       })
       .catch((err) => {
@@ -183,7 +184,7 @@ export function LotteryModal() {
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, initialMode]);
 
   if (!open) return null;
 

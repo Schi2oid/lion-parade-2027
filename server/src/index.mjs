@@ -169,25 +169,54 @@ function formatLotteryEntryForOwner(entry) {
   };
 }
 
-function isWishLinkedToEntry(wish, entry) {
-  if (wish.ticketId && wish.ticketId === entry.id) return true;
-  if (entry.clientId && wish.clientId && wish.clientId === entry.clientId) return true;
-  if (entry.lionId && wish.lionId && wish.lionId === entry.lionId) return true;
+function isWishLinkedToOwner(wish, owner) {
+  if (owner.id && wish.ticketId && wish.ticketId === owner.id) return true;
+  if (owner.clientId && wish.clientId && wish.clientId === owner.clientId) return true;
+  if (owner.lionId && wish.lionId && wish.lionId === owner.lionId) return true;
   return false;
 }
 
-async function buildLotteryOwnerTasks(entry) {
-  let submission = entry.lionId ? await getSubmissionById(entry.lionId) : null;
-  if (!submission && entry.clientId) {
-    const all = await listAllSubmissions();
-    submission =
-      all.items.find((item) => item.clientId && item.clientId === entry.clientId) ?? null;
+async function buildOwnerTasks({
+  entry = null,
+  lionId = null,
+  clientId = null,
+  cookieQuizSolvedIds = [],
+} = {}) {
+  const effectiveLionId = entry?.lionId || lionId || null;
+  const effectiveClientId = entry?.clientId || clientId || null;
+  const mergedQuizIds = new Set([
+    ...(entry?.quizSolvedIds ?? []),
+    ...cookieQuizSolvedIds,
+  ]);
+
+  if (!entry?.id && !effectiveLionId && !effectiveClientId) {
+    return {
+      hasAvatar: false,
+      nickname: '',
+      blessing: '',
+      config: null,
+      hasAvatarPhoto: false,
+      quizSolvedCount: mergedQuizIds.size,
+      wishes: [],
+    };
   }
 
+  let submission = effectiveLionId ? await getSubmissionById(effectiveLionId) : null;
+  if (!submission && effectiveClientId) {
+    const all = await listAllSubmissions();
+    submission =
+      all.items.find((item) => item.clientId && item.clientId === effectiveClientId) ?? null;
+  }
+
+  const owner = {
+    id: entry?.id ?? null,
+    clientId: effectiveClientId,
+    lionId: effectiveLionId,
+  };
   const wishData = await listSongWishes();
   const seen = new Set();
   const wishes = wishData.items
-    .filter((wish) => isWishLinkedToEntry(wish, entry))
+    .filter((wish) => isWishLinkedToOwner(wish, owner))
     .filter((wish) => {
       if (seen.has(wish.id)) return false;
       seen.add(wish.id);
@@ -206,9 +235,13 @@ async function buildLotteryOwnerTasks(entry) {
     blessing: submission?.blessing ?? '',
     config: submission?.config ?? null,
     hasAvatarPhoto: Boolean(submission?.hasPhoto ?? submission?.photoFilename),
-    quizSolvedCount: entry.quizSolvedIds.length,
+    quizSolvedCount: mergedQuizIds.size,
     wishes,
   };
+}
+
+async function buildLotteryOwnerTasks(entry) {
+  return buildOwnerTasks({ entry });
 }
 
 async function buildAdminLotteryPayload() {
@@ -738,14 +771,20 @@ async function handleRequest(req, res) {
     const ticketId = readLotteryTicketId(req);
     const lionId = readLionId(req);
     const clientId = readClientId(req);
+    const cookieQuizSolvedIds = readQuizSolvedIdsFromCookie(req);
     let entry = ticketId ? await getLotteryEntryById(ticketId) : null;
     if (!entry) {
       entry = await findLotteryEntry({ ticketId, lionId, clientId });
     }
+    const tasks = await buildOwnerTasks({
+      entry,
+      lionId,
+      clientId,
+      cookieQuizSolvedIds,
+    });
     if (!entry) {
-      return sendJson(res, 200, { ok: true, exists: false, entry: null, tasks: null });
+      return sendJson(res, 200, { ok: true, exists: false, entry: null, tasks });
     }
-    const tasks = await buildLotteryOwnerTasks(entry);
     return sendJson(res, 200, {
       ok: true,
       exists: true,
