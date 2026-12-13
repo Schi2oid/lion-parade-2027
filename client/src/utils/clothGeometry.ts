@@ -27,6 +27,11 @@ export interface DrapedClothOptions {
   sideTuck?: number;
   /** 后方下摆微向后飘展的偏移 */
   rearFlareZ?: number;
+  /**
+   * 雕刻素体专属领口收拢量（米）：靠近领口时布料与防穿安全半径同步内收，
+   * 程序化素体不设置该值，保持原版型与几何自检结果不变。
+   */
+  neckPull?: number;
 }
 
 export interface ClothTrimOptions {
@@ -132,9 +137,10 @@ export function evaluateClothPoint(
   }
 
   // 保证衣物中心线在任何位置均满足内壁 >= 躯干半径 + 2mm（零穿胸，且保持严格双层厚度）
+  const neckPull = (opts.neckPull ?? 0) * THREE.MathUtils.smoothstep(baseY, 0.16, 0.238);
   const torsoSafeMinR =
-    getTorsoRadiusAt(baseY) + (opts.thickness ?? 0.026) / 2 + 0.002;
-  const centerR = Math.max(torsoSafeMinR, baseR + pleat - tuck);
+    getTorsoRadiusAt(baseY) - neckPull + (opts.thickness ?? 0.026) / 2 + 0.002;
+  const centerR = Math.max(torsoSafeMinR, baseR - neckPull + pleat - tuck);
   const radius = Math.max(0.05, centerR + offsetR);
   const x = radius * sinP;
   let z = radius * cosP;

@@ -1,4 +1,4 @@
-﻿import { RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -28,6 +28,7 @@ import {
   HEADWEAR_SPECS,
   HOODIE_BACK_HOOD_SPEC,
   NECK_Y_TORSO,
+  SCULPT_NECK_FIT_SPECS,
   SOCKET_HAND_R_POS,
   SOCKET_HEAD_OFFSET,
   buildBackpackStrapPoints,
@@ -257,11 +258,13 @@ export function ArmSleeveMesh({
   );
   const dir = side === 'left' ? -1 : 1;
 
+  // 雕刻素体的肩峰比程序化素体高约 4.5cm；袖山统一改用向上延伸的胶囊，
+  // 避免原球形袖山盖不住肩头、从袖口上方露出黄色手臂。
   if (outfit === 'plaid_shirt' && plaidTex) {
     return (
       <group key={`sleeve-plaid-${side}`}>
-        <mesh position={[0, 0, 0]} castShadow={!lite}>
-          <sphereGeometry args={[0.098, 16, 16]} />
+        <mesh position={[0, 0.02, 0]} castShadow={!lite}>
+          <capsuleGeometry args={[0.098, 0.078, 6, 16]} />
           <meshPhysicalMaterial
             map={plaidTex}
             roughness={0.72}
@@ -303,8 +306,8 @@ export function ArmSleeveMesh({
   if (outfit === 'hoodie' && cyberTex) {
     return (
       <group key={`sleeve-hoodie-${side}`}>
-        <mesh position={[0, 0, 0]} castShadow={!lite}>
-          <sphereGeometry args={[0.1, 16, 16]} />
+        <mesh position={[0, 0.02, 0]} castShadow={!lite}>
+          <capsuleGeometry args={[0.1, 0.08, 6, 16]} />
           <meshPhysicalMaterial
             color="#ffffff"
             map={cyberTex}
@@ -362,8 +365,8 @@ export function ArmSleeveMesh({
     // 冬日国潮羽织：阔袖喇叭口 + 鎏金织锦袖边 + 奶油绒球圈袖口（外径严格 <= 0.118）
     return (
       <group key={`sleeve-guochao-${side}`}>
-        <mesh position={[0, 0, 0]} castShadow={!lite}>
-          <sphereGeometry args={[0.1, 16, 16]} />
+        <mesh position={[0, 0.02, 0]} castShadow={!lite}>
+          <capsuleGeometry args={[0.1, 0.08, 6, 16]} />
           <meshPhysicalMaterial
             color="#ffffff"
             map={guochaoTex}
@@ -409,8 +412,8 @@ export function ArmSleeveMesh({
   if (outfit === 'bowtie' && starryTex) {
     return (
       <group key={`sleeve-tux-${side}`}>
-        <mesh position={[0, 0, 0]} castShadow={!lite}>
-          <sphereGeometry args={[0.098, 16, 16]} />
+        <mesh position={[0, 0.02, 0]} castShadow={!lite}>
+          <capsuleGeometry args={[0.098, 0.078, 6, 16]} />
           <meshPhysicalMaterial
             color="#ffffff"
             map={starryTex}
@@ -457,8 +460,8 @@ export function ArmSleeveMesh({
     // 潮酷棒球夹克：奶油白插肩袖 + 运动臂纹 + 肩侧小金星 + 绿金条纹罗纹袖口
     return (
       <group key={`sleeve-bomber-${side}`}>
-        <mesh position={[0, 0, 0]} castShadow={!lite}>
-          <sphereGeometry args={[0.1, 16, 16]} />
+        <mesh position={[0, 0.02, 0]} castShadow={!lite}>
+          <capsuleGeometry args={[0.1, 0.08, 6, 16]} />
           <meshPhysicalMaterial color="#fef3c7" roughness={0.48} clearcoat={0.2} />
         </mesh>
         <mesh position={[0, -0.092, 0]} castShadow={!lite}>
@@ -525,8 +528,8 @@ export function ArmSleeveMesh({
     // 软糯羊羔外套：奶白卷绒袖身 + 焦糖麂皮肘贴 + 蓬松翻折羊羔毛袖口（外径 <= 0.115）
     return (
       <group key={`sleeve-lamb-${side}`}>
-        <mesh position={[0, 0, 0]} castShadow={!lite}>
-          <sphereGeometry args={[0.1, 16, 16]} />
+        <mesh position={[0, 0.02, 0]} castShadow={!lite}>
+          <capsuleGeometry args={[0.1, 0.08, 6, 16]} />
           {lite ? (
             <meshStandardMaterial map={lambFleeceTex} roughness={0.86} />
           ) : (
@@ -2111,7 +2114,8 @@ export function OutfitMesh({
   animation,
   animPhase = 0,
   lite = false,
-}: { type: OutfitId } & AnimatedAccessoryProps) {
+  neckFit = false,
+}: { type: OutfitId; neckFit?: boolean } & AnimatedAccessoryProps) {
   const scarfRibbonRef = useRef<THREE.Group>(null);
   const wingLeftRef = useRef<THREE.Group>(null);
   const wingRightRef = useRef<THREE.Group>(null);
@@ -2154,6 +2158,14 @@ export function OutfitMesh({
   const haoriFuEmblemTex = useMemo(() => (type === 'red_scarf' ? getHaoriFuEmblemTexture() : null), [type]);
   const lambFleeceTex = useMemo(() => (type === 'lamb_coat' ? getLambFleeceTexture() : null), [type]);
   const lambBackBadgeTex = useMemo(() => (type === 'lamb_coat' ? getLambBackBadgeTexture() : null), [type]);
+
+  // 雕刻素体的颈根更尖：夹克/风衣/礼斗使用单独收紧的领口规格；程序化降级仍用原版
+  const bomberSpec = neckFit ? SCULPT_NECK_FIT_SPECS.bomber : GARMENT_SPECS.bomber;
+  const drapedCoatSpec = neckFit ? SCULPT_NECK_FIT_SPECS.drapedCoat : GARMENT_SPECS.drapedCoat;
+  const trenchShoulderSpec = neckFit
+    ? SCULPT_NECK_FIT_SPECS.trenchShoulder
+    : GARMENT_SPECS.trenchShoulder;
+  const neckFitKey = neckFit ? ':neck' : '';
 
   const buildCloth = (key: string, fn: () => ThickClothHandle) =>
     lite ? getOrBuildStaticCloth(key, fn) : fn();
@@ -2209,18 +2221,18 @@ export function OutfitMesh({
   // 2) 宽松 A 字垂坠外衣（风衣 / 羽织 / 礼服共享基础）
   const drapedCoatHandle = useMemo(() => {
     if (type !== 'red_scarf' && type !== 'plaid_shirt' && type !== 'bowtie') return null;
-    const key = `cloth:drapedCoat:${type}`;
-    return buildCloth(key, () => createThickDrapedGarmentGeometry(GARMENT_SPECS.drapedCoat));
-  }, [type, lite]);
+    const key = `cloth:drapedCoat:${type}${neckFitKey}`;
+    return buildCloth(key, () => createThickDrapedGarmentGeometry(drapedCoatSpec));
+  }, [type, lite, neckFit]);
 
   const trenchBundle = useMemo(() => {
     if (type !== 'plaid_shirt') return null;
     return {
-      trenchShoulderHandle: buildCloth('cloth:trenchShoulder', () =>
-        createThickDrapedGarmentGeometry(GARMENT_SPECS.trenchShoulder),
+      trenchShoulderHandle: buildCloth(`cloth:trenchShoulder${neckFitKey}`, () =>
+        createThickDrapedGarmentGeometry(trenchShoulderSpec),
       ),
-      trenchCollarTrimHandle: buildCloth('cloth:trenchCollarTrim', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.trenchShoulder, {
+      trenchCollarTrimHandle: buildCloth(`cloth:trenchCollarTrim${neckFitKey}`, () =>
+        createClothTrimStripGeometry(trenchShoulderSpec, {
           region: 'collar',
           vStart: 0.87,
           vEnd: 1.0,
@@ -2228,8 +2240,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ),
-      trenchHemTrimHandle: buildCloth('cloth:trenchHemTrim', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.trenchShoulder, {
+      trenchHemTrimHandle: buildCloth(`cloth:trenchHemTrim${neckFitKey}`, () =>
+        createClothTrimStripGeometry(trenchShoulderSpec, {
           region: 'hem',
           vStart: 0.0,
           vEnd: 0.12,
@@ -2237,8 +2249,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ),
-      trenchLapelLHandle: buildCloth('cloth:trenchLapelL', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.drapedCoat, {
+      trenchLapelLHandle: buildCloth(`cloth:trenchLapelL${neckFitKey}`, () =>
+        createClothTrimStripGeometry(drapedCoatSpec, {
           region: 'left_edge',
           uWidth: 0.056,
           vStart: 0.48,
@@ -2247,8 +2259,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ),
-      trenchLapelRHandle: buildCloth('cloth:trenchLapelR', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.drapedCoat, {
+      trenchLapelRHandle: buildCloth(`cloth:trenchLapelR${neckFitKey}`, () =>
+        createClothTrimStripGeometry(drapedCoatSpec, {
           region: 'right_edge',
           uWidth: 0.056,
           vStart: 0.48,
@@ -2257,8 +2269,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ),
-      trenchBeltHandle: buildCloth('cloth:trenchBelt', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.drapedCoat, {
+      trenchBeltHandle: buildCloth(`cloth:trenchBelt${neckFitKey}`, () =>
+        createClothTrimStripGeometry(drapedCoatSpec, {
           region: 'hem',
           uStart: 0.12,
           uEnd: 0.88,
@@ -2268,15 +2280,15 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ),
-      plaidCrestAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.trenchShoulder, 0.94, 0.45, 0.011),
+      plaidCrestAnchor: sampleClothAttachmentWithWeight(trenchShoulderSpec, 0.94, 0.45, 0.011),
       plaidButtonAnchors: [
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.028, 0.32, 0.015),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.972, 0.32, 0.015),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.028, 0.52, 0.015),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.972, 0.52, 0.015),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.028, 0.32, 0.015),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.972, 0.32, 0.015),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.028, 0.52, 0.015),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.972, 0.52, 0.015),
       ],
     };
-  }, [type, lite]);
+  }, [type, lite, neckFit]);
 
   const haoriBundle = useMemo(() => {
     if (type !== 'red_scarf') return null;
@@ -2329,8 +2341,8 @@ export function OutfitMesh({
   const bowtieBundle = useMemo(() => {
     if (type !== 'bowtie') return null;
     return {
-      tuxLapelLHandle: buildCloth('cloth:tuxLapelL', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.drapedCoat, {
+      tuxLapelLHandle: buildCloth(`cloth:tuxLapelL${neckFitKey}`, () =>
+        createClothTrimStripGeometry(drapedCoatSpec, {
           region: 'left_edge',
           uWidth: 0.068,
           vStart: 0.05,
@@ -2339,8 +2351,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ),
-      tuxLapelRHandle: buildCloth('cloth:tuxLapelR', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.drapedCoat, {
+      tuxLapelRHandle: buildCloth(`cloth:tuxLapelR${neckFitKey}`, () =>
+        createClothTrimStripGeometry(drapedCoatSpec, {
           region: 'right_edge',
           uWidth: 0.068,
           vStart: 0.05,
@@ -2374,26 +2386,26 @@ export function OutfitMesh({
         }),
       ),
       bowtieButtonAnchors: [
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.034, 0.36, 0.014),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.966, 0.36, 0.014),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.034, 0.62, 0.014),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.966, 0.62, 0.014),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.034, 0.36, 0.014),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.966, 0.36, 0.014),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.034, 0.62, 0.014),
+        sampleClothAttachmentWithWeight(drapedCoatSpec, 0.966, 0.62, 0.014),
       ],
-      bowtieEpauletLAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.22, 0.88, 0.008),
-      bowtieEpauletRAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.78, 0.88, 0.008),
-      bowtieBackEmblemAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.drapedCoat, 0.5, 0.54, 0.009),
+      bowtieEpauletLAnchor: sampleClothAttachmentWithWeight(drapedCoatSpec, 0.22, 0.88, 0.008),
+      bowtieEpauletRAnchor: sampleClothAttachmentWithWeight(drapedCoatSpec, 0.78, 0.88, 0.008),
+      bowtieBackEmblemAnchor: sampleClothAttachmentWithWeight(drapedCoatSpec, 0.5, 0.54, 0.009),
     };
-  }, [type, lite]);
+  }, [type, lite, neckFit]);
 
   // 3) 潮酷棒球夹克（静止衣身可安全永久缓存）
   const bomberBundle = useMemo(() => {
     if (type !== 'street_bomber') return null;
     return {
-      bomberGeo: getOrBuildStaticCloth('cloth:bomber', () =>
-        createThickDrapedGarmentGeometry(GARMENT_SPECS.bomber),
+      bomberGeo: getOrBuildStaticCloth(`cloth:bomber${neckFitKey}`, () =>
+        createThickDrapedGarmentGeometry(bomberSpec),
       ).geometry,
-      bomberCollarGeo: getOrBuildStaticCloth('cloth:bomberCollar', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+      bomberCollarGeo: getOrBuildStaticCloth(`cloth:bomberCollar${neckFitKey}`, () =>
+        createClothTrimStripGeometry(bomberSpec, {
           region: 'collar',
           vStart: 0.89,
           vEnd: 1.0,
@@ -2401,8 +2413,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ).geometry,
-      bomberCollarStripeGeo: getOrBuildStaticCloth('cloth:bomberCollarStripe', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+      bomberCollarStripeGeo: getOrBuildStaticCloth(`cloth:bomberCollarStripe${neckFitKey}`, () =>
+        createClothTrimStripGeometry(bomberSpec, {
           region: 'collar',
           vStart: 0.93,
           vEnd: 0.965,
@@ -2410,8 +2422,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ).geometry,
-      bomberHemGeo: getOrBuildStaticCloth('cloth:bomberHem', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+      bomberHemGeo: getOrBuildStaticCloth(`cloth:bomberHem${neckFitKey}`, () =>
+        createClothTrimStripGeometry(bomberSpec, {
           region: 'hem',
           vStart: 0.0,
           vEnd: 0.14,
@@ -2419,8 +2431,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ).geometry,
-      bomberHemStripeGeo: getOrBuildStaticCloth('cloth:bomberHemStripe', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+      bomberHemStripeGeo: getOrBuildStaticCloth(`cloth:bomberHemStripe${neckFitKey}`, () =>
+        createClothTrimStripGeometry(bomberSpec, {
           region: 'hem',
           vStart: 0.045,
           vEnd: 0.095,
@@ -2428,8 +2440,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ).geometry,
-      bomberZipLGeo: getOrBuildStaticCloth('cloth:bomberZipL', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+      bomberZipLGeo: getOrBuildStaticCloth(`cloth:bomberZipL${neckFitKey}`, () =>
+        createClothTrimStripGeometry(bomberSpec, {
           region: 'left_edge',
           uWidth: 0.036,
           vStart: 0.04,
@@ -2438,8 +2450,8 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ).geometry,
-      bomberZipRGeo: getOrBuildStaticCloth('cloth:bomberZipR', () =>
-        createClothTrimStripGeometry(GARMENT_SPECS.bomber, {
+      bomberZipRGeo: getOrBuildStaticCloth(`cloth:bomberZipR${neckFitKey}`, () =>
+        createClothTrimStripGeometry(bomberSpec, {
           region: 'right_edge',
           uWidth: 0.036,
           vStart: 0.04,
@@ -2448,21 +2460,21 @@ export function OutfitMesh({
           radialGap: 0.0018,
         }),
       ).geometry,
-      varsityBadgeAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.955, 0.68, 0.009),
-      varsityStarBadgeAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.045, 0.68, 0.009),
-      varsityPocketLAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.075, 0.27, 0.008),
-      varsityPocketRAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.925, 0.27, 0.008),
-      varsityBackBadgeAnchor: sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.5, 0.54, 0.008),
+      varsityBadgeAnchor: sampleClothAttachmentWithWeight(bomberSpec, 0.955, 0.68, 0.009),
+      varsityStarBadgeAnchor: sampleClothAttachmentWithWeight(bomberSpec, 0.045, 0.68, 0.009),
+      varsityPocketLAnchor: sampleClothAttachmentWithWeight(bomberSpec, 0.075, 0.27, 0.008),
+      varsityPocketRAnchor: sampleClothAttachmentWithWeight(bomberSpec, 0.925, 0.27, 0.008),
+      varsityBackBadgeAnchor: sampleClothAttachmentWithWeight(bomberSpec, 0.5, 0.54, 0.008),
       bomberSnapAnchors: [
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.022, 0.28, 0.012),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.978, 0.28, 0.012),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.022, 0.52, 0.012),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.978, 0.52, 0.012),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.022, 0.76, 0.012),
-        sampleClothAttachmentWithWeight(GARMENT_SPECS.bomber, 0.978, 0.76, 0.012),
+        sampleClothAttachmentWithWeight(bomberSpec, 0.022, 0.28, 0.012),
+        sampleClothAttachmentWithWeight(bomberSpec, 0.978, 0.28, 0.012),
+        sampleClothAttachmentWithWeight(bomberSpec, 0.022, 0.52, 0.012),
+        sampleClothAttachmentWithWeight(bomberSpec, 0.978, 0.52, 0.012),
+        sampleClothAttachmentWithWeight(bomberSpec, 0.022, 0.76, 0.012),
+        sampleClothAttachmentWithWeight(bomberSpec, 0.978, 0.76, 0.012),
       ],
     };
-  }, [type]);
+  }, [type, neckFit]);
 
   // 4) 机能赛博大廓形斗篷
   const cyberBundle = useMemo(() => {

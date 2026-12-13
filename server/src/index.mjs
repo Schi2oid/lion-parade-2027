@@ -739,10 +739,11 @@ async function handleServeStatic(req, res, pathname) {
   const content = await fs.readFile(precompressed?.filePath ?? filePath);
 
   // Vite 产物带内容哈希，可以长期缓存；HTML 始终回源，保证发版后立刻生效
+  // public 下的模型等固定文件名资源不能 immutable，否则换模型后老用户会长期命中旧缓存
   let cacheControl = 'public, max-age=3600';
   if (ext === '.html') {
     cacheControl = 'no-cache';
-  } else if (pathname.startsWith('/assets/')) {
+  } else if (pathname.startsWith('/assets/') && !pathname.startsWith('/assets/models/')) {
     cacheControl = 'public, max-age=31536000, immutable';
   }
 

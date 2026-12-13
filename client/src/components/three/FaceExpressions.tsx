@@ -90,13 +90,18 @@ function getFaceGeos(): FaceGeoCache {
 
 /**
  * 6 套可自由切换的 3D 面部表情（严格保留参考图小黑鼻、双撇小胡须与软萌腮红以守住 IP 辨识度）
+ *
+ * fit='sculpt' 时按雕刻素体更饱满的吻部把嘴/腮红/胡须沿 +Z 前移，
+ * 避免表情叠加层被 sculpt 头部曲面吞掉；程序化素体保持原坐标。
  */
 export function FaceExpressions({
   expression = 'happy_squint',
   lite = false,
+  fit = 'standard',
 }: {
   expression?: ExpressionId;
   lite?: boolean;
+  fit?: 'standard' | 'sculpt';
 }) {
   const palette = CLASSIC_LION_PALETTE;
   const {
@@ -108,6 +113,11 @@ export function FaceExpressions({
     templeLeftGeo,
     templeRightGeo,
   } = useMemo(() => getFaceGeos(), []);
+  const mouthOffsetZ = fit === 'sculpt' ? 0.04 : 0;
+  const blushOffsetZ = fit === 'sculpt' ? 0.018 : 0;
+  const whiskerOffsetZ = fit === 'sculpt' ? 0.012 : 0;
+  // 雕刻自带五官的鼻头在 y=-0.051，叠加表情跟随对齐，避免切换表情时鼻子跳动
+  const noseY = fit === 'sculpt' ? -0.05 : -0.032;
 
   const blushOpacity =
     expression === 'bliss_smile' || expression === 'surprised_o' ? 0.48 : 0.32;
@@ -115,30 +125,24 @@ export function FaceExpressions({
   return (
     <group>
       {/* 柔和珊瑚微腮红 */}
-      <mesh
-        position={[-0.25, -0.04, 0.385]}
-        rotation={[0, -0.45, 0]}
-        scale={[1.3, 0.8, 0.4]}
-      >
-        <sphereGeometry args={[0.055, 12, 12]} />
-        <meshBasicMaterial
-          color={palette.blush}
-          transparent
-          opacity={blushOpacity}
-        />
-      </mesh>
-      <mesh
-        position={[0.25, -0.04, 0.385]}
-        rotation={[0, 0.45, 0]}
-        scale={[1.3, 0.8, 0.4]}
-      >
-        <sphereGeometry args={[0.055, 12, 12]} />
-        <meshBasicMaterial
-          color={palette.blush}
-          transparent
-          opacity={blushOpacity}
-        />
-      </mesh>
+      <group position={[0, 0, blushOffsetZ]}>
+        <mesh
+          position={[-0.25, -0.04, 0.385]}
+          rotation={[0, -0.45, 0]}
+          scale={[1.3, 0.8, 0.4]}
+        >
+          <sphereGeometry args={[0.055, 12, 12]} />
+          <meshBasicMaterial color={palette.blush} transparent opacity={blushOpacity} />
+        </mesh>
+        <mesh
+          position={[0.25, -0.04, 0.385]}
+          rotation={[0, 0.45, 0]}
+          scale={[1.3, 0.8, 0.4]}
+        >
+          <sphereGeometry args={[0.055, 12, 12]} />
+          <meshBasicMaterial color={palette.blush} transparent opacity={blushOpacity} />
+        </mesh>
+      </group>
 
       {/* ====== 眼部区域 ====== */}
       {expression === 'happy_squint' && (
@@ -357,82 +361,83 @@ export function FaceExpressions({
       )}
 
       {/* ====== 小黑鼻头（全表情统一保留 IP 识别点） ====== */}
-      <mesh position={[0, -0.032, 0.452]} scale={[1.25, 0.88, 0.72]}>
+      <mesh position={[0, noseY, 0.452]} scale={[1.25, 0.88, 0.72]}>
         <sphereGeometry args={[0.048, 16, 14]} />
         <meshStandardMaterial color={palette.featureDark} roughness={0.18} />
       </mesh>
 
       {/* ====== 嘴部表情 ====== */}
-      {expression === 'cool_shades' && (
-        <mesh geometry={smirkGeo}>
-          <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
-        </mesh>
-      )}
+      <group position={[0, 0, mouthOffsetZ]}>
+        {expression === 'cool_shades' && (
+          <mesh geometry={smirkGeo}>
+            <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
+          </mesh>
+        )}
 
-      {expression === 'surprised_o' && (
-        <mesh
-          geometry={surprisedMouthGeo}
-          position={[0, -0.105, 0.442]}
-          scale={[0.92, 1.15, 0.6]}
-        >
-          <meshStandardMaterial color="#f43f5e" roughness={0.35} />
-        </mesh>
-      )}
+        {expression === 'surprised_o' && (
+          <mesh
+            geometry={surprisedMouthGeo}
+            position={[0, -0.105, 0.442]}
+            scale={[0.92, 1.15, 0.6]}
+          >
+            <meshStandardMaterial color="#f43f5e" roughness={0.35} />
+          </mesh>
+        )}
 
-      {expression !== 'cool_shades' && expression !== 'surprised_o' && (
-        <>
-          <mesh position={[0, -0.06, 0.452]}>
-            <capsuleGeometry args={[0.01, 0.03, 4, 8]} />
-            <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
-          </mesh>
-          <mesh geometry={smileLeftGeo}>
-            <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
-          </mesh>
-          <mesh geometry={smileRightGeo}>
-            <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
-          </mesh>
-          {expression === 'wink_playful' && (
-            <mesh
-              position={[0.02, -0.12, 0.44]}
-              rotation={[0.25, 0, -0.12]}
-              scale={[1, 1.25, 0.55]}
-            >
-              <sphereGeometry args={[0.026, 12, 12]} />
-              <meshStandardMaterial color="#fb7185" roughness={0.3} />
+        {expression !== 'cool_shades' && expression !== 'surprised_o' && (
+          <>
+            <mesh position={[0, -0.06, 0.452]}>
+              <capsuleGeometry args={[0.01, 0.03, 4, 8]} />
+              <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
             </mesh>
-          )}
-          {expression === 'starry_eyed' && (
-            <mesh
-              position={[0, -0.115, 0.438]}
-              scale={[1.15, 0.9, 0.5]}
-            >
-              <sphereGeometry args={[0.032, 12, 12]} />
-              <meshStandardMaterial color="#f43f5e" roughness={0.35} />
+            <mesh geometry={smileLeftGeo}>
+              <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
             </mesh>
-          )}
-        </>
-      )}
+            <mesh geometry={smileRightGeo}>
+              <meshStandardMaterial color={palette.featureDark} roughness={0.25} />
+            </mesh>
+            {expression === 'wink_playful' && (
+              <mesh
+                position={[0.02, -0.12, 0.44]}
+                rotation={[0.25, 0, -0.12]}
+                scale={[1, 1.25, 0.55]}
+              >
+                <sphereGeometry args={[0.026, 12, 12]} />
+                <meshStandardMaterial color="#fb7185" roughness={0.3} />
+              </mesh>
+            )}
+            {expression === 'starry_eyed' && (
+              <mesh position={[0, -0.115, 0.438]} scale={[1.15, 0.9, 0.5]}>
+                <sphereGeometry args={[0.032, 12, 12]} />
+                <meshStandardMaterial color="#f43f5e" roughness={0.35} />
+              </mesh>
+            )}
+          </>
+        )}
+      </group>
 
       {/* ====== 脸颊两侧双撇小胡须 ====== */}
-      <group position={[-0.31, -0.07, 0.355]} rotation={[0, -0.55, 0]}>
-        <mesh position={[0, 0.018, 0]} rotation={[0, 0, 1.42]}>
-          <capsuleGeometry args={[0.008, 0.09, 4, 8]} />
-          <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
-        </mesh>
-        <mesh position={[0.008, -0.02, 0]} rotation={[0, 0, 1.65]}>
-          <capsuleGeometry args={[0.008, 0.08, 4, 8]} />
-          <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
-        </mesh>
-      </group>
-      <group position={[0.31, -0.07, 0.355]} rotation={[0, 0.55, 0]}>
-        <mesh position={[0, 0.018, 0]} rotation={[0, 0, -1.42]}>
-          <capsuleGeometry args={[0.008, 0.09, 4, 8]} />
-          <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
-        </mesh>
-        <mesh position={[-0.008, -0.02, 0]} rotation={[0, 0, -1.65]}>
-          <capsuleGeometry args={[0.008, 0.08, 4, 8]} />
-          <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
-        </mesh>
+      <group position={[0, 0, whiskerOffsetZ]}>
+        <group position={[-0.31, -0.07, 0.355]} rotation={[0, -0.55, 0]}>
+          <mesh position={[0, 0.018, 0]} rotation={[0, 0, 1.42]}>
+            <capsuleGeometry args={[0.008, 0.09, 4, 8]} />
+            <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
+          </mesh>
+          <mesh position={[0.008, -0.02, 0]} rotation={[0, 0, 1.65]}>
+            <capsuleGeometry args={[0.008, 0.08, 4, 8]} />
+            <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
+          </mesh>
+        </group>
+        <group position={[0.31, -0.07, 0.355]} rotation={[0, 0.55, 0]}>
+          <mesh position={[0, 0.018, 0]} rotation={[0, 0, -1.42]}>
+            <capsuleGeometry args={[0.008, 0.09, 4, 8]} />
+            <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
+          </mesh>
+          <mesh position={[-0.008, -0.02, 0]} rotation={[0, 0, -1.65]}>
+            <capsuleGeometry args={[0.008, 0.08, 4, 8]} />
+            <meshStandardMaterial color={palette.featureDark} roughness={0.3} />
+          </mesh>
+        </group>
       </group>
     </group>
   );

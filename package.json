@@ -18,6 +18,7 @@
     "purge:smoke": "node scripts/purgeSmokeData.mjs",
     "check:bank": "node scripts/checkGuessSongBank.mjs",
     "check:audio": "node scripts/checkGuessAudio.mjs",
+    "import:model": "node client/scripts/importLionBaseGlb.mjs",
     "hash-password": "node scripts/hashAdminPassword.mjs",
     "set-password": "node server/scripts/setAdminPassword.mjs"
   },

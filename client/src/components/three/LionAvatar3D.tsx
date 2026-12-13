@@ -1,9 +1,13 @@
-import { ReactNode, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { ReactNode, useLayoutEffect, useMemo, useRef } from 'react';
+import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getColorPalette } from '../../config/avatarOptions';
 import { AvatarConfig, ColorVariantId } from '../../types/avatar';
 import { SOCKET_NAMES } from '../../utils/glbLoader';
+import {
+  createSculptLionInstance,
+  useSculptLionSource,
+} from '../../utils/sculptLion';
 import {
   createBackManeGeometry,
   createFrontManeGeometry,
@@ -165,6 +169,9 @@ interface LionPaletteMaterials {
 
 const paletteMatCache = new Map<ColorVariantId, LionPaletteMaterials>();
 
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const scratchEarQuat = new THREE.Quaternion();
+
 function getLionPaletteMaterials(variant: ColorVariantId): LionPaletteMaterials {
   const existing = paletteMatCache.get(variant);
   if (existing) return existing;
@@ -202,17 +209,19 @@ export function LionAvatar3D({
   animPhase = 0,
   lite = false,
 }: LionAvatar3DProps) {
-  const rootRef = useRef<THREE.Group>(null);
-  const bodyBounceRef = useRef<THREE.Group>(null);
-  const rideGroupRef = useRef<THREE.Group>(null);
-  const headGroupRef = useRef<THREE.Group>(null);
-  const earLRef = useRef<THREE.Group>(null);
-  const earRRef = useRef<THREE.Group>(null);
-  const armLRef = useRef<THREE.Group>(null);
-  const armRRef = useRef<THREE.Group>(null);
-  const legLRef = useRef<THREE.Group>(null);
-  const legRRef = useRef<THREE.Group>(null);
-  const tailRef = useRef<THREE.Group>(null);
+  const rootRef = useRef<THREE.Group | null>(null);
+  const bodyBounceRef = useRef<THREE.Group | null>(null);
+  const rideGroupRef = useRef<THREE.Group | null>(null);
+  const headGroupRef = useRef<THREE.Group | null>(null);
+  const earLRef = useRef<THREE.Group | null>(null);
+  const earRRef = useRef<THREE.Group | null>(null);
+  const armLRef = useRef<THREE.Group | null>(null);
+  const armRRef = useRef<THREE.Group | null>(null);
+  const legLRef = useRef<THREE.Group | null>(null);
+  const legRRef = useRef<THREE.Group | null>(null);
+  const tailRef = useRef<THREE.Group | null>(null);
+  const earBaseRef = useRef<{ left: THREE.Quaternion; right: THREE.Quaternion } | null>(null);
+  const earFlutterRef = useRef(0);
 
   const geos = useMemo(() => getLionBaseGeos(), []);
   const mats = useMemo(
@@ -220,8 +229,50 @@ export function LionAvatar3D({
     [config.color_variant],
   );
   const ecgMaterial = useMemo(() => getSharedEcgShaderMaterial(), []);
+  const sculptSource = useSculptLionSource();
+  const sculpt = useMemo(
+    () => (sculptSource ? createSculptLionInstance(sculptSource, mats, lite) : null),
+    [sculptSource, mats, lite],
+  );
+  const expression = config.expression ?? 'happy_squint';
+  // 这三套服装在雕刻更尖的颈根上领口外扩明显，使用单独收紧的领口规格
+  const neckFitOutfit =
+    config.outfit === 'street_bomber' ||
+    config.outfit === 'plaid_shirt' ||
+    config.outfit === 'bowtie';
   const castShadow = !lite;
   const receiveShadow = !lite;
+
+  // 雕刻素体模式下，把动作 ref 直接指向 GLB 节点，复用原有步态/摆头逻辑
+  useLayoutEffect(() => {
+    if (!sculpt) return undefined;
+
+    headGroupRef.current = sculpt.nodes.head as THREE.Group;
+    armLRef.current = sculpt.nodes.armL as THREE.Group;
+    armRRef.current = sculpt.nodes.armR as THREE.Group;
+    legLRef.current = sculpt.nodes.legL as THREE.Group;
+    legRRef.current = sculpt.nodes.legR as THREE.Group;
+    tailRef.current = sculpt.nodes.tail as THREE.Group;
+    earLRef.current = sculpt.nodes.earL as THREE.Group;
+    earRRef.current = sculpt.nodes.earR as THREE.Group;
+    earBaseRef.current = {
+      left: sculpt.nodes.earL.quaternion.clone(),
+      right: sculpt.nodes.earR.quaternion.clone(),
+    };
+    earFlutterRef.current = 0;
+
+    return () => {
+      headGroupRef.current = null;
+      armLRef.current = null;
+      armRRef.current = null;
+      legLRef.current = null;
+      legRRef.current = null;
+      tailRef.current = null;
+      earLRef.current = null;
+      earRRef.current = null;
+      earBaseRef.current = null;
+    };
+  }, [sculpt]);
 
   useFrame(({ clock }, delta) => {
     const elapsed = clock.getElapsedTime();
@@ -340,19 +391,24 @@ export function LionAvatar3D({
         alpha,
       );
     }
+    earFlutterRef.current = damp(earFlutterRef.current, pose.earFlutter, alpha);
     if (earLRef.current) {
-      earLRef.current.rotation.z = damp(
-        earLRef.current.rotation.z,
-        pose.earFlutter,
-        alpha,
-      );
+      if (earBaseRef.current) {
+        earLRef.current.quaternion
+          .copy(earBaseRef.current.left)
+          .multiply(scratchEarQuat.setFromAxisAngle(Z_AXIS, earFlutterRef.current));
+      } else {
+        earLRef.current.rotation.z = earFlutterRef.current;
+      }
     }
     if (earRRef.current) {
-      earRRef.current.rotation.z = damp(
-        earRRef.current.rotation.z,
-        -pose.earFlutter,
-        alpha,
-      );
+      if (earBaseRef.current) {
+        earRRef.current.quaternion
+          .copy(earBaseRef.current.right)
+          .multiply(scratchEarQuat.setFromAxisAngle(Z_AXIS, -earFlutterRef.current));
+      } else {
+        earRRef.current.rotation.z = -earFlutterRef.current;
+      }
     }
   });
 
@@ -376,6 +432,81 @@ export function LionAvatar3D({
       </group>
 
       <group ref={bodyBounceRef}>
+        {sculpt ? (
+          <>
+            <primitive object={sculpt.scene} />
+
+            {/* Socket_Torso：服装直接挂到 GLB 的躯干挂点 */}
+            {createPortal(
+              <OutfitMesh
+                key={`sculpt-outfit-${config.outfit}`}
+                type={config.outfit}
+                animation={config.animation}
+                animPhase={animPhase}
+                lite={lite}
+                neckFit={neckFitOutfit}
+              />,
+              sculpt.sockets.torso,
+            )}
+
+            {/* 左右袖口与 GLB 手臂同轴 */}
+            {createPortal(
+              <ArmSleeveMesh
+                key={`sculpt-sleeve-left-${config.outfit}`}
+                outfit={config.outfit}
+                side="left"
+                lite={lite}
+              />,
+              sculpt.nodes.armL,
+            )}
+            {createPortal(
+              <ArmSleeveMesh
+                key={`sculpt-sleeve-right-${config.outfit}`}
+                outfit={config.outfit}
+                side="right"
+                lite={lite}
+              />,
+              sculpt.nodes.armR,
+            )}
+
+            {/* 6 种表情统一由 FaceExpressions 渲染，材质与坐标保持一致 */}
+            {createPortal(
+              <FaceExpressions
+                key={`sculpt-face-${expression}`}
+                expression={expression}
+                lite={lite}
+                fit="sculpt"
+              />,
+              sculpt.nodes.head,
+            )}
+
+            {/* Socket_Head：头饰 */}
+            {createPortal(
+              <HeadwearMesh
+                key={`sculpt-headwear-${config.headwear}`}
+                type={config.headwear}
+                animation={config.animation}
+                animPhase={animPhase}
+                lite={lite}
+              />,
+              sculpt.sockets.head,
+            )}
+
+            {/* Socket_Hand_R：手持道具 */}
+            {createPortal(
+              <HandheldMesh
+                key={`sculpt-handheld-${config.handheld}`}
+                type={config.handheld}
+                animation={config.animation}
+                animPhase={animPhase}
+                armRef={armRRef}
+                lite={lite}
+              />,
+              sculpt.sockets.handR,
+            )}
+          </>
+        ) : (
+          <>
         {/* ====== 圆润梨形躯干 + 实时心电屏 ====== */}
         <group position={[0, TORSO_Y_ORIGIN, 0]}>
           <mesh
@@ -591,6 +722,8 @@ export function LionAvatar3D({
             />
           </group>
         </group>
+          </>
+        )}
       </group>
 
       {/* Socket_Bubble 挂点 */}

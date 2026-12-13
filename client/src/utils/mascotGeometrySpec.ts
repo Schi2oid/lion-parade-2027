@@ -766,6 +766,21 @@ export const GARMENT_SPECS = {
 } satisfies Record<string, DrapedClothOptions>;
 
 /**
+ * 雕刻素体领口收拢量（米）：棒球夹克/学院风衣/星夜礼斗的领口在雕刻更尖的颈根上明显外扩，
+ * 只在雕刻渲染分支使用；程序化降级仍使用 GARMENT_SPECS 原规格。
+ */
+export const SCULPT_NECK_PULL = 0.016;
+
+export const SCULPT_NECK_FIT_SPECS: Record<
+  'bomber' | 'drapedCoat' | 'trenchShoulder',
+  DrapedClothOptions
+> = {
+  bomber: { ...GARMENT_SPECS.bomber, neckPull: SCULPT_NECK_PULL },
+  drapedCoat: { ...GARMENT_SPECS.drapedCoat, neckPull: SCULPT_NECK_PULL },
+  trenchShoulder: { ...GARMENT_SPECS.trenchShoulder, neckPull: SCULPT_NECK_PULL },
+};
+
+/**
  * 机能赛博斗篷：贴合后领口的多层折叠兜帽规格（供 AccessoryMeshes 与 verifyGeometry 共用）
  */
 export const HOODIE_BACK_HOOD_SPEC = {
