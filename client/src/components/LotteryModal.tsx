@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { GUESS_SONG_QUESTIONS } from '../config/guessSongData';
-import { SCHOOL_OPTIONS, SCHOOL_OTHER, resolveSchoolOption } from '../config/schoolOptions';
 import { fetchMyLottery, submitLottery } from '../services/lotteryApi';
 import { useLotteryModalStore } from '../services/lotteryStore';
 import { LotteryEntry, LotteryMineResponse, LotteryOwnerTasks } from '../types/lottery';
@@ -94,8 +93,7 @@ export function LotteryModal() {
   const [mine, setMine] = useState<LotteryMineResponse | null>(null);
   const [name, setName] = useState('');
   const [studentId, setStudentId] = useState('');
-  const [schoolOption, setSchoolOption] = useState('');
-  const [schoolCustom, setSchoolCustom] = useState('');
+  const [school, setSchool] = useState('');
   const [phone, setPhone] = useState('');
   const [shareFile, setShareFile] = useState<File | null>(null);
   const [sharePreview, setSharePreview] = useState<string | null>(null);
@@ -153,8 +151,7 @@ export function LotteryModal() {
     setMine(null);
     setName('');
     setStudentId('');
-    setSchoolOption('');
-    setSchoolCustom('');
+    setSchool('');
     setPhone('');
     setShareFile(null);
     setHasExistingShare(false);
@@ -168,9 +165,7 @@ export function LotteryModal() {
         if (data.exists && data.entry) {
           setName(data.entry.name);
           setStudentId(data.entry.studentId);
-          const savedSchool = resolveSchoolOption(data.entry.school);
-          setSchoolOption(savedSchool.option);
-          setSchoolCustom(savedSchool.custom);
+          setSchool(data.entry.school);
           setPhone(data.entry.phone);
           setHasExistingShare(data.entry.hasSharePhoto);
           setMode(initialMode === 'form' ? 'form' : 'success');
@@ -212,6 +207,7 @@ export function LotteryModal() {
   const validateForm = (): string | null => {
     const cleanName = name.trim();
     const cleanStudentId = studentId.trim();
+    const cleanSchool = school.trim();
     const cleanPhone = phone.trim();
     if (!cleanName) return '请填写姓名';
     if (!NAME_RE.test(cleanName)) {
@@ -219,13 +215,9 @@ export function LotteryModal() {
     }
     if (!cleanStudentId) return '请填写学号';
     if (!STUDENT_ID_RE.test(cleanStudentId)) return '学号应为 5–20 位字母或数字';
-    if (!schoolOption) return '请选择学院';
-    if (schoolOption === SCHOOL_OTHER) {
-      const cleanSchool = schoolCustom.trim();
-      if (!cleanSchool) return '请填写学院名称';
-      if (!SCHOOL_RE.test(cleanSchool)) {
-        return '学院名称仅支持中文、英文、数字与括号，长度为 2–30 个字符';
-      }
+    if (!cleanSchool) return '请填写学院';
+    if (!SCHOOL_RE.test(cleanSchool)) {
+      return '学院名称仅支持中文、英文、数字与括号，长度为 2–30 个字符';
     }
     if (!cleanPhone) return '请填写手机号';
     if (!PHONE_RE.test(cleanPhone)) return '请输入正确的 11 位中国大陆手机号';
@@ -245,10 +237,7 @@ export function LotteryModal() {
     const formData = new FormData();
     formData.append('name', name.trim());
     formData.append('studentId', studentId.trim());
-    formData.append(
-      'school',
-      schoolOption === SCHOOL_OTHER ? schoolCustom.trim() : schoolOption,
-    );
+    formData.append('school', school.trim());
     formData.append('phone', phone.trim());
     if (shareFile) {
       formData.append('share_photo', shareFile, shareFile.name || 'share-photo.jpg');
@@ -498,25 +487,17 @@ export function LotteryModal() {
                   <span className="block text-xs font-semibold text-amber-200">
                     学院 <span className="text-rose-300">*</span>
                   </span>
-                  <select
-                    value={schoolOption}
+                  <input
+                    type="text"
+                    value={school}
+                    maxLength={30}
                     onChange={(event) => {
-                      const next = event.target.value;
-                      setSchoolOption(next);
-                      if (next !== SCHOOL_OTHER) setSchoolCustom('');
+                      setSchool(event.target.value);
                       if (error) setError(null);
                     }}
-                    className="w-full appearance-none rounded-xl border border-amber-300/30 bg-[#140308] px-3 py-2.5 text-base text-white outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/15 sm:text-sm"
-                  >
-                    <option value="" className="bg-[#140308] text-amber-100/50">
-                      请选择学院
-                    </option>
-                    {SCHOOL_OPTIONS.map((option) => (
-                      <option key={option} value={option} className="bg-[#140308] text-white">
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="如：信息科学技术学院"
+                    className="w-full rounded-xl border border-amber-300/30 bg-[#140308] px-3 py-2.5 text-base text-white placeholder-amber-100/30 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/15 sm:text-sm"
+                  />
                 </label>
                 <label className="space-y-1.5">
                   <span className="block text-xs font-semibold text-amber-200">
@@ -537,25 +518,6 @@ export function LotteryModal() {
                   />
                 </label>
               </div>
-
-              {schoolOption === SCHOOL_OTHER && (
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-semibold text-amber-200">
-                    学院名称 <span className="text-rose-300">*</span>
-                  </span>
-                  <input
-                    type="text"
-                    value={schoolCustom}
-                    maxLength={30}
-                    onChange={(event) => {
-                      setSchoolCustom(event.target.value);
-                      if (error) setError(null);
-                    }}
-                    placeholder="请填写学院全称，如：深圳研究生院"
-                    className="w-full rounded-xl border border-amber-300/30 bg-[#140308] px-3 py-2.5 text-base text-white placeholder-amber-100/30 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-400/15 sm:text-sm"
-                  />
-                </label>
-              )}
 
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
