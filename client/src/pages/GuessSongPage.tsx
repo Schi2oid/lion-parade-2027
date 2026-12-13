@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Lightbulb,
   ListMusic,
-  Mic,
   Music,
   Rewind,
   Send,
@@ -57,8 +56,6 @@ function ModeIcon({ mode, className }: { mode: SongModeId; className?: string })
   switch (mode) {
     case 'hear':
       return <Music className={className} />;
-    case 'voice':
-      return <Mic className={className} />;
     case 'reverse':
       return <Rewind className={className} />;
     case 'clue':
@@ -445,9 +442,9 @@ export function GuessSongPage() {
         </div>
       </section>
 
-      {/* 四大玩法选择 */}
+      {/* 三大玩法选择 */}
       <section className="mt-3">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           {GUESS_SONG_MODES.map((mode) => {
             const questions = getQuestionsByMode(mode.id);
             const solvedInMode = questions.filter((question) =>

@@ -1,20 +1,19 @@
 ﻿/**
  * 线上猜歌题库（2027 攻城狮大游行 · 新年晚会预热）
  *
- * 线上四大玩法（页面编号 01–04）与现场环节的对应：
+ * 线上三大玩法（页面编号 01–03）与现场环节的对应：
  *   01 听音识曲  —— 现场环节一「前奏 / 唱段」
- *   02 百变歌声  —— 现场环节一「AI 变音」
- *   03 逆向旋律  —— 现场环节三 Part 2「15 秒倒放」
- *   04 循迹寻歌  —— 现场环节三 Part 3「15 秒伴奏 + 递进关键词」
+ *   02 逆向旋律  —— 现场环节三 Part 2「15 秒倒放」
+ *   03 循迹寻歌  —— 现场环节三 Part 3「15 秒伴奏 + 递进关键词」
  *
- * 现场第二环节「词曲错位」依赖演员现场演唱、第三环节 Part 1「只字寻音」
- * 依赖主持人逐级播放，二者保留在线下舞台，不进入线上题库。
+ * 现场环节一「AI 变音」、第二环节「词曲错位」依赖演员现场演唱，第三环节
+ * Part 1「只字寻音」依赖主持人逐级播放，这些保留在线下舞台，不进入线上题库。
  *
  * 音频由 scripts/buildGuessAudio.py 生成到 client/public/audio/guess/，
  * 题库与音频的对应关系见该脚本的 BANK 表。
  */
 
-export type SongModeId = 'hear' | 'voice' | 'reverse' | 'clue';
+export type SongModeId = 'hear' | 'reverse' | 'clue';
 
 export interface SongModeMeta {
   id: SongModeId;
@@ -94,18 +93,8 @@ export const GUESS_SONG_MODES: SongModeMeta[] = [
     accent: '#fbbf24',
   },
   {
-    id: 'voice',
-    no: '02',
-    name: '百变歌声',
-    tagline: '人声变了，旋律没变',
-    rule:
-      '歌曲人声经过 AI 变音处理，音色变得陌生，但旋律与节奏基本保留。请透过陌生的声音，找出那首熟悉的歌。',
-    level: '进阶',
-    accent: '#f472b6',
-  },
-  {
     id: 'reverse',
-    no: '03',
+    no: '02',
     name: '逆向旋律',
     tagline: '倒着放，你还认得吗',
     rule:
@@ -115,7 +104,7 @@ export const GUESS_SONG_MODES: SongModeMeta[] = [
   },
   {
     id: 'clue',
-    no: '04',
+    no: '03',
     name: '循迹寻歌',
     tagline: '先听伴奏，再看线索',
     rule:
@@ -141,9 +130,9 @@ interface SongQuestionBase {
   revealNote?: string;
 }
 
-/** 01 / 02 / 03：单段音频。 */
+/** 01 / 02：单段音频。 */
 export interface SingleClipQuestion extends SongQuestionBase {
-  mode: 'hear' | 'voice' | 'reverse';
+  mode: 'hear' | 'reverse';
   audioUrl: string;
   /** 音频类型标签，如「前奏片段」 */
   clipLabel: string;
@@ -223,59 +212,7 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     revealNote: '「吹啊吹啊我的骄傲放纵」，副歌比前奏更好认。',
   },
 
-  // ------------------------------------------------------------ 02 百变歌声
-  {
-    id: 'voice-01',
-    mode: 'voice',
-    answer: '想你时风起',
-    artist: '单依纯',
-    acceptedAnswers: ['想你时风起'],
-    audioUrl: `${AUDIO_BASE}/voice-01.mp3`,
-    clipLabel: 'AI 变音片段',
-    revealNote: '音色被 AI 换了一副嗓子，高音位置还是那股情绪。',
-  },
-  {
-    id: 'voice-02',
-    mode: 'voice',
-    answer: '旅行中忘记',
-    artist: '袁娅维',
-    acceptedAnswers: ['旅行中忘记'],
-    audioUrl: `${AUDIO_BASE}/voice-02.mp3`,
-    clipLabel: 'AI 变音片段',
-    revealNote: 'R&B 的转音被 AI 保留了下来，反而成了线索。',
-  },
-  {
-    id: 'voice-03',
-    mode: 'voice',
-    answer: '我用什么把你留住',
-    artist: '福禄寿 FloruitShow',
-    acceptedAnswers: ['我用什么把你留住'],
-    audioUrl: `${AUDIO_BASE}/voice-03.mp3`,
-    clipLabel: 'AI 变音片段',
-    revealNote: '副歌的层层堆叠，AI 也藏不住的辨识度。',
-  },
-  {
-    id: 'voice-04',
-    mode: 'voice',
-    answer: 'Beauty And A Beat',
-    artist: 'Justin Bieber / Nicki Minaj',
-    acceptedAnswers: ['beauty and a beat', 'beauty & a beat'],
-    audioUrl: `${AUDIO_BASE}/voice-04.mp3`,
-    clipLabel: 'AI 变音片段',
-    revealNote: '2012 年的舞曲节拍，换个音色照样跳起来。',
-  },
-  {
-    id: 'voice-05',
-    mode: 'voice',
-    answer: "If I Ain't Got You",
-    artist: 'Alicia Keys',
-    acceptedAnswers: ["if i ain't got you", 'if i aint got you', 'if i aint got u'],
-    audioUrl: `${AUDIO_BASE}/voice-05.mp3`,
-    clipLabel: 'AI 变音片段',
-    revealNote: '灵魂乐转音藏在 AI 音色底下，仔细听还能抓到。',
-  },
-
-  // ------------------------------------------------------------ 03 逆向旋律
+  // ------------------------------------------------------------ 02 逆向旋律
   {
     id: 'reverse-01',
     mode: 'reverse',
@@ -337,7 +274,7 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     revealNote: '何洁《你是我的风景》，倒带之后风景依旧。',
   },
 
-  // ------------------------------------------------------------ 04 循迹寻歌
+  // ------------------------------------------------------------ 03 循迹寻歌
   {
     id: 'clue-01',
     mode: 'clue',

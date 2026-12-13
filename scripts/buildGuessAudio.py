@@ -5,18 +5,16 @@
 用法：
     python scripts/buildGuessAudio.py "D:\\path\\to\\解压后的素材目录"
 
-    # 只重建部分音频（例如只替换「AI 变音」这一轮的片段，不必解压环节三两个包）
-    python scripts/buildGuessAudio.py "<素材目录>" voice-01 voice-02 voice-03 voice-04 voice-05
+    # 只重建部分音频（例如只改某几道题，不必解压环节三两个包）
+    python scripts/buildGuessAudio.py "<素材目录>" hear-01 hear-02
 
 素材目录需包含（与晚会对接包一致）：
-    环节一/<歌名>/1_前奏.flac | 2_副歌.flac | <歌名>_ai.mp3
+    环节一/<歌名>/1_前奏.flac | 2_副歌.flac
     环节三/2026新年晚会猜歌 - 15秒伴奏与原曲.zip
     环节三/2026新年晚会猜歌 - 15秒倒放（14首）.zip
 
-其中 AI 变音素材有新旧两种命名：早期包为 3_副歌_AI变音.wav，
-新版包改为 <歌名/拼音>_ai.mp3（320kbps mp3，时长与旧版一致）。
-
-（环节二「词曲错位」与环节三 Part 1「逐字抢答」保留在线下舞台，线上题库不使用。）
+（环节一的「AI 变音」、环节二「词曲错位」与环节三 Part 1「逐字抢答」保留在线下
+舞台，线上题库不使用。）
 
 脚本会：
   1. 解压倒放、伴奏两个压缩包到 .build-tmp/guess-audio/（GBK 文件名兼容）；
@@ -67,20 +65,14 @@ BANK: list[tuple[str, str, str]] = [
     ("hear-04", "环节一/Camila Cabello _ Young Thug - Havana/1_前奏.flac", "music"),
     ("hear-05", "环节一/杜宣达 - 指纹/1_前奏.flac", "music"),
     ("hear-06", "环节一/苏运莹 - 野子 (Live)/2_副歌.flac", "music"),
-    # 02 百变歌声
-    ("voice-01", "环节一/单依纯 - 想你时风起/3_副歌_AI变音.wav", "music"),
-    ("voice-02", "环节一/袁娅维TIA RAY - 旅行中忘记/旅途中忘记_ai.mp3", "music"),
-    ("voice-03", "环节一/福禄寿FloruitShow - 我用什么把你留住 (Live)/福禄寿_ai.mp3", "music"),
-    ("voice-04", "环节一/Justin Bieber _ Nicki Minaj - Beauty And A Beat/Beautyandabeat_ai.mp3", "music"),
-    ("voice-05", "环节一/If I Ain't Got You/ifIain'tgotyou_ai.mp3", "music"),
-    # 05 逆向旋律
+    # 02 逆向旋律
     ("reverse-01", "2026新年晚会猜歌 - 15秒倒放（14首）/05 - 童话 - 光良 - 倒放.mp3", "music"),
     ("reverse-02", "2026新年晚会猜歌 - 15秒倒放（14首）/06 - 突然好想你 - 五月天 - 倒放.mp3", "music"),
     ("reverse-03", "2026新年晚会猜歌 - 15秒倒放（14首）/04 - 天外来物 - 薛之谦 - 倒放.mp3", "music"),
     ("reverse-04", "2026新年晚会猜歌 - 15秒倒放（14首）/10 - 雪落下的声音 - 陆虎 - 倒放.mp3", "music"),
     ("reverse-05", "2026新年晚会猜歌 - 15秒倒放（14首）/12 - Poker Face - Lady Gaga - 倒放.mp3", "music"),
     ("reverse-06", "2026新年晚会猜歌 - 15秒倒放（14首）/13 - 你是我的风景 - 何洁 - 倒放.mp3", "music"),
-    # 06 循迹寻歌（伴奏 + 原曲）
+    # 03 循迹寻歌（伴奏 + 原曲）
     ("clue-01-acc", "伴奏片段/02 - 爱笑的眼睛 - 林俊杰版 - 伴奏.wav", "music"),
     ("clue-02-acc", "伴奏片段/09 - 想你的365天 - CoCo李玟 - 伴奏.wav", "music"),
     ("clue-03-acc", "伴奏片段/14 - Hello - Adele - 伴奏.wav", "music"),
