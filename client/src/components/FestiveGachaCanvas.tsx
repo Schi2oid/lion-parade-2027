@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export interface ClickBurstSignal {
   x: number;
@@ -87,6 +87,7 @@ export function FestiveGachaCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const drawErrorLoggedRef = useRef(false);
 
   const stateRef = useRef<{
     w: number;
@@ -155,18 +156,29 @@ export function FestiveGachaCanvas({
     }
   }, [clickBurst]);
 
-  // 切换到抽卡模式时重置时间轴
+  // 切换模式时重置时间轴；gachaStart 留到首帧再用 rAF 时间戳初始化，
+  // 避免 performance.now() 晚于首帧时间戳导致 elapsed 为负、渐变坐标变成 NaN。
   useEffect(() => {
+    stateRef.current.gachaStart = null;
     if (mode === 'gacha') {
-      stateRef.current.gachaStart = performance.now();
       stateRef.current.gachaImpactTriggered = false;
       stateRef.current.gachaRing2Triggered = false;
       stateRef.current.gachaRing3Triggered = false;
       stateRef.current.sparks = [];
       stateRef.current.rings = [];
-    } else {
-      stateRef.current.gachaStart = null;
     }
+  }, [mode]);
+
+  // 退出抽卡演出时立即擦掉全屏暗底，避免残留一帧暗屏
+  useLayoutEffect(() => {
+    if (mode !== 'ambient') return;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
   }, [mode]);
 
   useEffect(() => {
@@ -251,7 +263,7 @@ export function FestiveGachaCanvas({
       }
     };
 
-    const tick = (now: number) => {
+    const drawFrame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -296,8 +308,8 @@ export function FestiveGachaCanvas({
         }
       } else {
         // ====== 抽卡出金 2.25 秒全屏演出 ======
-        const start = s.gachaStart ?? now;
-        const elapsed = (now - start) / 1000;
+        if (s.gachaStart === null) s.gachaStart = now;
+        const elapsed = Math.max(0, (now - s.gachaStart) / 1000);
         const cx = w * 0.5;
         const cy = h * 0.5;
 
@@ -317,7 +329,7 @@ export function FestiveGachaCanvas({
 
         // 0.00s - 0.90s: 破空流星（紫/橙转耀眼金光）
         if (elapsed <= 0.94) {
-          const p = Math.min(1, elapsed / 0.9);
+          const p = Math.min(1, Math.max(0, elapsed / 0.9));
           const eased = Math.pow(p, 1.6);
           const sx = w * 0.08;
           const sy = h * 0.08;
@@ -544,8 +556,19 @@ export function FestiveGachaCanvas({
         }
       }
       ctx.restore();
+    };
 
-      rafId = window.requestAnimationFrame(tick);
+    const tick = (now: number) => {
+      try {
+        drawFrame(now);
+      } catch (error) {
+        if (!drawErrorLoggedRef.current) {
+          drawErrorLoggedRef.current = true;
+          console.error('[FestiveGachaCanvas] 绘制帧异常，已跳过该帧', error);
+        }
+      } finally {
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
 
     rafId = window.requestAnimationFrame(tick);

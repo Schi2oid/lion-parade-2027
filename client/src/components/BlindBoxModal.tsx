@@ -1,4 +1,4 @@
-import { FormEvent, MouseEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Dices, Gift, Sparkles, Stars, X } from 'lucide-react';
 import { generateRandomNickname, QUIZ_QUESTIONS } from '../config/avatarOptions';
 import {
@@ -40,7 +40,8 @@ export function BlindBoxModal({
   onCompleteRef.current = onComplete;
   onCloseRef.current = onClose;
 
-  useEffect(() => {
+  // 用 layout effect 在首帧绘制前重置，避免「再来一次」时先按上一轮的 gacha 状态渲染一帧
+  useLayoutEffect(() => {
     if (open) {
       setPhase('quiz');
       setStep(0);
@@ -170,7 +171,7 @@ export function BlindBoxModal({
       )}
 
       {phase === 'gacha' ? (
-        <div className="pointer-events-none relative z-30 flex flex-col items-center justify-center px-4 text-center">
+        <div className="pointer-events-none relative z-40 flex flex-col items-center justify-center px-4 text-center">
           {!gachaBursting ? (
             <div className="animate-step-enter space-y-2 rounded-3xl border border-amber-300/35 bg-[#23060f]/70 px-7 py-5 shadow-[0_0_45px_rgba(251,191,36,0.25)] backdrop-blur-md">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-0.5 text-xs font-bold text-amber-200">
@@ -201,7 +202,7 @@ export function BlindBoxModal({
           )}
         </div>
       ) : (
-        <div className="relative z-10 my-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-3xl border-2 border-amber-300/60 bg-gradient-to-b from-[#490c1a]/92 via-[#2c0610]/94 to-[#1a040a]/96 p-4 shadow-[0_24px_80px_rgba(245,158,11,0.28)] sm:p-7">
+        <div className="relative z-30 my-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-3xl border-2 border-amber-300/60 bg-gradient-to-b from-[#490c1a]/92 via-[#2c0610]/94 to-[#1a040a]/96 p-4 shadow-[0_24px_80px_rgba(245,158,11,0.28)] sm:p-7">
           <div className="pointer-events-none absolute inset-[6px] rounded-[20px] border border-amber-200/20" />
           <CornerOrnaments />
 
