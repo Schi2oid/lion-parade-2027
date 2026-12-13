@@ -506,9 +506,6 @@ MODULES = [
                     ("client/src/pages/GuessSongPage.tsx:349", "答对《", "答对反馈（动态歌名；分「解锁称号」「全题库点亮」「普通答对」三种后缀）"),
                     ("client/src/pages/GuessSongPage.tsx:704", "答案", "答对后的答案卡标题"),
                     ("client/src/pages/GuessSongPage.tsx:725", "下一题", "答对后切换下一题"),
-                    ("client/src/pages/GuessSongPage.tsx:629", "猜歌进行中 · 小狮子也在竖着耳朵听", "3D 舞台底部提示（未答对状态）"),
-                    ("client/src/pages/GuessSongPage.tsx:628", "答对啦！小狮子为你转起了光环", "3D 舞台底部提示（答对后庆祝）"),
-                    ("client/src/pages/GuessSongPage.tsx:846", "猜歌音频取自", "页脚音频来源说明：仅用于本次院内预热活动"),
                 ],
             },
             {

@@ -619,12 +619,6 @@ export function GuessSongPage() {
                 target={STAGE_CAMERA_TARGET}
               />
             </Canvas>
-
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-2xl border border-amber-300/25 bg-black/45 px-3 py-2 text-center text-[10px] font-semibold tracking-wide text-amber-100/75 backdrop-blur-sm">
-              {isStarry
-                ? '答对啦！小狮子为你转起了光环'
-                : '猜歌进行中 · 小狮子也在竖着耳朵听'}
-            </div>
           </div>
         </section>
 
@@ -838,10 +832,6 @@ export function GuessSongPage() {
           )}
         </form>
       </section>
-
-      <p className="mt-4 text-center text-[10px] leading-relaxed text-amber-100/35">
-        猜歌音频取自 2027 新年晚会音乐素材包，仅用于本次院内预热活动 · 进度保存在本机浏览器，有效期 30 天
-      </p>
     </main>
   );
 }

@@ -40,11 +40,6 @@ export function GlobalMusicPlayer() {
   }, [pathname, duck, unduck]);
 
   const soundOn = !muted && !ducked;
-  const label = failed
-    ? '背景音乐加载失败'
-    : soundOn
-      ? '全局静音'
-      : '开启';
   const showHomeHint = pathname === '/' && !soundOn && !failed;
 
   return (
@@ -69,20 +64,19 @@ export function GlobalMusicPlayer() {
       <button
         type="button"
         onClick={toggleMuted}
-        aria-label={soundOn ? '全局静音背景音乐' : '开启背景音乐'}
+        aria-label={soundOn ? '背景音乐静音' : '开启背景音乐'}
         aria-pressed={soundOn}
-        className={`fixed bottom-5 right-4 z-40 flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold shadow-[0_10px_30px_rgba(8,1,4,0.55)] backdrop-blur-xl transition duration-300 sm:bottom-6 sm:right-6 ${
+        className={`fixed bottom-5 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_10px_30px_rgba(8,1,4,0.55)] backdrop-blur-xl transition duration-300 sm:bottom-6 sm:right-6 ${
           soundOn
             ? 'border-amber-100/70 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-400 text-rose-950 shadow-[0_10px_30px_rgba(245,158,11,0.35)] hover:brightness-105'
             : 'border-amber-300/35 bg-[#240710]/88 text-amber-200/80 hover:border-amber-300/70 hover:text-amber-100'
         }`}
       >
         {soundOn ? (
-          <Volume2 className="h-4 w-4" />
+          <Volume2 className="h-5 w-5" />
         ) : (
-          <VolumeX className="h-4 w-4" />
+          <VolumeX className="h-5 w-5" />
         )}
-        <span>{label}</span>
 
         <span
           aria-hidden="true"
