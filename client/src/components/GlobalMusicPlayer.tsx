@@ -48,7 +48,7 @@ export function GlobalMusicPlayer() {
         ref={audioRef}
         src={BGM_TRACK_SRC}
         loop
-        preload="auto"
+        preload="none"
         muted={muted}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}

@@ -71,11 +71,9 @@ export const useMusicPlayerStore = create<MusicPlayerState>((set, get) => ({
     element.volume = get().ducked ? 0 : BGM_BASE_VOLUME;
     element.muted = get().muted;
 
-    // 浏览器允许静音自动播放；默认静音开始，用户点喇叭即可听到声音
-    void element
-      .play()
-      .then(() => set({ isPlaying: true, failed: false }))
-      .catch(() => set({ isPlaying: false }));
+    // 默认静音且不主动加载音频：等用户点喇叭开启声音时再 play()，
+    // 避免首屏为整首背景音乐占用带宽。
+    set({ isPlaying: false });
   },
 
   detach: () => {
@@ -102,6 +100,7 @@ export const useMusicPlayerStore = create<MusicPlayerState>((set, get) => ({
 
     audioElement.muted = nextMuted;
     if (nextMuted) {
+      audioElement.pause();
       audioElement.volume = BGM_BASE_VOLUME;
       return;
     }

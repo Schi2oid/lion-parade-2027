@@ -662,6 +662,39 @@ async function handleQuizProgress(req, res) {
   });
 }
 
+function acceptsEncoding(header, encoding) {
+  return header.split(',').some((part) => {
+    const [token, ...params] = part.trim().toLowerCase().split(';');
+    if (token !== encoding) return false;
+    const q = params.find((param) => param.trim().startsWith('q='));
+    return !q || Number(q.split('=')[1]) > 0;
+  });
+}
+
+async function findPrecompressedFile(filePath, acceptEncoding) {
+  if (!acceptEncoding) return null;
+
+  const candidates = [];
+  if (acceptsEncoding(acceptEncoding, 'br')) {
+    candidates.push({ encoding: 'br', filePath: `${filePath}.br` });
+  }
+  if (acceptsEncoding(acceptEncoding, 'gzip')) {
+    candidates.push({ encoding: 'gzip', filePath: `${filePath}.gz` });
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const fileStat = await fs.stat(candidate.filePath);
+      if (fileStat.isFile()) {
+        return { ...candidate, size: fileStat.size };
+      }
+    } catch {
+      // 该产物没有预压缩文件，继续尝试下一种编码
+    }
+  }
+  return null;
+}
+
 async function handleServeStatic(req, res, pathname) {
   let indexExists = false;
   try {
@@ -699,7 +732,11 @@ async function handleServeStatic(req, res, pathname) {
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = STATIC_MIME_TYPES[ext] || 'application/octet-stream';
-  const content = await fs.readFile(filePath);
+  const precompressed = await findPrecompressedFile(
+    filePath,
+    String(req.headers['accept-encoding'] || ''),
+  );
+  const content = await fs.readFile(precompressed?.filePath ?? filePath);
 
   // Vite 产物带内容哈希，可以长期缓存；HTML 始终回源，保证发版后立刻生效
   let cacheControl = 'public, max-age=3600';
@@ -709,11 +746,18 @@ async function handleServeStatic(req, res, pathname) {
     cacheControl = 'public, max-age=31536000, immutable';
   }
 
-  res.writeHead(200, {
+  const headers = {
     'Content-Type': contentType,
+    'Content-Length': String(content.byteLength),
     'Cache-Control': cacheControl,
+    Vary: 'Accept-Encoding',
     'X-Content-Type-Options': 'nosniff',
-  });
+  };
+  if (precompressed) {
+    headers['Content-Encoding'] = precompressed.encoding;
+  }
+
+  res.writeHead(200, headers);
   res.end(req.method === 'HEAD' ? undefined : content);
 }
 

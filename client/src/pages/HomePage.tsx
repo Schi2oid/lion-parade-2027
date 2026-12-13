@@ -1,11 +1,10 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Html, OrbitControls, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Gift, ListChecks, Music, Sparkles as SparklesIcon, Ticket, Trees } from 'lucide-react';
 import { HangingLantern } from '../components/FestiveDecor';
-import { WarmupProgressModal } from '../components/WarmupProgressModal';
 import {
   EquipPulseEffect,
   FestivePedestal,
@@ -16,6 +15,13 @@ import {
 import { LionAvatar3D } from '../components/three/LionAvatar3D';
 import { useLotteryModalStore } from '../services/lotteryStore';
 import { AvatarConfig } from '../types/avatar';
+
+const loadWarmupProgressModal = () => import('../components/WarmupProgressModal');
+const WarmupProgressModal = lazy(() =>
+  loadWarmupProgressModal().then((module) => ({
+    default: module.WarmupProgressModal,
+  })),
+);
 
 interface ShowcaseChoice {
   id: string;
@@ -904,6 +910,12 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setProgressOpen(true)}
+                onMouseEnter={() => {
+                  void loadWarmupProgressModal();
+                }}
+                onFocus={() => {
+                  void loadWarmupProgressModal();
+                }}
                 className="glass-lacquer inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200/20 px-2.5 py-2.5 text-xs font-semibold text-amber-100/85 transition hover:border-amber-300/55 hover:text-white sm:px-4 sm:text-sm"
               >
                 <ListChecks className="h-3.5 w-3.5 shrink-0 text-amber-300 sm:h-4 sm:w-4" />
@@ -947,10 +959,11 @@ export function HomePage() {
           })}
         </div>
       </div>
-      <WarmupProgressModal
-        open={progressOpen}
-        onClose={() => setProgressOpen(false)}
-      />
+      {progressOpen && (
+        <Suspense fallback={null}>
+          <WarmupProgressModal open onClose={() => setProgressOpen(false)} />
+        </Suspense>
+      )}
     </main>
   );
 }

@@ -11,6 +11,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compressDist } from './compressDist.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const clientRoot = path.resolve(here, '..');
@@ -24,3 +25,13 @@ process.env.TMPDIR = tmpDir;
 
 const { build } = await import('vite');
 await build();
+
+const compressed = compressDist(path.join(clientRoot, 'dist'));
+if (compressed.files > 0) {
+  const mb = (bytes) => (bytes / 1024 / 1024).toFixed(2);
+  console.log(
+    `[compress] ${compressed.files} 个文件：${mb(compressed.sourceBytes)}MB -> br ${mb(
+      compressed.brBytes,
+    )}MB / gz ${mb(compressed.gzBytes)}MB`,
+  );
+}
