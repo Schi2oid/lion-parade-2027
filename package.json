@@ -16,6 +16,8 @@
     "backup": "node scripts/backup.mjs",
     "migrate:local": "node scripts/migrateLocalData.mjs",
     "purge:smoke": "node scripts/purgeSmokeData.mjs",
+    "check:bank": "node scripts/checkGuessSongBank.mjs",
+    "check:audio": "node scripts/checkGuessAudio.mjs",
     "hash-password": "node scripts/hashAdminPassword.mjs",
     "set-password": "node server/scripts/setAdminPassword.mjs"
   },

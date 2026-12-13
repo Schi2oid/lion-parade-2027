@@ -12,6 +12,7 @@ interface MusicPlayerState {
   duration: number;
   attach: (element: HTMLAudioElement) => void;
   detach: () => void;
+  setMuted: (muted: boolean) => void;
   toggleMuted: () => void;
   setPlaying: (playing: boolean) => void;
   setTime: (time: number) => void;
@@ -48,8 +49,7 @@ export const useMusicPlayerStore = create<MusicPlayerState>((set, get) => ({
     set({ isPlaying: false, muted: true });
   },
 
-  toggleMuted: () => {
-    const nextMuted = !get().muted;
+  setMuted: (nextMuted) => {
     set({ muted: nextMuted, failed: false });
     if (!audioElement) return;
 
@@ -60,6 +60,10 @@ export const useMusicPlayerStore = create<MusicPlayerState>((set, get) => ({
         .then(() => set({ isPlaying: true }))
         .catch(() => set({ isPlaying: false }));
     }
+  },
+
+  toggleMuted: () => {
+    get().setMuted(!get().muted);
   },
 
   setPlaying: (playing) => set({ isPlaying: playing }),

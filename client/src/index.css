@@ -169,6 +169,21 @@
   }
 }
 
+@keyframes guess-wave {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-guess-wave {
+  transform-origin: bottom;
+  animation: guess-wave 1.05s ease-in-out infinite;
+}
+
 .animate-choice-pop {
   animation: choice-pop 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

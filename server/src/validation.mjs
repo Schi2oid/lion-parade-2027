@@ -257,7 +257,7 @@ export function validatePhone(raw) {
   return { ok: true, value };
 }
 
-/** 过滤并去重猜歌答案 ID，最多保留 20 个 */
+/** 过滤并去重猜歌答案 ID，最多保留 64 个（线上题库当前 27 题，留出扩展余量） */
 export function normalizeQuizSolvedIds(raw) {
   if (!Array.isArray(raw)) return [];
   const seen = new Set();
@@ -268,7 +268,7 @@ export function normalizeQuizSolvedIds(raw) {
     if (!id || !QUIZ_SOLVED_ID_RE.test(id) || seen.has(id)) continue;
     seen.add(id);
     result.push(id);
-    if (result.length >= 20) break;
+    if (result.length >= 64) break;
   }
   return result;
 }
