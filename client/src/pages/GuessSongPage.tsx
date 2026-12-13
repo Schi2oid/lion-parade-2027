@@ -144,13 +144,6 @@ function FeedbackBanner({ feedback }: { feedback: AnswerFeedback }) {
   );
 }
 
-const MODE_SHORT_HINT: Record<SongModeId, string> = {
-  hear: '听片段猜歌名',
-  voice: 'AI 变音，听旋律猜歌名',
-  reverse: '音频倒放，听轮廓猜歌名',
-  clue: '听伴奏 + 关键词猜歌名',
-};
-
 function pickRandomItem<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
@@ -580,9 +573,6 @@ export function GuessSongPage() {
                   <h2 className="text-base font-extrabold text-amber-50 sm:text-lg">
                     {modeMeta.name}
                   </h2>
-                  <div className="text-[11px] text-amber-100/60">
-                    {MODE_SHORT_HINT[currentQuestion.mode]}
-                  </div>
                 </div>
               </div>
 
@@ -593,6 +583,10 @@ export function GuessSongPage() {
                 </span>
               )}
             </div>
+
+            <p className="mt-3 rounded-2xl border border-amber-200/15 bg-black/30 p-3 text-xs leading-relaxed text-amber-50/90 sm:text-sm">
+              {modeMeta.rule}
+            </p>
 
             <div className="mt-3">
               <QuestionStage
