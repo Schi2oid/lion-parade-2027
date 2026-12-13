@@ -464,7 +464,7 @@ MODULES = [
     {
         "code": "SONG",
         "title": "新年猜歌",
-        "intro": "猜歌玩法：三大玩法 + 12 道音频题 + 称号阶梯 + 晚会曲目许愿池；答对 3 道即可获得最难称号。题库数据在 config/guessSongData.ts，界面文案在 pages/GuessSongPage.tsx，分玩法交互文案在 components/guessSong/，完整题库与线上规则见《线上猜歌题库与规则.md》。",
+        "intro": "猜歌玩法：三大玩法 + 13 道音频题 + 称号阶梯 + 晚会曲目许愿池；答对 3 道即可获得最难称号。题库数据在 config/guessSongData.ts，界面文案在 pages/GuessSongPage.tsx，分玩法交互文案在 components/guessSong/，完整题库与线上规则见《线上猜歌题库与规则.md》。",
         "sections": [
             {
                 "title": "页头与战绩",
@@ -519,10 +519,9 @@ MODULES = [
                 ],
             },
             {
-                "title": "题库（12 题，答案只在答对后展示）",
+                "title": "题库（13 题，答案只在答对后展示）",
                 "items": [
                     ("client/src/config/guessSongData.ts:238", "说爱你", "hear-01 · 蔡依林；01 听音识曲 · 前奏 19.5s"),
-                    ("client/src/config/guessSongData.ts:248", "下雨天", "hear-02 · 南拳妈妈；01 听音识曲 · 前奏 19.5s"),
                     ("client/src/config/guessSongData.ts:258", "浪费", "hear-03 · 林宥嘉；01 听音识曲 · 前奏 15s"),
                     ("client/src/config/guessSongData.ts:278", "指纹", "hear-05 · 杜宣达；01 听音识曲 · 前奏 19.5s"),
                     ("client/src/config/guessSongData.ts:288", "野子", "hear-06 · 苏运莹；01 听音识曲 · 副歌 24s"),
@@ -533,6 +532,8 @@ MODULES = [
                     ("client/src/config/guessSongData.ts:484", "你是我的风景", "reverse-06 · 何洁；02 逆向旋律 · 倒放 15s"),
                     ("client/src/config/guessSongData.ts:511", "想你的365天", "clue-02 · 李玟；03 循迹寻歌 · 伴奏；关键词：久别的思念 / 四季明信片 / 宝莲灯"),
                     ("client/src/config/guessSongData.ts:526", "Hello", "clue-03 · Adele；03 循迹寻歌 · 伴奏；关键词：多年后的歉意 / 电话 / 专辑《25》"),
+                    ("client/src/config/guessSongData.ts:546", "我不难过", "clue-05 · 孙燕姿；03 循迹寻歌 · 伴奏；关键词：分手时的克制 / 说没事却落泪 / 专辑《未完成》"),
+                    ("client/src/config/guessSongData.ts:561", "违背的青春", "clue-06 · 薛之谦；03 循迹寻歌 · 伴奏；关键词：年少的叛逆 / 五颜六色的自行车 / 不易青年"),
                 ],
             },
             {
@@ -1091,7 +1092,7 @@ def render_markdown(total: int, sec_total: int) -> str:
     out.append("## 二、审核重点（建议优先确认）")
     out.append("")
     highlights = [
-        ("猜歌题库已整体换代", "线上猜歌重构为「三大玩法 + 12 道音频题」，03 词曲错位、04 只字寻音只保留在现场，原有 6 道占位题（规则里写答案、音频为空）已全部移除。题库、音频与线上规则见《线上猜歌题库与规则.md》，新增文案集中在 SONG 模块。"),
+        ("猜歌题库已整体换代", "线上猜歌重构为「三大玩法 + 13 道音频题」，03 词曲错位、04 只字寻音只保留在现场，原有 6 道占位题（规则里写答案、音频为空）已全部移除。题库、音频与线上规则见《线上猜歌题库与规则.md》，新增文案集中在 SONG 模块。"),
         ("03/04 只在线下", "线上题库只保留 01 听音识曲、02 逆向旋律、03 循迹寻歌（页面编号 01–03）；02 百变歌声已下线，03 词曲错位与 04 只字寻音依赖演员/主持人，只在晚会现场进行，页面与配图里不应再出现这些入口或说明。"),
         ("海报二维码不可扫", "海报右下「扫码加入 2027 攻城狮游园会」旁的二维码由哈希随机绘制，并非真实二维码；要么换成真二维码，要么改文案（见 POSTER-22）。"),
         ("昵称没有露出", "当前实现出于隐私考虑：广场气泡只显示祝福、海报也不绘制昵称。若活动希望展示昵称，需要同时改数据结构、绘制逻辑与隐私说明（见 PLAZA 模块）。"),
@@ -1116,7 +1117,7 @@ def render_markdown(total: int, sec_total: int) -> str:
         ("client/src/components/BlindBoxModal.tsx", "四步问答流程、出金动画、弹窗按钮", "盲盒弹窗"),
         ("client/src/pages/GuessSongPage.tsx", "猜歌页头、三大玩法选择、题目卡、答题反馈、许愿池、3D 舞台提示", "新年猜歌"),
         ("client/src/components/guessSong/", "分玩法交互文案：关键词与音频播放器", "新年猜歌"),
-        ("client/src/config/guessSongData.ts", "三大玩法名称与规则、12 道题的答案/线索、称号阶梯", "新年猜歌"),
+        ("client/src/config/guessSongData.ts", "三大玩法名称与规则、13 道题的答案/线索、称号阶梯", "新年猜歌"),
         ("client/src/pages/PlazaPage.tsx", "广场 HUD、跟随/显示祝福/换一批、空状态提示", "游园广场"),
         ("client/src/pages/AdminPage.tsx", "后台登录、统计、筛选、审核卡片、弹窗", "管理后台"),
         ("client/src/utils/posterGenerator.ts", "海报全部绘制文字（标题、编号、贺笺、二维码区）", "分享海报"),
