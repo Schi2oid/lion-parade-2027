@@ -4,6 +4,7 @@ export interface LotteryEntry {
   id: string;
   name: string;
   studentId: string;
+  school: string;
   phone: string;
   hasSharePhoto: boolean;
   createdAt: string;
@@ -57,6 +58,7 @@ export interface AdminLotteryRecord {
   id: string;
   name: string;
   studentId: string;
+  school: string;
   phone: string;
   hasSharePhoto: boolean;
   sharePhotoUrl: string | null;
@@ -79,4 +81,6 @@ export interface AdminLotterySummary {
   wishParticipants: number;
   wishTotal: number;
   fullyCompleted: number;
+  /** 各学院报名人数，按人数降序 */
+  schoolDistribution: Array<{ school: string; count: number }>;
 }

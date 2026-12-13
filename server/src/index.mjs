@@ -49,6 +49,7 @@ import {
   validatePersonName,
   validatePhone,
   validatePhotoBuffer,
+  validateSchool,
   validateStudentId,
   validateText,
 } from './validation.mjs';
@@ -162,6 +163,7 @@ function formatLotteryEntryForOwner(entry) {
     id: entry.id,
     name: entry.name,
     studentId: entry.studentId,
+    school: entry.school,
     phone: entry.phone,
     hasSharePhoto: Boolean(entry.sharePhotoFilename),
     createdAt: entry.createdAt,
@@ -268,6 +270,7 @@ async function buildAdminLotteryPayload() {
   let wishParticipants = 0;
   let wishTotal = 0;
   let fullyCompleted = 0;
+  const schoolCounts = new Map();
 
   const items = entries.map((entry) => {
     const avatar =
@@ -311,10 +314,14 @@ async function buildAdminLotteryPayload() {
     }
     if (complete) fullyCompleted += 1;
 
+    const school = entry.school || '未填写';
+    schoolCounts.set(school, (schoolCounts.get(school) ?? 0) + 1);
+
     return {
       id: entry.id,
       name: entry.name,
       studentId: entry.studentId,
+      school: entry.school,
       phone: entry.phone,
       hasSharePhoto,
       sharePhotoUrl: entry.sharePhotoFilename
@@ -354,6 +361,9 @@ async function buildAdminLotteryPayload() {
       wishParticipants,
       wishTotal,
       fullyCompleted,
+      schoolDistribution: [...schoolCounts.entries()]
+        .map(([school, count]) => ({ school, count }))
+        .sort((a, b) => b.count - a.count || a.school.localeCompare(b.school, 'zh')),
     },
     items,
   };
@@ -591,6 +601,10 @@ async function handleCreateLottery(req, res) {
   if (!studentCheck.ok) {
     return sendJson(res, 400, { ok: false, error: studentCheck.message });
   }
+  const schoolCheck = validateSchool(String(formData.get('school') ?? ''));
+  if (!schoolCheck.ok) {
+    return sendJson(res, 400, { ok: false, error: schoolCheck.message });
+  }
   const phoneCheck = validatePhone(String(formData.get('phone') ?? ''));
   if (!phoneCheck.ok) {
     return sendJson(res, 400, { ok: false, error: phoneCheck.message });
@@ -619,6 +633,7 @@ async function handleCreateLottery(req, res) {
     ticketId: readLotteryTicketId(req),
     name: nameCheck.value,
     studentId: studentCheck.value,
+    school: schoolCheck.value,
     phone: phoneCheck.value,
     clientId: readClientId(req),
     lionId: readLionId(req),

@@ -225,6 +225,7 @@ const CLIENT_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const STUDENT_ID_RE = /^[a-zA-Z0-9-]{5,20}$/;
 const PHONE_RE = /^1[3-9]\d{9}$/;
 const PERSON_NAME_RE = /^[\u3400-\u9fffA-Za-z·.\-\s]{2,20}$/;
+const SCHOOL_RE = /^[\u3400-\u9fffA-Za-z0-9·.\-\s()（）]{2,30}$/;
 const QUIZ_SOLVED_ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
 
 /** 浏览器本地匿名标识，用于把许愿、猜歌进度、抽奖报名关联到同一位用户 */
@@ -262,6 +263,19 @@ export function validatePhone(raw) {
     return { ok: false, message: '请输入正确的 11 位中国大陆手机号' };
   }
   return { ok: true, value };
+}
+
+/** 学院：下拉选项或「其他」自填，允许中英文、数字与括号，长度 2–30 */
+export function validateSchool(raw) {
+  const base = validateText(raw, '学院', 30);
+  if (!base.ok) return base;
+  if (!SCHOOL_RE.test(base.value)) {
+    return {
+      ok: false,
+      message: '学院名称仅支持中文、英文、数字与括号，长度为 2–30 个字符',
+    };
+  }
+  return base;
 }
 
 /** 过滤并去重猜歌答案 ID，最多保留 64 个（线上题库当前 27 题，留出扩展余量） */

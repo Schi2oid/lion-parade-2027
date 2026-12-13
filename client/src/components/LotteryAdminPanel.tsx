@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Circle,
   Download,
+  GraduationCap,
   Image as ImageIcon,
   ListMusic,
   Loader2,
@@ -57,6 +58,7 @@ const EMPTY_SUMMARY: AdminLotterySummary = {
   wishParticipants: 0,
   wishTotal: 0,
   fullyCompleted: 0,
+  schoolDistribution: [],
 };
 
 function formatDateTime(iso: string | null): string {
@@ -151,6 +153,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
         const haystack = [
           item.name,
           item.studentId,
+          item.school,
           item.phone,
           item.id,
           item.avatar?.nickname ?? '',
@@ -170,6 +173,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
       '序号',
       '姓名',
       '学号',
+      '学院',
       '手机号',
       '昵称',
       '猜歌答对数',
@@ -186,6 +190,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
       index + 1,
       item.name,
       item.studentId,
+      item.school,
       item.phone,
       item.avatar?.nickname ?? '',
       item.quizSolvedCount,
@@ -243,6 +248,33 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
         ))}
       </div>
 
+      {summary.schoolDistribution.length > 0 && (
+        <div className="rounded-2xl border border-amber-300/20 bg-[#1e050c]/85 px-3.5 py-3 backdrop-blur">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
+              <GraduationCap className="h-3.5 w-3.5 text-amber-300" />
+              学院分布
+            </span>
+            <span className="text-[10px] text-amber-100/45">
+              共 {summary.schoolDistribution.length} 个学院
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {summary.schoolDistribution.map((row) => (
+              <span
+                key={row.school}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-amber-300/25 bg-rose-950/50 px-2 py-1 text-[11px] text-amber-100/85"
+              >
+                <span className="truncate">{row.school}</span>
+                <span className="shrink-0 rounded bg-amber-400/20 px-1 font-mono font-bold text-amber-200">
+                  {row.count}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="rounded-2xl border border-amber-300/20 bg-[#1e050c]/85 p-3.5 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -272,7 +304,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="搜索姓名、学号、手机号、昵称或许愿歌名…"
+                placeholder="搜索姓名、学号、学院、手机号、昵称或许愿歌名…"
                 className="w-full rounded-xl border border-amber-300/25 bg-[#140308] py-2 pl-9 pr-3 text-base text-white placeholder-amber-100/35 outline-none focus:border-amber-300 sm:text-xs"
               />
             </div>
@@ -354,6 +386,9 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-amber-100/60">
                         <span>
                           学号 <span className="font-mono text-amber-100/85">{item.studentId}</span>
+                        </span>
+                        <span>
+                          学院 <span className="font-bold text-amber-100/85">{item.school || '未填写'}</span>
                         </span>
                         <span>
                           手机 <span className="font-mono text-amber-100/85">{item.phone}</span>
