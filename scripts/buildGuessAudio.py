@@ -62,7 +62,6 @@ BANK: list[tuple[str, str, str]] = [
     ("hear-01", "环节一/蔡依林 - 说爱你/1_前奏.flac", "music"),
     ("hear-02", "环节一/南拳妈妈 - 下雨天/1_前奏.flac", "music"),
     ("hear-03", "环节一/林宥嘉 - 浪费/1_前奏.flac", "music"),
-    ("hear-04", "环节一/Camila Cabello _ Young Thug - Havana/1_前奏.flac", "music"),
     ("hear-05", "环节一/杜宣达 - 指纹/1_前奏.flac", "music"),
     ("hear-06", "环节一/苏运莹 - 野子 (Live)/2_副歌.flac", "music"),
     # 02 逆向旋律
@@ -70,13 +69,10 @@ BANK: list[tuple[str, str, str]] = [
     ("reverse-02", "2026新年晚会猜歌 - 15秒倒放（14首）/06 - 突然好想你 - 五月天 - 倒放.mp3", "music"),
     ("reverse-03", "2026新年晚会猜歌 - 15秒倒放（14首）/04 - 天外来物 - 薛之谦 - 倒放.mp3", "music"),
     ("reverse-04", "2026新年晚会猜歌 - 15秒倒放（14首）/10 - 雪落下的声音 - 陆虎 - 倒放.mp3", "music"),
-    ("reverse-05", "2026新年晚会猜歌 - 15秒倒放（14首）/12 - Poker Face - Lady Gaga - 倒放.mp3", "music"),
     ("reverse-06", "2026新年晚会猜歌 - 15秒倒放（14首）/13 - 你是我的风景 - 何洁 - 倒放.mp3", "music"),
     # 03 循迹寻歌（伴奏 + 原曲）
-    ("clue-01-acc", "伴奏片段/02 - 爱笑的眼睛 - 林俊杰版 - 伴奏.wav", "music"),
     ("clue-02-acc", "伴奏片段/09 - 想你的365天 - CoCo李玟 - 伴奏.wav", "music"),
     ("clue-03-acc", "伴奏片段/14 - Hello - Adele - 伴奏.wav", "music"),
-    ("clue-04-acc", "伴奏片段/03 - 巴拉莱卡（The Rod） - 门尼 - 伴奏.wav", "music"),
 ]
 
 # 只解压倒放与伴奏两组（「逐字抢答」保留在线下环节，不进入线上题库）

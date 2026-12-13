@@ -182,16 +182,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     revealNote: '林宥嘉式的隐忍，前奏一起就知道要心碎了。',
   },
   {
-    id: 'hear-04',
-    mode: 'hear',
-    answer: 'Havana',
-    artist: 'Camila Cabello',
-    acceptedAnswers: ['havana', '哈瓦那'],
-    audioUrl: `${AUDIO_BASE}/hear-04.mp3`,
-    clipLabel: '前奏片段',
-    revealNote: '拉丁钢琴前奏，Havana ooh na na。',
-  },
-  {
     id: 'hear-05',
     mode: 'hear',
     answer: '指纹',
@@ -254,16 +244,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
     revealNote: '《雪落下的声音》倒放，像雪从地上飞回天空。',
   },
   {
-    id: 'reverse-05',
-    mode: 'reverse',
-    answer: 'Poker Face',
-    artist: 'Lady Gaga',
-    acceptedAnswers: ['poker face', 'pokerface'],
-    audioUrl: `${AUDIO_BASE}/reverse-05.mp3`,
-    clipLabel: '倒放片段',
-    revealNote: 'Lady Gaga《Poker Face》，节奏倒着打还是那个劲儿。',
-  },
-  {
     id: 'reverse-06',
     mode: 'reverse',
     answer: '你是我的风景',
@@ -275,20 +255,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
   },
 
   // ------------------------------------------------------------ 03 循迹寻歌
-  {
-    id: 'clue-01',
-    mode: 'clue',
-    answer: '爱笑的眼睛',
-    artist: '徐若瑄',
-    acceptedAnswers: ['爱笑的眼睛'],
-    accompanimentUrl: `${AUDIO_BASE}/clue-01-acc.mp3`,
-    keywords: [
-      '失恋后的释然',
-      '藏不住秘密的镜子',
-      '林俊杰作曲、徐若瑄原唱',
-    ],
-    revealNote: '《爱笑的眼睛》，林俊杰作曲、徐若瑄原唱。',
-  },
   {
     id: 'clue-02',
     mode: 'clue',
@@ -316,20 +282,6 @@ export const GUESS_SONG_QUESTIONS: SongQuestion[] = [
       'Adele《25》',
     ],
     revealNote: 'Adele《Hello》，收录于 2015 年专辑《25》。',
-  },
-  {
-    id: 'clue-04',
-    mode: 'clue',
-    answer: '巴拉莱卡（The Rod）',
-    artist: '门尼',
-    acceptedAnswers: ['巴拉莱卡', 'the rod', '巴拉莱卡 the rod', '巴拉莱卡（the rod）'],
-    accompanimentUrl: `${AUDIO_BASE}/clue-04-acc.mp3`,
-    keywords: [
-      '童年的阴影',
-      '风雪和壁炉',
-      '俄罗斯三角拨弦琴',
-    ],
-    revealNote: '门尼《巴拉莱卡（The Rod）》，名字来自俄罗斯三角拨弦琴。',
   },
 ];
 
