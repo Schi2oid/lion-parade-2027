@@ -5,10 +5,16 @@
 用法：
     python scripts/buildGuessAudio.py "D:\\path\\to\\解压后的素材目录"
 
+    # 只重建部分音频（例如只替换「AI 变音」这一轮的片段，不必解压环节三两个包）
+    python scripts/buildGuessAudio.py "<素材目录>" voice-01 voice-02 voice-03 voice-04 voice-05
+
 素材目录需包含（与晚会对接包一致）：
-    环节一/<歌名>/1_前奏.flac | 2_副歌.flac | 3_副歌_AI变音.wav
+    环节一/<歌名>/1_前奏.flac | 2_副歌.flac | <歌名>_ai.mp3
     环节三/2026新年晚会猜歌 - 15秒伴奏与原曲.zip
     环节三/2026新年晚会猜歌 - 15秒倒放（14首）.zip
+
+其中 AI 变音素材有新旧两种命名：早期包为 3_副歌_AI变音.wav，
+新版包改为 <歌名/拼音>_ai.mp3（320kbps mp3，时长与旧版一致）。
 
 （环节二「词曲错位」与环节三 Part 1「逐字抢答」保留在线下舞台，线上题库不使用。）
 
@@ -63,10 +69,10 @@ BANK: list[tuple[str, str, str]] = [
     ("hear-06", "环节一/苏运莹 - 野子 (Live)/2_副歌.flac", "music"),
     # 02 百变歌声
     ("voice-01", "环节一/单依纯 - 想你时风起/3_副歌_AI变音.wav", "music"),
-    ("voice-02", "环节一/袁娅维TIA RAY - 旅行中忘记/3_副歌_AI变音.wav", "music"),
-    ("voice-03", "环节一/福禄寿FloruitShow - 我用什么把你留住 (Live)/3_副歌_AI变音.wav", "music"),
-    ("voice-04", "环节一/Justin Bieber _ Nicki Minaj - Beauty And A Beat/3_副歌_AI变音.wav", "music"),
-    ("voice-05", "环节一/If I Ain't Got You/3_副歌_AI变音.wav", "music"),
+    ("voice-02", "环节一/袁娅维TIA RAY - 旅行中忘记/旅途中忘记_ai.mp3", "music"),
+    ("voice-03", "环节一/福禄寿FloruitShow - 我用什么把你留住 (Live)/福禄寿_ai.mp3", "music"),
+    ("voice-04", "环节一/Justin Bieber _ Nicki Minaj - Beauty And A Beat/Beautyandabeat_ai.mp3", "music"),
+    ("voice-05", "环节一/If I Ain't Got You/ifIain'tgotyou_ai.mp3", "music"),
     # 05 逆向旋律
     ("reverse-01", "2026新年晚会猜歌 - 15秒倒放（14首）/05 - 童话 - 光良 - 倒放.mp3", "music"),
     ("reverse-02", "2026新年晚会猜歌 - 15秒倒放（14首）/06 - 突然好想你 - 五月天 - 倒放.mp3", "music"),
@@ -175,10 +181,17 @@ def main() -> None:
     except Exception:
         pass
     if len(sys.argv) < 2:
-        sys.exit("用法: python scripts/buildGuessAudio.py <素材目录>")
+        sys.exit("用法: python scripts/buildGuessAudio.py <素材目录> [输出名 ...]")
     source = Path(sys.argv[1]).resolve()
     if not source.exists():
         sys.exit(f"素材目录不存在: {source}")
+
+    # 可选的输出名列表：只重建这几项，其余保持不动
+    wanted = sys.argv[2:]
+    unknown = set(wanted) - {name for name, _rel, _kind in BANK}
+    if unknown:
+        sys.exit(f"未知的输出名: {', '.join(sorted(unknown))}")
+    selected = [row for row in BANK if not wanted or row[0] in wanted]
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rows: list[str] = []
@@ -187,9 +200,11 @@ def main() -> None:
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True, exist_ok=True)
-    extract_environment(source, work)
+    # 只有选中项需要环节三素材时才解压，方便单独替换环节一的片段
+    if any(not rel.startswith("环节一/") for _name, rel, _kind in selected):
+        extract_environment(source, work)
 
-    for name, rel, _kind in BANK:
+    for name, rel, _kind in selected:
         src = source / rel
         if not src.exists():
             # 环节三解压后的文件放在临时目录
@@ -201,9 +216,10 @@ def main() -> None:
         rows.append(f"{name}\t{meta['duration']}s\t{meta['bytes']}B\t{rel}")
 
     report = "\n".join(rows)
-    # 映射表含答案与素材出处，不放进 public 目录（避免剧透）
-    manifest = ROOT / ".build-tmp" / "guess-audio-manifest.txt"
-    manifest.write_text(report + "\n", encoding="utf-8")
+    if not wanted:
+        # 映射表含答案与素材出处，不放进 public 目录（避免剧透）
+        manifest = ROOT / ".build-tmp" / "guess-audio-manifest.txt"
+        manifest.write_text(report + "\n", encoding="utf-8")
 
     total = sum(p.stat().st_size for p in OUT_DIR.glob("*.mp3"))
     print(report)
