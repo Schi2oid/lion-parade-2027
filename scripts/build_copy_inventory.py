@@ -348,7 +348,7 @@ MODULES = [
             {
                 "title": "年度气运词与称号模板（跨页面复用）",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:668", "「{气运词}」{性格词1} · {性格词2} · 2027 攻城狮", "年度称号拼接模板：海报锦带、工坊出金横幅、盲盒称号共用；性格词来自 3 道问答"),
+                    ("client/src/config/avatarOptions.ts:708", "「{气运词}」{性格词1} · {性格词2} · 2027 攻城狮", "年度称号拼接模板：海报锦带、工坊出金横幅、盲盒称号共用；性格词来自 3 道问答"),
                     ("client/src/utils/quizResolver.ts:27", "鸿运满格、福气加倍、万事顺意、岁岁欢喜、喜乐常伴、星光护体、金光锦鲤、步步生花", "答题路径的气运词池（8 个），决定出金横幅与海报气运签"),
                     ("client/src/utils/nicknameHash.ts:13", "鸿运满格、星光护体、万事顺意、喜乐常伴、福气加倍、岁岁欢喜", "昵称哈希路径的气运词池（6 个），与上一套部分重合但顺序不同"),
                 ],
@@ -363,88 +363,100 @@ MODULES = [
             {
                 "title": "① 时间（9 句，可作为句子开头）",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:482", "新的一年，", "通用开场"),
-                    ("client/src/config/avatarOptions.ts:483", "叮！2027 已到账，", "网络感开场"),
-                    ("client/src/config/avatarOptions.ts:484", "烟花炸响的那一刻，", "画面感开场"),
-                    ("client/src/config/avatarOptions.ts:485", "钟声一响，好运开张，", "押韵开场"),
-                    ("client/src/config/avatarOptions.ts:486", "跨年倒数 3、2、1，", "倒计时开场"),
-                    ("client/src/config/avatarOptions.ts:487", "在攻城狮游园会的今天，", "活动专属开场"),
-                    ("client/src/config/avatarOptions.ts:488", "春信寄未名，丁未启华章，", "晚会主题句开场"),
-                    ("client/src/config/avatarOptions.ts:489", "趁着晚会的热闹劲儿，", "晚会现场开场"),
-                    ("client/src/config/avatarOptions.ts:490", "期末周来临，", "校园梗开场"),
+                    ("client/src/config/avatarOptions.ts:510", "新年伊始，", "通用开场"),
+                    ("client/src/config/avatarOptions.ts:511", "叮！2027 已到账，", "网络感开场"),
+                    ("client/src/config/avatarOptions.ts:512", "烟花绽放，鞭炮炸响，", "画面感开场"),
+                    ("client/src/config/avatarOptions.ts:513", "出发，", "短句开场，节奏轻快"),
+                    ("client/src/config/avatarOptions.ts:514", "跨年倒数 3、2、1，", "倒计时开场"),
+                    ("client/src/config/avatarOptions.ts:515", "见证攻城狮漫步游园会的时光，", "活动专属开场"),
+                    ("client/src/config/avatarOptions.ts:516", "遥寄春信，亲启华章，", "晚会主题句开场"),
+                    ("client/src/config/avatarOptions.ts:517", "岁末晚宴，高朋满座，", "晚会现场开场"),
+                    ("client/src/config/avatarOptions.ts:518", "期末周如约而至，", "校园梗开场"),
                 ],
             },
             {
                 "title": "② 人物（6 句）",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:494", "祝自己", "自我祝福"),
-                    ("client/src/config/avatarOptions.ts:495", "祝家人", "家人祝福"),
-                    ("client/src/config/avatarOptions.ts:496", "祝同学", "同学祝福"),
-                    ("client/src/config/avatarOptions.ts:497", "祝室友", "室友祝福"),
-                    ("client/src/config/avatarOptions.ts:498", "祝朋友", "朋友祝福"),
-                    ("client/src/config/avatarOptions.ts:499", "祝心里的那个人", "含蓄表白向"),
+                    ("client/src/config/avatarOptions.ts:522", "祝自己", "自我祝福"),
+                    ("client/src/config/avatarOptions.ts:523", "祝家人", "家人祝福"),
+                    ("client/src/config/avatarOptions.ts:524", "祝同学", "同学祝福"),
+                    ("client/src/config/avatarOptions.ts:525", "祝室友", "室友祝福"),
+                    ("client/src/config/avatarOptions.ts:526", "祝朋友", "朋友祝福"),
+                    ("client/src/config/avatarOptions.ts:527", "祝心里的那个人", "含蓄表白向"),
                 ],
             },
             {
                 "title": "③ 祝福主题（6 类）",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:512", "好运", "图标 🍀，含 3 句祝福"),
-                    ("client/src/config/avatarOptions.ts:522", "学业", "图标 📚，含 5 句祝福"),
-                    ("client/src/config/avatarOptions.ts:534", "健康作息", "图标 💪，含 3 句祝福"),
-                    ("client/src/config/avatarOptions.ts:544", "爱情友情", "图标 💕，含 3 句祝福"),
-                    ("client/src/config/avatarOptions.ts:554", "吃喝玩乐", "图标 🎮，含 4 句祝福"),
-                    ("client/src/config/avatarOptions.ts:565", "未来可期", "图标 🚀，含 3 句祝福"),
+                    ("client/src/config/avatarOptions.ts:540", "好运", "图标 🍀，含 4 句祝福"),
+                    ("client/src/config/avatarOptions.ts:551", "学业", "图标 📚，含 7 句祝福"),
+                    ("client/src/config/avatarOptions.ts:565", "健康作息", "图标 💪，含 5 句祝福"),
+                    ("client/src/config/avatarOptions.ts:577", "爱情友情", "图标 💕，含 3 句祝福"),
+                    ("client/src/config/avatarOptions.ts:587", "吃喝玩乐", "图标 🎮，含 4 句祝福"),
+                    ("client/src/config/avatarOptions.ts:598", "未来可期", "图标 🚀，含 10 句祝福"),
                 ],
             },
             {
                 "title": "③ 祝福句库 · 好运",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:515", "选课手速拉满，想上的课全都抢到！", "校园选课梗"),
-                    ("client/src/config/avatarOptions.ts:516", "锦鲤附体，今晚抽奖必中特等奖！", "晚会抽奖梗"),
-                    ("client/src/config/avatarOptions.ts:517", "万事胜意，所求皆如愿，所行皆坦途！", "通用吉祥话"),
+                    ("client/src/config/avatarOptions.ts:543", "选课手速拉满，想上的课全都如愿抢到！", "校园选课梗"),
+                    ("client/src/config/avatarOptions.ts:544", "幸运锦鲤附体，今晚奖品尽数纳入囊中！", "晚会抽奖梗"),
+                    ("client/src/config/avatarOptions.ts:545", "万事胜意，所求皆如愿，所行皆坦途！", "通用吉祥话"),
+                    ("client/src/config/avatarOptions.ts:546", "的希望有希望！", "承接「祝XX」读作「祝XX的希望有希望！」；句首「的」不能删"),
                 ],
             },
             {
                 "title": "③ 祝福句库 · 学业",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:525", "期末门门高分，挂科永远绕道走！", "期末梗"),
-                    ("client/src/config/avatarOptions.ts:526", "复习全押中，考的都会，蒙的全对！", "考试梗"),
-                    ("client/src/config/avatarOptions.ts:527", "绩点一路飙升，奖学金稳稳到手！", "绩点/奖学金"),
-                    ("client/src/config/avatarOptions.ts:528", "四六级一次过，口语流利到飞起！", "四六级"),
-                    ("client/src/config/avatarOptions.ts:529", "代码零 Bug，大作业一次跑通！", "程序员梗"),
+                    ("client/src/config/avatarOptions.ts:554", "期末门门高分，挂科永远绕道走！", "期末梗"),
+                    ("client/src/config/avatarOptions.ts:555", "复习全押中，考的都会，蒙的全对！", "考试梗"),
+                    ("client/src/config/avatarOptions.ts:556", "绩点一路飙升，奖学金稳稳到手！", "绩点/奖学金"),
+                    ("client/src/config/avatarOptions.ts:557", "四六级一次过，口语流利到飞起！", "四六级"),
+                    ("client/src/config/avatarOptions.ts:558", "代码零 Bug，大作业一次跑通！", "程序员梗"),
+                    ("client/src/config/avatarOptions.ts:559", "径行直遂，青云万里！", "文言升学祝福"),
+                    ("client/src/config/avatarOptions.ts:560", "低头赶路，敬事如仪～", "结尾为全角波浪号，语气轻松"),
                 ],
             },
             {
                 "title": "③ 祝福句库 · 健康作息",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:537", "早八不迟到，起床不困难！", "早八梗"),
-                    ("client/src/config/avatarOptions.ts:538", "熬夜少一点，头发多一点！", "熬夜掉发梗"),
-                    ("client/src/config/avatarOptions.ts:539", "身体倍儿棒，体测长跑轻松跑完！", "体测梗"),
+                    ("client/src/config/avatarOptions.ts:568", "早八不迟到，起床不困难！", "早八梗"),
+                    ("client/src/config/avatarOptions.ts:569", "熬夜少一点，头发多一点！", "熬夜掉发梗"),
+                    ("client/src/config/avatarOptions.ts:570", "体测长跑轻松跑完！", "体测梗；原句首「身体倍儿棒」已独立成句"),
+                    ("client/src/config/avatarOptions.ts:571", "身体倍儿棒，吃嘛嘛香！", "生活化吉祥话"),
+                    ("client/src/config/avatarOptions.ts:572", "平安喜乐，万事胜意！", "通用吉祥话"),
                 ],
             },
             {
                 "title": "③ 祝福句库 · 爱情友情",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:547", "脱单成功，甜甜的恋爱从天而降！", "脱单"),
-                    ("client/src/config/avatarOptions.ts:548", "和好朋友一起，把大学过成青春电影！", "友情"),
-                    ("client/src/config/avatarOptions.ts:549", "宿舍永远和睦，夜聊永远有话题！", "宿舍生活"),
+                    ("client/src/config/avatarOptions.ts:580", "脱单成功，甜甜的恋爱从天而降！", "脱单"),
+                    ("client/src/config/avatarOptions.ts:581", "和好朋友一起，把大学过成青春电影！", "友情"),
+                    ("client/src/config/avatarOptions.ts:582", "宿舍永远和睦，夜聊永远有话题！", "宿舍生活"),
                 ],
             },
             {
                 "title": "③ 祝福句库 · 吃喝玩乐",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:557", "吃遍食堂每个窗口都不长肉！", "食堂梗"),
-                    ("client/src/config/avatarOptions.ts:558", "快乐像奶茶一样，永远全糖加满！", "奶茶梗"),
-                    ("client/src/config/avatarOptions.ts:559", "游戏连胜，抽卡必出金！", "游戏梗"),
-                    ("client/src/config/avatarOptions.ts:560", "考完就放飞，寒假想去哪就去哪！", "寒假"),
+                    ("client/src/config/avatarOptions.ts:590", "吃遍食堂每个窗口，沉浸享受永不长肉！", "食堂梗"),
+                    ("client/src/config/avatarOptions.ts:591", "百事可乐，全糖去冰！", "饮品梗，兼「百事可乐」双关"),
+                    ("client/src/config/avatarOptions.ts:592", "游戏一直连胜，抽卡必定出金！", "游戏梗"),
+                    ("client/src/config/avatarOptions.ts:593", "轻松考完期末周，寒假旅行go、go、go！", "寒假；含英文与顿号"),
                 ],
             },
             {
                 "title": "③ 祝福句库 · 未来可期",
                 "items": [
-                    ("client/src/config/avatarOptions.ts:568", "保研、考研、出国、实习，全都心想事成！", "升学就业"),
-                    ("client/src/config/avatarOptions.ts:569", "灵感爆棚，比赛项目一路拿奖！", "竞赛"),
-                    ("client/src/config/avatarOptions.ts:570", "勇敢去闯，在最好的年纪闪闪发光！", "青春向"),
+                    ("client/src/config/avatarOptions.ts:601", "保研顺利，深造专攻！", "保研"),
+                    ("client/src/config/avatarOptions.ts:602", "考研夺魁，扶摇直上！", "考研"),
+                    ("client/src/config/avatarOptions.ts:603", "留学交换，学有所成！", "留学"),
+                    ("client/src/config/avatarOptions.ts:604", "实习佳绩，学以致用！", "实习"),
+                    ("client/src/config/avatarOptions.ts:605", "竞赛出彩，一路拿奖！", "竞赛"),
+                    ("client/src/config/avatarOptions.ts:606", "论文登刊，学术长青！", "学术"),
+                    ("client/src/config/avatarOptions.ts:607", "到新的爱与新的喧嚣中去！", "青春向"),
+                    ("client/src/config/avatarOptions.ts:608", "不卑不亢，不虚此行！", "青春向"),
+                    ("client/src/config/avatarOptions.ts:609", "少年意气，绝不凋落！", "青春向"),
+                    ("client/src/config/avatarOptions.ts:610", "永远拥有生活的天赋，拥有它的荣耀、勇气、耐心和光芒！", "最长句（26 字）；与最长的时间段拼接后 47 字，仍在上限 50 内"),
                 ],
             },
         ],
@@ -925,15 +937,15 @@ MODULES = [
     {
         "code": "NICK",
         "title": "随机昵称词池",
-        "intro": "「随机」昵称由 4 个词池组合生成：场景 + 连接符 + 风格 + 主语，共 105 × 2 × 105 × 120 ≈ 264.6 万种组合。词池只影响随机结果，不直接作为固定文案展示。",
+        "intro": "「随机」昵称由 4 个词池组合生成：场景 + 连接符 + 风格 + 主语，共 89 × 96 × 126 × 2 ≈ 215.3 万种组合。词池只影响随机结果，不直接作为固定文案展示。",
         "sections": [
             {
                 "title": "四个词池（client/src/utils/randomNickname.ts）",
                 "items": [
-                    ("client/src/utils/randomNickname.ts:7", "跨年、新春、迎春、贺岁、除夕、零点、初雪、烟火、灯火、星河、银河、极光、晚风、清风、流光、暮色、朝霞、晨光、星夜、月色、燕园、未名、博雅、春风、暖冬、瑞雪、红灯、金箔、祥云、锦绣、福运、鸿运、吉星、桃源、云端、逐风、踏云、御风、星际、赛博、量子、光年、奇迹、魔法、奇幻、童话、元宵、盛世、华灯、冰糖、琥珀、琉璃、赤焰、绯红、鎏金、碎金、暖阳、微风、晴空、碧海、苍穹、深空、漫游、炽热、明月、星芒、霜华、玉露、松间、竹影、花间、灯下、湖畔、檐下、山海、千灯、万象、繁星、微光、破晓、拂晓、日暮、仲冬、早春、新岁、嘉年、招财、满福、顺遂、如意、欢喜、长安、星辰、云海、天际、月光、春宵、烟霞、紫霞、红梅、青岚、晴雪、晴岚、金桂、灯海", "场景 / 氛围修饰词，共 105 个"),
-                    ("client/src/utils/randomNickname.ts:21", "暴走、软萌、超甜、酷飒、呆萌、迷糊、闪亮、发光、满格、快乐、自由、温柔、热烈、元气、蓬松、香甜、微醺、轻盈、灵动、飒爽、傲娇、憨憨、皮皮、乖巧、机智、全能、无敌、幸运、欧皇、锦鲤、学霸、卷王、摸鱼、躺赢、干饭、熬夜、早八、蹦迪、追风、冲浪、起飞、暴富、发财、顺心、开挂、满分、全糖、少冰、奶盖、芋泥、芝士、抹茶、焦糖、蜜桃、青提、草莓、芒果、椰椰、橘子、柠檬、桂花、梅子、红豆、栗子、曲奇、布丁、泡泡、棉花、云朵、毛绒、丝绒、冰晶、星尘、闪电、火箭、飞驰、摇摆、蹦跳、漫步、微笑、眨眼、害羞、期待、惊喜、沉思、优雅、从容、潇洒、拉风、高能、炫彩、璀璨、软糯、酥脆、滚烫、暖呼、清甜、飒气、俏皮、鲜活、甜酷、松弛、雀跃、明媚、炽烈", "性格 / 风格修饰词，共 105 个"),
-                    ("client/src/utils/randomNickname.ts:35", "小狮子、攻城狮、二进雉、小锦鲤、小老虎、小奶猫、小橘猫、柴犬、小企鹅、小熊猫、小狐狸、小兔子、小海豹、小恐龙、小浣熊、小刺猬、小水獭、小考拉、小羊驼、小仓鼠、小柯基、小柴犬、小飞象、小鲸鱼、小海豚、小火龙、独角兽、小精灵、小巫师、魔法师、宇航员、领航员、飞行员、探险家、旅行者、梦想家、发明家、建筑师、工程师、程序员、设计师、艺术家、音乐家、写诗人、吟游者、追光者、逐梦人、守夜人、点灯人、许愿官、倒数官、巡游官、气氛组、大赢家、滑板手、吉他手、鼓手、主唱、舞林王、蹦迪王、干饭王、糖葫芦、烤冷面、煎饼侠、奶茶控、咖啡师、甜品师、小笼包、汤圆、饺子、年糕、蛋挞、泡芙、可颂、麻薯、团子、软糖、布朗尼、小星星、小月亮、小太阳、小彗星、小流星、小彩云、小灯笼、小烟花、小福星、小财神、小福娃、小状元、小书生、小侠客、小剑客、小骑士、小船长、小队长、小团长、小班长、小学长、小学姐、小萌新、小伙伴、小天才、小机灵、小迷糊、小可爱、小甜心、小宇宙、小星球、小火箭、小飞船、小风车、小纸鹤、小铃铛、小风铃、小嫩芽、小花朵、小雪人、小福狮、招财狮", "主语 / 身份词，共 120 个"),
-                    ("client/src/utils/randomNickname.ts:50", "（空串）、的", "连接符：不加连接词，或加「的」；位于风格词与主语之间"),
+                    ("client/src/utils/randomNickname.ts:7", "跨年、新春、迎春、贺岁、除夕、零点、初雪、烟火、银河、极光、清风、流光、暮色、朝霞、晨光、星夜、月色、燕园、未名、博雅、暖冬、瑞雪、红灯、金箔、祥云、锦绣、福运、鸿运、吉星、桃源、云端、逐风、踏云、御风、星际、赛博、量子、奇迹、魔法、奇幻、童话、盛世、华灯、冰糖、琥珀、琉璃、赤焰、绯红、鎏金、碎金、碧海、苍穹、深空、漫游、炽热、明月、星芒、霜华、玉露、松间、竹影、花间、灯下、湖畔、拂晓、日暮、仲冬、早春、新岁、嘉年、招财、满福、顺遂、如意、欢喜、长安、星辰、云海、天际、月光、春宵、烟霞、紫霞、红梅、青岚、晴雪、晴岚、灯海、花海", "场景 / 氛围修饰词，共 89 个"),
+                    ("client/src/utils/randomNickname.ts:19", "暴走、软萌、超甜、酷飒、呆萌、迷糊、闪亮、发光、满格、快乐、自由、温柔、热烈、元气、蓬松、香甜、微醺、轻盈、灵动、飒爽、傲娇、憨憨、皮皮、乖巧、机智、全能、无敌、幸运、欧皇、锦鲤、学霸、卷王、摸鱼、躺赢、干饭、熬夜、早八、蹦迪、追风、冲浪、起飞、暴富、发财、顺心、满分、全糖、少冰、奶盖、芋泥、芝士、抹茶、焦糖、蜜桃、青提、草莓、芒果、椰椰、橘子、柠檬、梅子、红豆、栗子、曲奇、布丁、毛绒、冰晶、星尘、闪电、摇摆、蹦跳、漫步、微笑、害羞、沉思、优雅、从容、潇洒、高能、炫彩、璀璨、软糯、酥脆、滚烫、暖呼、清甜、飒气、俏皮、鲜活、甜酷、松弛、雀跃、明媚、炽烈、朋克、蒸汽、团圆", "性格 / 风格修饰词，共 96 个"),
+                    ("client/src/utils/randomNickname.ts:32", "小狮子、攻城狮、二进雉、小锦鲤、小老虎、小奶猫、小橘猫、柴犬、小企鹅、小熊猫、小狐狸、小兔子、小海豹、小恐龙、小浣熊、小刺猬、小水獭、小考拉、小羊驼、小仓鼠、小柯基、小柴犬、小飞象、小鲸鱼、小海豚、小火龙、独角兽、小精灵、小巫师、小矮人、魔法师、宇航员、领航员、飞行员、探险家、旅行者、梦想家、发明家、建筑师、工程师、程序员、设计师、艺术家、音乐家、写诗人、吟游者、追光者、逐梦人、守夜人、点灯人、许愿者、倒数官、气氛组、大赢家、滑板手、键盘手、贝斯手、吉他手、鼓手、主唱、蹦迪王、干饭王、糖葫芦、烤冷面、煎饼侠、奶茶控、咖啡师、小笼包、甜甜圈、小汤圆、小饺子、小年糕、超长蛋挞、小泡芙、小可颂、小麻薯、小团子、小软糖、布朗尼、小星星、小月亮、小太阳、小彗星、流星雨、小彩云、小灯笼、小烟花、小福星、小财神、小福娃、小状元、小书生、大侠客、小骑士、大魔王、小船长、小队长、小团长、小班长、小学长、小学姐、小萌新、小伙伴、小天才、大聪明、小机灵、小迷糊、小可爱、小甜心、小宇宙、小星球、大火箭、小飞船、小风车、千纸鹤、小铃铛、小风铃、小嫩芽、小花朵、小雪人、小福狮、招财狮、大鞭炮、春联、小年兽、电子羊", "主语 / 身份词，共 126 个（源清单中「小烟花」重复一次，已去重）"),
+                    ("client/src/utils/randomNickname.ts:48", "（空串）、的", "连接符：不加连接词，或加「的」；位于风格词与主语之间"),
                 ],
             },
         ],
@@ -957,9 +969,9 @@ SKIP_VERIFY_LOCS = {
     "client/src/utils/quizResolver.ts:27",
     "client/src/utils/nicknameHash.ts:13",
     "client/src/utils/randomNickname.ts:7",
-    "client/src/utils/randomNickname.ts:21",
-    "client/src/utils/randomNickname.ts:35",
-    "client/src/utils/randomNickname.ts:50",
+    "client/src/utils/randomNickname.ts:19",
+    "client/src/utils/randomNickname.ts:32",
+    "client/src/utils/randomNickname.ts:48",
 }
 
 
@@ -1118,7 +1130,7 @@ def render_markdown(total: int, sec_total: int) -> str:
     for path, content, scope in entries:
         out.append(f"| `{path}` | {content} | {scope} |")
     out.append("")
-    out.append("> 温馨提示：像「春信寄未名 丁未启华章」这类主题句在海报、猜歌页、盲盒弹窗、祝福词库中多处复用，改动时请全库搜索，避免只改一处。")
+    out.append("> 温馨提示：像「春信寄未名 丁未启华章」这类主题句仍用于海报、猜歌页与盲盒弹窗，而祝福词库已改为「遥寄春信，亲启华章」；改动时请全库搜索，避免只改一处。")
     out.append("")
 
     out.append("## 四、模块导航")
@@ -1241,7 +1253,7 @@ def render_xlsx(path: Path, total: int, sec_total: int):
     note_lines = [
         ("2027 攻城狮游园会 · 全站文案审核表", True),
         ("", False),
-        ("生成时间：2026-12-11", False),
+        ("生成时间：2026-12-13", False),
         (f"条目总数：{total} 条，覆盖 {len(MODULES)} 个模块、{sec_total} 个小节。", False),
         ("", False),
         ("使用方法：", True),
