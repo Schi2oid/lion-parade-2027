@@ -642,7 +642,7 @@ export function LotteryModal() {
                   参与抽奖即可加入新年好礼抽奖池
                 </div>
                 <p className="mt-1">
-                  姓名、学号与手机号仅用于晚会抽奖、领奖核验与必要联系，不会公开展示。朋友圈集赞截图
+                  姓名、学号与手机号仅用于晚会预热活动抽奖、领奖核验与必要联系，不会公开展示。朋友圈集赞截图
                   仅管理员可见，可先报名、稍后补传。
                 </p>
                 <p className="mt-1 font-semibold text-amber-200/75">
