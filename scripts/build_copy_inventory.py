@@ -572,7 +572,7 @@ MODULES = [
             {
                 "title": "顶部状态与操作",
                 "items": [
-                    ("client/src/pages/PlazaPage.tsx:599", "2027 燕园新年游园广场", "左上角场景标题"),
+                    ("client/src/pages/PlazaPage.tsx:599", "2027 信科游园广场", "左上角场景标题"),
                     ("client/src/pages/PlazaPage.tsx:602", "{N} 只游园中", "同屏数量胶囊（上限 18 只）"),
                     ("client/src/pages/PlazaPage.tsx:456", "跟随我的狮", "进入跟随视角按钮"),
                     ("client/src/pages/PlazaPage.tsx:456", "退出跟随", "跟随中再次点击的按钮文案"),
