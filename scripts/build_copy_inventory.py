@@ -542,7 +542,7 @@ MODULES = [
                     ("client/src/pages/GuessSongPage.tsx:768", "晚会曲目许愿池", "许愿池卡片标题"),
                     ("client/src/pages/GuessSongPage.tsx:776", "想在现场听到哪首歌？许愿结果会进入晚会曲目池", "许愿池副标题"),
                     ("client/src/pages/GuessSongPage.tsx:788", "许愿曲目名称（必填）", "曲名输入框占位（上限 40 字）"),
-                    ("client/src/pages/GuessSongPage.tsx:797", "歌手 / 原唱（选填）", "歌手输入框占位（上限 30 字）"),
+                    ("client/src/pages/GuessSongPage.tsx:797", "歌手 / 原唱（必填）", "歌手输入框占位（上限 30 字，必填）"),
                     ("client/src/pages/GuessSongPage.tsx:809", "想听的原因或舞台许愿（选填）", "寄语输入框占位（上限 80 字）"),
                     ("client/src/pages/GuessSongPage.tsx:818", "投入许愿池", "提交按钮"),
                     ("client/src/pages/GuessSongPage.tsx:818", "提交中...", "提交中按钮文案"),
