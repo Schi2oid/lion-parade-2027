@@ -538,14 +538,11 @@ async function handleCreateSongWish(req, res) {
     return sendJson(res, 400, { ok: false, error: songCheck.message });
   }
 
-  let artist = '';
-  if (rawArtist.trim()) {
-    const artistCheck = validateText(rawArtist, '歌手/原唱', 30);
-    if (!artistCheck.ok) {
-      return sendJson(res, 400, { ok: false, error: artistCheck.message });
-    }
-    artist = artistCheck.value;
+  const artistCheck = validateText(rawArtist, '歌手/原唱', 30);
+  if (!artistCheck.ok) {
+    return sendJson(res, 400, { ok: false, error: artistCheck.message });
   }
+  const artist = artistCheck.value;
 
   let note = '';
   if (rawNote.trim()) {

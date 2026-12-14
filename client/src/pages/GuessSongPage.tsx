@@ -343,8 +343,13 @@ export function GuessSongPage() {
   const handleSubmitWish = async (event: FormEvent) => {
     event.preventDefault();
     const songName = wishSongName.trim();
+    const artist = wishArtist.trim();
     if (!songName) {
       setWishFeedback({ type: 'info', message: '请填写歌名' });
+      return;
+    }
+    if (!artist) {
+      setWishFeedback({ type: 'info', message: '请填写歌手 / 原唱' });
       return;
     }
 
@@ -352,7 +357,7 @@ export function GuessSongPage() {
     setWishFeedback(null);
     const res = await submitSongWish({
       songName,
-      artist: wishArtist.trim(),
+      artist,
       note: wishNote.trim(),
     });
     setWishSubmitting(false);
@@ -699,7 +704,7 @@ export function GuessSongPage() {
               aria-label="歌手或原唱"
               value={wishArtist}
               onChange={(event) => setWishArtist(event.target.value)}
-              placeholder="歌手 / 原唱（选填）"
+              placeholder="歌手 / 原唱（必填）"
               className="min-w-0 rounded-2xl border border-amber-300/30 bg-black/40 px-4 py-2.5 text-base text-amber-50 placeholder-amber-100/40 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 sm:text-sm"
             />
           </div>

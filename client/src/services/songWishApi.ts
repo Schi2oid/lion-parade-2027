@@ -2,7 +2,8 @@ import { clientIdHeaders } from '../utils/clientId';
 
 export interface SubmitSongWishPayload {
   songName: string;
-  artist?: string;
+  /** 歌手 / 原唱，必填 */
+  artist: string;
   note?: string;
 }
 
