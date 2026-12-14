@@ -15,7 +15,11 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { GUESS_SONG_QUESTIONS } from '../config/guessSongData';
+import {
+  GUESS_SONG_QUESTIONS,
+  HARDEST_TITLE_MIN_CORRECT,
+  getSongTitleInfo,
+} from '../config/guessSongData';
 import { fetchMyLottery, submitLottery } from '../services/lotteryApi';
 import { useLotteryModalStore } from '../services/lotteryStore';
 import { LotteryEntry, LotteryMineResponse, LotteryOwnerTasks } from '../types/lottery';
@@ -58,27 +62,42 @@ function buildProgressRows(
   tasks: LotteryOwnerTasks | null,
 ): ProgressRow[] {
   const quizCount = tasks?.quizSolvedCount ?? 0;
-  const wishNames = tasks?.wishes.map((wish) => `《${wish.songName}》`) ?? [];
+  const quizLeft = Math.max(0, HARDEST_TITLE_MIN_CORRECT - quizCount);
+  const hasAvatar = Boolean(tasks?.hasAvatar);
+  const hasBlessing = Boolean(tasks?.blessing?.trim());
+  const firstWish = tasks?.wishes[0];
   return [
     {
-      label: '转发集赞截图',
+      label: '攻城狮形象 + 新年祝福',
+      done: hasAvatar && hasBlessing,
+      detail:
+        hasAvatar && hasBlessing
+          ? `「${tasks?.nickname || '我的攻城狮'}」已解锁 2027 新年典藏海报`
+          : hasAvatar
+            ? '形象已定制，再写一句新年祝福就能生成典藏海报'
+            : '定制专属 3D 攻城狮并写下祝福语，获得 2027 新年典藏海报',
+    },
+    {
+      label: `猜对 ${HARDEST_TITLE_MIN_CORRECT} 道 · 中华小曲库`,
+      done: quizCount >= HARDEST_TITLE_MIN_CORRECT,
+      detail:
+        quizCount >= HARDEST_TITLE_MIN_CORRECT
+          ? `已答对 ${quizCount} / ${GUESS_SONG_QUESTIONS.length} 题 · 已取得「${getSongTitleInfo(quizCount).title}」称号`
+          : `已答对 ${quizCount} / ${GUESS_SONG_QUESTIONS.length} 题，再答对 ${quizLeft} 题即可取得「2027 殿堂中华小曲库」称号`,
+    },
+    {
+      label: '曲目许愿 · 歌名 + 歌手',
+      done: Boolean(firstWish),
+      detail: firstWish
+        ? `已投入《${firstWish.songName}》 · ${firstWish.artist || '待补歌手'}`
+        : '填写曲目与歌手，把那首珍藏心底的旋律投入许愿池',
+    },
+    {
+      label: '朋友圈集赞 27 · 截图',
       done: entry.hasSharePhoto,
-      detail: entry.hasSharePhoto ? '已上传' : '待补传',
-    },
-    {
-      label: '攻城狮形象定制',
-      done: Boolean(tasks?.hasAvatar),
-      detail: tasks?.hasAvatar ? tasks.nickname || '已完成' : '未定制',
-    },
-    {
-      label: '新年猜歌',
-      done: quizCount > 0,
-      detail: `已答对 ${quizCount} / ${GUESS_SONG_QUESTIONS.length} 题`,
-    },
-    {
-      label: '许愿池歌名',
-      done: wishNames.length > 0,
-      detail: wishNames.length > 0 ? wishNames.join('、') : '暂未许愿',
+      detail: entry.hasSharePhoto
+        ? '已上传集赞截图，工作人员会核验'
+        : '转发典藏海报到朋友圈，集满 27 个赞后截图上传',
     },
   ];
 }
@@ -295,7 +314,7 @@ export function LotteryModal() {
               <p className="mt-0.5 text-[11px] leading-relaxed text-amber-100/70 sm:text-xs">
                 {mode === 'success'
                   ? '信息已保存，可随时回来补传截图或更新资料'
-                  : '填写基本信息即可进入抽奖池，集赞截图可稍后补传'}
+                  : '填写基本信息即可进入抽奖池，集满 27 赞的截图可稍后补传'}
               </p>
             </div>
           </div>
@@ -354,7 +373,7 @@ export function LotteryModal() {
               {!entry.hasSharePhoto && (
                 <div className="flex items-start gap-2 rounded-xl border border-amber-300/35 bg-amber-400/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100/85">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                  <span>转发集赞截图还未上传，可点击下方「修改报名信息」补传，方便工作人员核验。</span>
+                  <span>朋友圈集赞截图还未上传，可点击下方「修改报名信息」补传，方便工作人员核验。</span>
                 </div>
               )}
 
@@ -522,7 +541,7 @@ export function LotteryModal() {
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-amber-200">
-                    转发集赞截图
+                    朋友圈集赞截图（27 赞）
                     <span className="ml-1.5 text-[10px] font-normal text-amber-100/50">
                       选填，可稍后补传
                     </span>
@@ -542,7 +561,7 @@ export function LotteryModal() {
                   <div className="relative overflow-hidden rounded-2xl border border-amber-300/35 bg-[#120307]">
                     <img
                       src={sharePreview}
-                      alt="转发集赞截图预览"
+                      alt="朋友圈集赞截图预览"
                       className="max-h-64 w-full object-contain"
                     />
                     <div className="absolute right-2 top-2 flex items-center gap-1.5">
@@ -571,7 +590,7 @@ export function LotteryModal() {
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-3">
                     <div className="flex items-center gap-2 text-xs text-emerald-100">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
-                      已上传过转发集赞截图
+                      已上传过朋友圈集赞截图
                     </div>
                     <button
                       type="button"
@@ -594,7 +613,7 @@ export function LotteryModal() {
                       <ImagePlus className="h-7 w-7 text-amber-300" />
                     )}
                     <span className="text-xs font-semibold text-amber-100/90">
-                      {processingImage ? '正在压缩截图…' : '点击上传朋友圈 / 群聊转发集赞截图'}
+                      {processingImage ? '正在压缩截图…' : '点击上传集满 27 赞的朋友圈截图'}
                     </span>
                     <span className="text-[10px] text-amber-100/45">
                       支持 JPG / PNG / WebP，上传后自动压缩，无需手动裁剪
@@ -623,7 +642,7 @@ export function LotteryModal() {
                   参与抽奖即可加入新年好礼抽奖池
                 </div>
                 <p className="mt-1">
-                  姓名、学号与手机号仅用于晚会抽奖、领奖核验与必要联系，不会公开展示。转发集赞截图
+                  姓名、学号与手机号仅用于晚会抽奖、领奖核验与必要联系，不会公开展示。朋友圈集赞截图
                   仅管理员可见，可先报名、稍后补传。
                 </p>
                 <p className="mt-1 font-semibold text-amber-200/75">

@@ -497,7 +497,7 @@ export function AdminPage({ initialTab = 'avatars', dedicated = false }: AdminPa
             </div>
             <p className="text-xs text-amber-100/65">
               {dedicated || activeTab === 'lottery'
-                ? '仅统计已报名抽奖的用户：集赞截图、形象定制、祝福语、猜歌进度与许愿歌名'
+                ? '仅统计已报名抽奖的用户：形象定制 + 祝福语、猜对 3 题称号、曲目许愿、朋友圈 27 赞截图'
                 : '信息科学技术学院新年晚会预热 · 审核用户昵称、上传照片与形象搭配'}
             </p>
           </div>

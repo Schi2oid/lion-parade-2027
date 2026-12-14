@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   GUESS_SONG_QUESTIONS,
+  HARDEST_TITLE_MIN_CORRECT,
   SONG_BANK_SIZE,
   getSongTitleInfo,
 } from '../config/guessSongData';
@@ -105,7 +106,10 @@ export function WarmupProgressModal({
   const entry = mine?.entry ?? null;
   const tasks = mine?.tasks ?? null;
   const quizCount = Math.max(tasks?.quizSolvedCount ?? 0, localQuizCount);
-  const wishNames = tasks?.wishes.map((wish) => `《${wish.songName}》`) ?? [];
+  const quizLeft = Math.max(0, HARDEST_TITLE_MIN_CORRECT - quizCount);
+  const hasAvatar = Boolean(tasks?.hasAvatar);
+  const hasBlessing = Boolean(tasks?.blessing?.trim());
+  const firstWish = tasks?.wishes[0];
 
   const handleOpenLotteryAuto = () => {
     onClose();
@@ -130,44 +134,46 @@ export function WarmupProgressModal({
     },
     {
       key: 'share',
-      label: '转发集赞截图',
+      label: '朋友圈集赞 27 · 截图',
       done: Boolean(entry?.hasSharePhoto),
       detail: entry?.hasSharePhoto
-        ? '已上传转发集赞截图'
-        : '尚未上传，可随时在抽奖弹窗中补传',
+        ? '已上传集赞截图，工作人员会核验'
+        : '转发典藏海报到朋友圈，集满 27 个赞后截图上传',
       actionLabel: entry?.hasSharePhoto ? '去更新' : '去上传',
       onAction: handleOpenLotteryForm,
     },
     {
       key: 'avatar',
-      label: '攻城狮形象定制',
-      done: Boolean(tasks?.hasAvatar),
-      detail: tasks?.hasAvatar
-        ? `已定制 · ${tasks.nickname || '我的攻城狮'}`
-        : '尚未定制专属 3D 攻城狮形象',
-      actionLabel: tasks?.hasAvatar ? '去调整' : '去定制',
+      label: '攻城狮形象 + 新年祝福',
+      done: hasAvatar && hasBlessing,
+      detail:
+        hasAvatar && hasBlessing
+          ? `「${tasks?.nickname || '我的攻城狮'}」已解锁 2027 新年典藏海报`
+          : hasAvatar
+            ? '形象已定制，再写一句新年祝福就能生成典藏海报'
+            : '定制专属 3D 攻城狮并写下祝福语，获得 2027 新年典藏海报',
+      actionLabel: hasAvatar && hasBlessing ? '去调整' : '去定制',
       to: '/workshop',
     },
     {
       key: 'quiz',
-      label: '新年猜歌',
-      done: quizCount > 0,
+      label: `猜对 ${HARDEST_TITLE_MIN_CORRECT} 道 · 中华小曲库`,
+      done: quizCount >= HARDEST_TITLE_MIN_CORRECT,
       detail:
-        quizCount > 0
-          ? `已答对 ${quizCount} / ${SONG_BANK_SIZE} 题 · ${getSongTitleInfo(quizCount).title}`
-          : `共 ${SONG_BANK_SIZE} 道题，答对即可解锁称号`,
-      actionLabel: quizCount > 0 ? '继续猜歌' : '去猜歌',
+        quizCount >= HARDEST_TITLE_MIN_CORRECT
+          ? `已答对 ${quizCount} / ${SONG_BANK_SIZE} 题 · 已取得「${getSongTitleInfo(quizCount).title}」称号`
+          : `已答对 ${quizCount} / ${SONG_BANK_SIZE} 题，再答对 ${quizLeft} 题即可取得「2027 殿堂中华小曲库」称号`,
+      actionLabel: quizCount >= HARDEST_TITLE_MIN_CORRECT ? '继续猜歌' : '去猜歌',
       to: '/guess-song',
     },
     {
       key: 'wish',
-      label: '晚会曲目许愿池',
-      done: wishNames.length > 0,
-      detail:
-        wishNames.length > 0
-          ? wishNames.join('、')
-          : '许愿曲目有机会出现在晚会现场猜歌环节',
-      actionLabel: wishNames.length > 0 ? '再许一首' : '去许愿',
+      label: '曲目许愿 · 歌名 + 歌手',
+      done: Boolean(firstWish),
+      detail: firstWish
+        ? `已投入《${firstWish.songName}》 · ${firstWish.artist || '待补歌手'}`
+        : '填写曲目与歌手，把那首珍藏心底的旋律投入许愿池',
+      actionLabel: firstWish ? '再许一首' : '去许愿',
       to: '/guess-song',
     },
   ];

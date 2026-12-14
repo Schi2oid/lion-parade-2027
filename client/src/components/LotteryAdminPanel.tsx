@@ -100,7 +100,8 @@ function isComplete(item: AdminLotteryRecord): boolean {
     item.hasSharePhoto &&
       item.avatar &&
       item.avatar.blessing.trim() &&
-      item.quizSolvedCount > 0,
+      item.quizSolvedCount >= 3 &&
+      item.wishes.length > 0,
   );
 }
 
@@ -181,7 +182,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
       '祝福语',
       '攻城狮定制信息',
       '头像照片（需登录后台查看）',
-      '转发集赞截图（需登录后台查看）',
+      '朋友圈集赞截图（需登录后台查看）',
       '报名时间',
       '最近更新',
     ];
@@ -545,7 +546,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1 text-[11px] font-semibold text-amber-200/80">
                       <Ticket className="h-3 w-3" />
-                      转发集赞截图
+                      朋友圈集赞截图（27 赞）
                     </div>
                     <span className="text-[10px] text-amber-100/40">
                       {item.hasSharePhoto ? '已上传' : '尚未上传，可稍后补传'}
@@ -557,14 +558,14 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
                       onClick={() =>
                         setZoomPhoto({
                           url: item.sharePhotoUrl!,
-                          title: `${item.name} 的转发集赞截图`,
+                          title: `${item.name} 的朋友圈集赞截图`,
                         })
                       }
                       className="group relative flex h-36 w-full items-center justify-center overflow-hidden rounded-2xl border border-amber-300/35 bg-[#120307]"
                     >
                       <img
                         src={item.sharePhotoUrl}
-                        alt={`${item.name} 的转发集赞截图`}
+                        alt={`${item.name} 的朋友圈集赞截图`}
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                       />
                       <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-black/70 px-2 py-1 text-[10px] font-semibold text-amber-100">
@@ -575,7 +576,7 @@ export function LotteryAdminPanel({ refreshKey, onUnauthorized }: LotteryAdminPa
                   ) : (
                     <div className="flex h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-amber-200/20 bg-[#140308]/75 text-amber-100/35">
                       <ImageIcon className="h-5 w-5" />
-                      <span className="text-[10px]">未上传转发集赞截图</span>
+                      <span className="text-[10px]">未上传朋友圈集赞截图</span>
                     </div>
                   )}
                 </div>

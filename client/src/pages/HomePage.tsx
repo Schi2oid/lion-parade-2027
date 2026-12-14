@@ -855,7 +855,7 @@ export function HomePage() {
                     </span>
                   </span>
                   <span className="mt-0.5 block text-[10px] font-medium text-amber-100/80 sm:text-[11px]">
-                    填写信息即可参与 · 转发集赞截图可稍后补传
+                    填写信息即可参与 · 集满 27 赞的截图可稍后补传
                   </span>
                 </span>
               </span>

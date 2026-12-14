@@ -298,8 +298,13 @@ async function buildAdminLotteryPayload() {
     const hasSharePhoto = Boolean(entry.sharePhotoFilename);
     const quizSolvedCount = entry.quizSolvedIds.length;
     const hasBlessing = Boolean(avatar?.blessing && avatar.blessing.trim());
+    // 四项任务全部完成：形象 + 祝福语 / 答对至少 3 题 / 投过许愿 / 集赞截图已传
     const complete =
-      Boolean(avatar) && hasBlessing && quizSolvedCount > 0 && hasSharePhoto;
+      Boolean(avatar) &&
+      hasBlessing &&
+      quizSolvedCount >= 3 &&
+      wishes.length > 0 &&
+      hasSharePhoto;
 
     if (hasSharePhoto) withSharePhoto += 1;
     if (avatar) avatarCompleted += 1;
