@@ -10,6 +10,7 @@ const loadWorkshopPage = () => import('./pages/WorkshopPage');
 const loadGuessSongPage = () => import('./pages/GuessSongPage');
 const loadPlazaPage = () => import('./pages/PlazaPage');
 const loadAdminPage = () => import('./pages/AdminPage');
+const loadParadePage = () => import('./pages/ParadePage');
 const loadLotteryModal = () => import('./components/LotteryModal');
 
 const WorkshopPage = lazy(() =>
@@ -23,6 +24,9 @@ const PlazaPage = lazy(() =>
 );
 const AdminPage = lazy(() =>
   loadAdminPage().then((module) => ({ default: module.AdminPage })),
+);
+const ParadePage = lazy(() =>
+  loadParadePage().then((module) => ({ default: module.ParadePage })),
 );
 const LotteryModal = lazy(() =>
   loadLotteryModal().then((module) => ({ default: module.LotteryModal })),
@@ -50,6 +54,7 @@ function AppLayout() {
   const { pathname } = useLocation();
   const isPlaza = pathname === '/plaza';
   const isAdmin = pathname.startsWith('/admin');
+  const isParade = pathname === '/parade';
 
   // 首屏渲染完成后再预热最可能访问的页面与抽奖弹窗，避免拖慢启动
   useEffect(() => {
@@ -86,9 +91,9 @@ function AppLayout() {
 
   return (
     <div className="relative min-h-screen text-amber-50">
-      {!isPlaza && <FestiveBackdrop />}
+      {!isPlaza && !isParade && <FestiveBackdrop />}
       <div className="relative z-10 flex min-h-screen flex-col">
-        {!isAdmin && <Navbar />}
+        {!isAdmin && !isParade && <Navbar />}
         <div className="flex-1">
           <Suspense fallback={<RouteFallback />}>
             <Routes>
@@ -96,6 +101,7 @@ function AppLayout() {
               <Route path="/workshop" element={<WorkshopPage />} />
               <Route path="/guess-song" element={<GuessSongPage />} />
               <Route path="/plaza" element={<PlazaPage />} />
+              <Route path="/parade" element={<ParadePage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route
                 path="/admin/lottery"
@@ -106,8 +112,8 @@ function AppLayout() {
           </Suspense>
         </div>
       </div>
-      {!isAdmin && <LotteryModalHost />}
-      {!isAdmin && <GlobalMusicPlayer />}
+      {!isAdmin && !isParade && <LotteryModalHost />}
+      {!isAdmin && !isParade && <GlobalMusicPlayer />}
     </div>
   );
 }

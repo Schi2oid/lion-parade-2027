@@ -67,19 +67,58 @@ const ecgPlaneGeometry = new THREE.PlaneGeometry(0.275, 0.182);
 const loader = new GLTFLoader();
 let sourcePromise: Promise<THREE.Group> | null = null;
 
-/** 预取雕刻素体；页面一进入就开始下载，避免首帧回退到程序化素体 */
+function decodeBase64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary = atob(base64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
+}
+
+/** 预取雕刻素体；支持单文件 HTML 内嵌 Base64 优先解析，否则走静态资源请求 */
 export function preloadSculptLion(): Promise<THREE.Group> {
   if (!sourcePromise) {
-    sourcePromise = loader
-      .loadAsync(SCULPT_LION_URL)
-      .then((gltf) => {
-        gltf.scene.updateMatrixWorld(true);
-        return gltf.scene;
-      })
-      .catch((error) => {
-        sourcePromise = null;
-        throw error;
+    const embeddedBase64 =
+      typeof window !== 'undefined'
+        ? (window as unknown as { __EMBEDDED_LION_GLB_BASE64__?: string })
+            .__EMBEDDED_LION_GLB_BASE64__
+        : undefined;
+
+    if (embeddedBase64 && embeddedBase64.length > 0) {
+      sourcePromise = new Promise<THREE.Group>((resolve, reject) => {
+        try {
+          const buffer = decodeBase64ToArrayBuffer(embeddedBase64);
+          loader.parse(
+            buffer,
+            '',
+            (gltf) => {
+              gltf.scene.updateMatrixWorld(true);
+              resolve(gltf.scene);
+            },
+            (err) => {
+              sourcePromise = null;
+              reject(err);
+            },
+          );
+        } catch (err) {
+          sourcePromise = null;
+          reject(err);
+        }
       });
+    } else {
+      sourcePromise = loader
+        .loadAsync(SCULPT_LION_URL)
+        .then((gltf) => {
+          gltf.scene.updateMatrixWorld(true);
+          return gltf.scene;
+        })
+        .catch((error) => {
+          sourcePromise = null;
+          throw error;
+        });
+    }
   }
   return sourcePromise;
 }

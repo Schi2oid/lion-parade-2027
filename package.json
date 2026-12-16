@@ -12,6 +12,7 @@
     "dev": "node server/src/index.mjs",
     "dev:client": "npm --prefix client run dev",
     "build": "npm --prefix client install --no-audit --no-fund --include=dev && npm --prefix client run build",
+    "build:backdrop": "node client/scripts/buildBackdrop.mjs",
     "build:prod": "npm install --no-audit --no-fund && npm --prefix client install --no-audit --no-fund --include=dev && npm --prefix client run build",
     "backup": "node scripts/backup.mjs",
     "migrate:local": "node scripts/migrateLocalData.mjs",
