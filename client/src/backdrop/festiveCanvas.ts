@@ -59,6 +59,14 @@ interface FireworkFlash {
   maxLife: number;
 }
 
+interface ShapedFireworkZone {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  expiresAt: number;
+}
+
 interface SkyLantern {
   x: number;
   y: number;
@@ -101,6 +109,8 @@ export interface FestiveCanvasState {
   particles: FloatingParticle[];
   nextFireworkAt: number;
   salvoCounter: number;
+  lastTime: number;
+  activeZones: ShapedFireworkZone[];
   patternCanvas: HTMLCanvasElement | null;
   patternSeed: string;
   bgImage: HTMLImageElement | null;
@@ -509,6 +519,47 @@ function build2027Points(): ShapedPoint[] {
 let cachedLionPoints: ShapedPoint[] | null = null;
 let cached2027Points: ShapedPoint[] | null = null;
 
+function pruneActiveZones(state: FestiveCanvasState, time: number): void {
+  for (let i = state.activeZones.length - 1; i >= 0; i -= 1) {
+    if (state.activeZones[i].expiresAt <= time) {
+      state.activeZones.splice(i, 1);
+    }
+  }
+}
+
+function overlapsShapedZone(
+  x: number,
+  y: number,
+  padX: number,
+  padY: number,
+  zones: ShapedFireworkZone[],
+): boolean {
+  for (const z of zones) {
+    const nx = (x - z.x) / (z.rx + padX);
+    const ny = (y - z.y) / (z.ry + padY);
+    if (nx * nx + ny * ny < 1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function registerShapedZone(
+  state: FestiveCanvasState,
+  kind: 'lion_mascot' | 'text_2027',
+  x: number,
+  y: number,
+  expiresAt: number,
+): void {
+  state.activeZones.push({
+    x,
+    y,
+    rx: kind === 'text_2027' ? 340 : 240,
+    ry: kind === 'text_2027' ? 155 : 210,
+    expiresAt,
+  });
+}
+
 function explodeRocketAt(
   state: FestiveCanvasState,
   x: number,
@@ -840,6 +891,8 @@ export function createFestiveCanvasState(): FestiveCanvasState {
     particles,
     nextFireworkAt: 0.15,
     salvoCounter: 0,
+    lastTime: 0,
+    activeZones: [],
     patternCanvas: null,
     patternSeed: '',
     bgImage: null,
@@ -848,7 +901,7 @@ export function createFestiveCanvasState(): FestiveCanvasState {
     glowSpriteCache: new Map(),
   };
 
-  // 首帧预绽放：直接包含 1 朵微歪头攻城狮烟花 + 1 朵跃动手写 2027 烟花 + 1 朵双环牡丹
+  // 首帧预绽放：攻城狮与手写 2027 位于中上部错开高度，普通牡丹置于中下层避免遮挡
   const presets: Array<{
     x: number;
     y: number;
@@ -857,18 +910,22 @@ export function createFestiveCanvasState(): FestiveCanvasState {
     scale: number;
     tilt?: number;
   }> = [
-    { x: REF_W * 0.28, y: REF_H * 0.33, kind: 'lion_mascot', pal: 0, scale: 1.08, tilt: -0.15 },
-    { x: REF_W * 0.5, y: REF_H * 0.23, kind: 'double_peony', pal: 1, scale: 1.15 },
-    { x: REF_W * 0.72, y: REF_H * 0.29, kind: 'text_2027', pal: 0, scale: 1.08, tilt: 0.11 },
+    { x: REF_W * 0.24, y: REF_H * 0.28, kind: 'lion_mascot', pal: 0, scale: 1.08, tilt: -0.14 },
+    { x: REF_W * 0.5, y: REF_H * 0.5, kind: 'double_peony', pal: 1, scale: 1.0 },
+    { x: REF_W * 0.76, y: REF_H * 0.22, kind: 'text_2027', pal: 0, scale: 1.08, tilt: 0.1 },
   ];
   for (const p of presets) {
     const pal = FIREWORK_PALETTES[p.pal];
     explodeRocketAt(state, p.x, p.y, pal.main, pal.sec, pal.core, p.kind, p.scale, p.tilt);
+    if (p.kind === 'lion_mascot' || p.kind === 'text_2027') {
+      registerShapedZone(state, p.kind, p.x, p.y, 2.6);
+    }
   }
-  // 预先推进至造型完美定格绽放（0.72s）
+  // 预先推进至造型完美定格绽放（0.72s），并保持从 t=0 起的保护期
   for (let step = 0; step < 18; step += 1) {
     stepFireworkPhysics(state, 0.04, step * 0.04, 1.25, 1.0, false);
   }
+  state.lastTime = 0;
 
   return state;
 }
@@ -878,11 +935,29 @@ export function triggerSpecialFirework(
   kind: 'lion_mascot' | 'text_2027',
   xRatio?: number,
 ): void {
-  const safeRatio =
-    xRatio ?? (kind === 'lion_mascot' ? 0.28 + Math.random() * 0.22 : 0.52 + Math.random() * 0.22);
-  const targetY = REF_H * (kind === 'lion_mascot' ? 0.32 : 0.28);
+  pruneActiveZones(state, state.lastTime);
+  const targetY =
+    REF_H * (kind === 'lion_mascot' ? 0.26 + Math.random() * 0.05 : 0.2 + Math.random() * 0.04);
+
+  let chosenX: number;
+  if (xRatio !== undefined) {
+    chosenX = REF_W * xRatio;
+  } else {
+    chosenX = REF_W * (kind === 'lion_mascot' ? 0.28 + Math.random() * 0.22 : 0.52 + Math.random() * 0.22);
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const candidateX = REF_W * (0.2 + Math.random() * 0.6);
+      if (!overlapsShapedZone(candidateX, targetY, 80, 60, state.activeZones)) {
+        chosenX = candidateX;
+        break;
+      }
+    }
+  }
+
+  const ascentSec = Math.max(0.5, (REF_H * 0.96 - targetY) / 520);
+  registerShapedZone(state, kind, chosenX, targetY, state.lastTime + ascentSec + 3.1);
+
   state.rockets.push({
-    x: REF_W * safeRatio,
+    x: chosenX,
     y: REF_H * 0.96,
     targetY,
     vx: 0,
@@ -930,52 +1005,107 @@ function spawnFireworkWave(
     'palm',
   ];
   state.salvoCounter += 1;
+  pruneActiveZones(state, time);
 
-  // 每隔 2 波在屏幕中上部安全区交替发射 攻城狮烟花 或 2027 烟花
+  // 每隔 2 波在上方专属高度分层发射 攻城狮烟花 或 2027 烟花，并避让已有造型区域
   if (state.salvoCounter % 2 === 0) {
-    const specialKind: FireworkKind =
+    const specialKind: 'lion_mascot' | 'text_2027' =
       state.salvoCounter % 4 === 0 ? 'lion_mascot' : 'text_2027';
-    const xRatio =
-      specialKind === 'lion_mascot'
-        ? 0.22 + Math.random() * 0.56
-        : 0.26 + Math.random() * 0.48;
-    const targetY = REF_H * (specialKind === 'lion_mascot' ? 0.31 : 0.27);
-    state.rockets.push({
-      x: REF_W * xRatio,
-      y: REF_H * 0.96,
-      targetY,
-      vx: 0,
-      vy: -550,
-      mainColor: '#fde047',
-      secColor: '#fb923c',
-      coreColor: '#ffffff',
-      kind: specialKind,
-      scale: Math.min(1.25, Math.max(0.92, intensity * 0.92)),
-      trail: [],
-    });
+
+    let pickedX: number | null = null;
+    let pickedY = 0;
+    for (let attempt = 0; attempt < 14; attempt += 1) {
+      const xRatio =
+        specialKind === 'lion_mascot'
+          ? 0.18 + Math.random() * 0.64
+          : 0.22 + Math.random() * 0.56;
+      const candX = REF_W * xRatio;
+      const candY =
+        REF_H *
+        (specialKind === 'lion_mascot'
+          ? 0.26 + Math.random() * 0.05
+          : 0.19 + Math.random() * 0.05);
+      if (!overlapsShapedZone(candX, candY, 80, 60, state.activeZones)) {
+        pickedX = candX;
+        pickedY = candY;
+        break;
+      }
+    }
+
+    if (pickedX !== null) {
+      const ascentSec = Math.max(0.5, (REF_H * 0.96 - pickedY) / 510);
+      registerShapedZone(state, specialKind, pickedX, pickedY, time + ascentSec + 3.1);
+      state.rockets.push({
+        x: pickedX,
+        y: REF_H * 0.96,
+        targetY: pickedY,
+        vx: 0,
+        vy: -560,
+        mainColor: '#fde047',
+        secColor: '#fb923c',
+        coreColor: '#ffffff',
+        kind: specialKind,
+        scale: Math.min(1.25, Math.max(0.92, intensity * 0.92)),
+        trail: [],
+      });
+    }
   }
 
   const isSalvo = state.salvoCounter % 3 === 0;
   const count = isSalvo ? 3 : 1;
+  const waveSpawned: Array<{ x: number; y: number }> = [];
 
   for (let n = 0; n < count; n += 1) {
     const palette = FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
     const kind = kinds[Math.floor(Math.random() * kinds.length)];
-    const zone = isSalvo ? (n + Math.random() * 0.7) / 3 : Math.random();
-    const x = REF_W * (0.1 + zone * 0.8);
-    const targetY = REF_H * (0.14 + Math.random() * 0.28);
+    const isUpperFlank = Math.random() < 0.25;
+
+    let chosenX: number | null = null;
+    let chosenY = 0;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const zone = isSalvo ? (n + Math.random() * 0.75) / 3 : Math.random();
+      const candX = REF_W * (0.1 + zone * 0.8);
+      const candY = isUpperFlank
+        ? REF_H * (0.18 + Math.random() * 0.18)
+        : REF_H * (0.44 + Math.random() * 0.18);
+
+      const padX = isUpperFlank ? 160 : 150;
+      const padY = isUpperFlank ? 120 : 115;
+      if (overlapsShapedZone(candX, candY, padX, padY, state.activeZones)) {
+        continue;
+      }
+
+      const tooCloseSameWave = waveSpawned.some(
+        (p) => Math.hypot(candX - p.x, candY - p.y) < 220,
+      );
+      if (tooCloseSameWave) {
+        continue;
+      }
+
+      chosenX = candX;
+      chosenY = candY;
+      break;
+    }
+
+    if (chosenX === null) continue;
+    waveSpawned.push({ x: chosenX, y: chosenY });
+
+    const vy =
+      chosenY > REF_H * 0.4
+        ? -(340 + Math.random() * 110)
+        : -(420 + Math.random() * 135);
 
     state.rockets.push({
-      x,
+      x: chosenX,
       y: REF_H * 0.96,
-      targetY,
-      vx: (Math.random() - 0.5) * 42,
-      vy: -(410 + Math.random() * 145),
+      targetY: chosenY,
+      vx: (Math.random() - 0.5) * 32,
+      vy,
       mainColor: palette.main,
       secColor: palette.sec,
       coreColor: palette.core,
       kind,
-      scale: (0.95 + Math.random() * 0.45) * Math.min(1.4, Math.max(0.75, intensity * 0.9)),
+      scale: (0.84 + Math.random() * 0.34) * Math.min(1.4, Math.max(0.75, intensity * 0.9)),
       trail: [],
     });
   }
@@ -992,6 +1122,8 @@ function stepFireworkPhysics(
   frequency: number,
   allowSpawn: boolean,
 ): void {
+  state.lastTime = time;
+  pruneActiveZones(state, time);
   const safeFreq = Math.max(0.2, frequency);
   if (state.nextFireworkAt - time > 1.2 / safeFreq) {
     state.nextFireworkAt = time + 0.9 / safeFreq;
@@ -1369,44 +1501,48 @@ function drawFireworksLayer(
     ctx.drawImage(headSprite, r.x * sx - hr, r.y * sy - hr, hr * 2, hr * 2);
   }
 
-  // 3) 绽放拖尾射线与高亮核心点
+  // 3) 绽放拖尾射线与高亮核心点（先绘普通烟花，再绘造型烟花，确保 2027 与攻城狮置顶清晰）
   ctx.lineCap = 'round';
-  for (const s of state.sparks) {
-    const p = s.life / s.maxLife;
-    let alpha = s.shaped
-      ? p < 0.72
-        ? 1
-        : Math.max(0, 1 - Math.pow((p - 0.72) / 0.28, 1.5))
-      : Math.max(0, 1 - p * p);
-    if (s.twinkle) {
-      const tw = s.shaped
-        ? 0.72 + 0.28 * Math.abs(Math.sin(time * 16 + s.x * 0.09 + s.y * 0.05))
-        : 0.45 + 0.55 * Math.abs(Math.sin(time * 22 + s.x * 0.08));
-      alpha *= tw;
+  for (let pass = 0; pass < 2; pass += 1) {
+    const drawShaped = pass === 1;
+    for (const s of state.sparks) {
+      if (Boolean(s.shaped) !== drawShaped) continue;
+      const p = s.life / s.maxLife;
+      let alpha = s.shaped
+        ? p < 0.72
+          ? 1
+          : Math.max(0, 1 - Math.pow((p - 0.72) / 0.28, 1.5))
+        : Math.max(0, 1 - p * p);
+      if (s.twinkle) {
+        const tw = s.shaped
+          ? 0.72 + 0.28 * Math.abs(Math.sin(time * 16 + s.x * 0.09 + s.y * 0.05))
+          : 0.45 + 0.55 * Math.abs(Math.sin(time * 22 + s.x * 0.08));
+        alpha *= tw;
+      }
+      if (alpha <= 0.02) continue;
+
+      const x1 = s.x * sx;
+      const y1 = s.y * sy;
+
+      if (!s.shaped || p < 0.22) {
+        const x0 = (s.prevX - (s.x - s.prevX) * 1.4) * sx;
+        const y0 = (s.prevY - (s.y - s.prevY) * 1.4) * sy;
+
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.size * sy;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+
+      // 亮白高亮火星光晕（造型礼花收紧光晕以保持五官/数字锐利清晰）
+      const sprite = getGlowSprite(state, s.color);
+      const sr = s.size * (s.shaped ? 2.5 : 3.1) * sy;
+      ctx.globalAlpha = alpha * (s.shaped ? 0.96 : 0.9);
+      ctx.drawImage(sprite, x1 - sr, y1 - sr, sr * 2, sr * 2);
     }
-    if (alpha <= 0.02) continue;
-
-    const x1 = s.x * sx;
-    const y1 = s.y * sy;
-
-    if (!s.shaped || p < 0.22) {
-      const x0 = (s.prevX - (s.x - s.prevX) * 1.4) * sx;
-      const y0 = (s.prevY - (s.y - s.prevY) * 1.4) * sy;
-
-      ctx.globalAlpha = alpha * 0.85;
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = s.size * sy;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-    }
-
-    // 亮白高亮火星光晕（造型礼花收紧光晕以保持五官/数字锐利清晰）
-    const sprite = getGlowSprite(state, s.color);
-    const sr = s.size * (s.shaped ? 2.5 : 3.1) * sy;
-    ctx.globalAlpha = alpha * (s.shaped ? 0.96 : 0.9);
-    ctx.drawImage(sprite, x1 - sr, y1 - sr, sr * 2, sr * 2);
   }
 
   ctx.restore();
