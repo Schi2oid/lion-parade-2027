@@ -513,7 +513,7 @@ export function BackdropApp({
       const outH =
         overrideOpts?.height ?? (exportResolution === '5144x1344' ? STAGE_HEIGHT : 672);
       const fps = overrideOpts?.fps ?? exportFps;
-      const durationSec = Math.max(1, Math.min(300, overrideOpts?.durationSec ?? exportDurationSec));
+      const durationSec = Math.max(1, Math.min(600, overrideOpts?.durationSec ?? exportDurationSec));
       const totalFrames = Math.max(1, Math.round(durationSec * fps));
       const filename = `lion-backdrop-${outW}x${outH}-${fps}fps-${Date.now()}.webm`;
 
@@ -1470,13 +1470,13 @@ export function BackdropApp({
                 <input
                   type="number"
                   min={3}
-                  max={300}
+                  max={600}
                   className="text-input"
                   style={{ width: 84, textAlign: 'center' }}
                   value={exportDurationSec}
                   onChange={(e) =>
                     setExportDurationSec(
-                      Math.max(3, Math.min(300, Number(e.target.value) || 30)),
+                      Math.max(3, Math.min(600, Number(e.target.value) || 30)),
                     )
                   }
                 />
@@ -1498,9 +1498,16 @@ export function BackdropApp({
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
+                    onClick={() => setExportDurationSec(600)}
+                  >
+                    10m
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
                     onClick={() =>
                       setExportDurationSec(
-                        Math.max(20, Math.min(180, Math.round(activeUsers.length * 2.8 + 8))),
+                        Math.max(20, Math.min(600, Math.round(activeUsers.length * 2.8 + 8))),
                       )
                     }
                   >
@@ -1541,7 +1548,7 @@ export function BackdropApp({
               </div>
 
               <span className="hint-text">
-                浏览器内采用 WebCodecs 离线逐帧编码（WebM），绝不掉帧；如需 H.264 MP4 可在本地运行{' '}
+                浏览器内采用 WebCodecs 离线逐帧编码（WebM），绝不掉帧；Chrome / Edge 导出超长视频（最高 10 分钟 / 600 秒）会自动弹窗选择磁盘位置流式写盘，避免内存溢出。如需 H.264 MP4 可在本地运行{' '}
                 <code>npm run export:video</code> 直连远端生成。
               </span>
             </div>
