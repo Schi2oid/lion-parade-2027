@@ -5,7 +5,7 @@ export const CARD_TEX_HEIGHT = 460;
 export const CARD_MIN_TEX_WIDTH = 1220;
 export const CARD_MAX_TEX_WIDTH = 4096;
 export const CARD_WORLD_H = 2.28;
-export const CARD_LEFT_ANCHOR_X = 0.78;
+export const CARD_LEFT_ANCHOR_X = 0.92;
 
 // 外置圆角方形大头像（位于气泡左侧，立于攻城狮与对话框之间）
 const AVATAR_SIZE = 336;

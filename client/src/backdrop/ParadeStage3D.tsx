@@ -1,4 +1,5 @@
 import {
+  MutableRefObject,
   forwardRef,
   memo,
   useCallback,
@@ -247,10 +248,10 @@ const ParadeUnit3D = memo(function ParadeUnit3D({
         />
       </mesh>
 
-      {/* 前方 3D 攻城狮（面朝左前 3/4 视角行进） */}
+      {/* 前方 3D 攻城狮（正脸朝向屏幕外观众，随着步态与骑乘轻快前行） */}
       <LionAvatar3D
         config={unit.user.config}
-        rotationY={-Math.PI * 0.34}
+        rotationY={0}
         scale={1.16}
         animPhase={unit.phase}
         lite
@@ -328,12 +329,44 @@ function OrthoCameraSync() {
   return null;
 }
 
+interface DeterministicBridgeTarget {
+  advance: (timestamp: number, runGlobalEffects?: boolean) => void;
+  gl: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.Camera;
+  clock: THREE.Clock;
+}
+
+function DeterministicBridge({
+  bridgeRef,
+}: {
+  bridgeRef: MutableRefObject<DeterministicBridgeTarget | null>;
+}) {
+  const advance = useThree((s) => s.advance);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const clock = useThree((s) => s.clock);
+
+  useEffect(() => {
+    bridgeRef.current = { advance, gl, scene, camera, clock };
+    return () => {
+      bridgeRef.current = null;
+    };
+  }, [advance, bridgeRef, camera, clock, gl, scene]);
+
+  return null;
+}
+
 interface ParadeSimulationProps {
   users: BackdropUserItem[];
   settings: BackdropSettings;
   resetSignal: number;
   clearOnReset: boolean;
+  deterministic: boolean;
   onStatsUpdate: (stats: BackdropStats) => void;
+  latestStatsRef: MutableRefObject<BackdropStats>;
+  bridgeRef: MutableRefObject<DeterministicBridgeTarget | null>;
 }
 
 function ParadeSimulation({
@@ -341,7 +374,10 @@ function ParadeSimulation({
   settings,
   resetSignal,
   clearOnReset,
+  deterministic,
   onStatsUpdate,
+  latestStatsRef,
+  bridgeRef,
 }: ParadeSimulationProps) {
   const sculptSource = useSculptLionSource();
   const laneSpecs = useMemo(
@@ -488,11 +524,11 @@ function ParadeSimulation({
   }, [laneSpecs, settings.unitScale]);
 
   useFrame((_, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05);
+    const delta = Math.max(0, Math.min(rawDelta, deterministic ? 0.1 : 0.05));
     const fpsBucket = fpsAccumRef.current;
     fpsBucket.frames += 1;
-    fpsBucket.elapsed += rawDelta;
-    fpsBucket.reportTimer += rawDelta;
+    fpsBucket.elapsed += Math.max(0, rawDelta);
+    fpsBucket.reportTimer += Math.max(0, rawDelta);
     if (fpsBucket.elapsed >= 0.5) {
       fpsBucket.fps = Math.round(fpsBucket.frames / fpsBucket.elapsed);
       fpsBucket.frames = 0;
@@ -594,39 +630,57 @@ function ParadeSimulation({
       setActiveUnits([...current]);
     }
 
-    if (fpsBucket.reportTimer >= 0.35) {
+    const nextStats: BackdropStats = {
+      sculptLoaded: Boolean(sculptSource),
+      activeCount: current.length,
+      totalUsers: users.length,
+      filteredUsers: users.length,
+      fps: fpsBucket.fps,
+      units: current.map((u) => {
+        const spec = laneSpecs[u.lane] ?? laneSpecs[0];
+        const spd = computeUnitSpeed(
+          spec.speed,
+          u.metrics.charCount,
+          u.speedJitter,
+          curSettings,
+        );
+        return {
+          id: u.instanceId,
+          userId: u.user.id,
+          nickname: u.user.nickname,
+          lane: u.lane,
+          x: Number(u.x.toFixed(2)),
+          speed: Number(spd.toFixed(2)),
+          cardWorldW: Number(u.metrics.cardWorldW.toFixed(2)),
+        };
+      }),
+    };
+    latestStatsRef.current = nextStats;
+
+    if (fpsBucket.reportTimer >= 0.35 || deterministic) {
       fpsBucket.reportTimer = 0;
-      onStatsUpdate({
-        sculptLoaded: Boolean(sculptSource),
-        activeCount: current.length,
-        totalUsers: users.length,
-        filteredUsers: users.length,
-        fps: fpsBucket.fps,
-        units: current.map((u) => {
-          const spec = laneSpecs[u.lane] ?? laneSpecs[0];
-          const spd = computeUnitSpeed(
-            spec.speed,
-            u.metrics.charCount,
-            u.speedJitter,
-            curSettings,
-          );
-          return {
-            id: u.instanceId,
-            userId: u.user.id,
-            nickname: u.user.nickname,
-            lane: u.lane,
-            x: Number(u.x.toFixed(2)),
-            speed: Number(spd.toFixed(2)),
-            cardWorldW: Number(u.metrics.cardWorldW.toFixed(2)),
-          };
-        }),
-      });
+      if (!deterministic) {
+        onStatsUpdate(nextStats);
+      }
     }
   });
+
+  // 雕刻素体加载就绪时刷新一次状态，并在确定性模式下重绘一帧
+  useEffect(() => {
+    latestStatsRef.current = {
+      ...latestStatsRef.current,
+      sculptLoaded: Boolean(sculptSource),
+    };
+    onStatsUpdate(latestStatsRef.current);
+    if (deterministic && bridgeRef.current) {
+      bridgeRef.current.gl.render(bridgeRef.current.scene, bridgeRef.current.camera);
+    }
+  }, [sculptSource, deterministic, bridgeRef, latestStatsRef, onStatsUpdate]);
 
   return (
     <>
       <OrthoCameraSync />
+      <DeterministicBridge bridgeRef={bridgeRef} />
       <FestiveStudioLighting />
       {/* 额外正面与顶部柔光，确保暖金攻城狮在超宽朱红屏上通透明亮 */}
       <hemisphereLight args={['#fff7ed', '#991b1b', 0.55]} />
@@ -650,6 +704,10 @@ function ParadeSimulation({
 
 export interface ParadeStageHandle {
   getCanvas: () => HTMLCanvasElement | null;
+  resetClock: (timeSec?: number) => void;
+  advanceFrame: (simTimeSec: number) => void;
+  renderOnce: () => void;
+  getLiveStats: () => BackdropStats;
 }
 
 interface ParadeStage3DProps {
@@ -658,20 +716,53 @@ interface ParadeStage3DProps {
   resetSignal: number;
   clearOnReset: boolean;
   pixelRatio: number;
+  deterministic?: boolean;
   onStatsUpdate: (stats: BackdropStats) => void;
 }
 
 export const ParadeStage3D = forwardRef<ParadeStageHandle, ParadeStage3DProps>(
   function ParadeStage3D(
-    { users, settings, resetSignal, clearOnReset, pixelRatio, onStatsUpdate },
+    {
+      users,
+      settings,
+      resetSignal,
+      clearOnReset,
+      pixelRatio,
+      deterministic = false,
+      onStatsUpdate,
+    },
     ref,
   ) {
     const canvasElRef = useRef<HTMLCanvasElement | null>(null);
+    const bridgeRef = useRef<DeterministicBridgeTarget | null>(null);
+    const latestStatsRef = useRef<BackdropStats>({
+      sculptLoaded: false,
+      activeCount: 0,
+      totalUsers: users.length,
+      filteredUsers: users.length,
+      fps: 60,
+      units: [],
+    });
 
     useImperativeHandle(
       ref,
       () => ({
         getCanvas: () => canvasElRef.current,
+        resetClock: (timeSec = 0) => {
+          const c = bridgeRef.current?.clock;
+          if (c) {
+            c.elapsedTime = timeSec;
+            c.oldTime = timeSec;
+          }
+        },
+        advanceFrame: (simTimeSec: number) => {
+          bridgeRef.current?.advance(simTimeSec, true);
+        },
+        renderOnce: () => {
+          const b = bridgeRef.current;
+          if (b) b.gl.render(b.scene, b.camera);
+        },
+        getLiveStats: () => latestStatsRef.current,
       }),
       [],
     );
@@ -679,6 +770,7 @@ export const ParadeStage3D = forwardRef<ParadeStageHandle, ParadeStage3DProps>(
     return (
       <Canvas
         orthographic
+        frameloop={deterministic ? 'never' : 'always'}
         dpr={pixelRatio}
         camera={{
           manual: true,
@@ -713,7 +805,10 @@ export const ParadeStage3D = forwardRef<ParadeStageHandle, ParadeStage3DProps>(
           settings={settings}
           resetSignal={resetSignal}
           clearOnReset={clearOnReset}
+          deterministic={deterministic}
           onStatsUpdate={onStatsUpdate}
+          latestStatsRef={latestStatsRef}
+          bridgeRef={bridgeRef}
         />
       </Canvas>
     );

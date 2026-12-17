@@ -22,6 +22,10 @@ import {
   drawForegroundFrame,
   triggerSpecialFirework,
 } from './festiveCanvas';
+import {
+  DeterministicExportProgress,
+  exportDeterministicVideo,
+} from './frameExporter';
 import { ParadeStage3D, ParadeStageHandle } from './ParadeStage3D';
 import {
   BackdropSettings,
@@ -36,9 +40,10 @@ import {
 function readInitialQuerySettings(): {
   settings: BackdropSettings;
   hideHud: boolean;
+  renderMode: boolean;
 } {
   if (typeof window === 'undefined') {
-    return { settings: DEFAULT_BACKDROP_SETTINGS, hideHud: false };
+    return { settings: DEFAULT_BACKDROP_SETTINGS, hideHud: false, renderMode: false };
   }
   const params = new URLSearchParams(window.location.search);
   const next = { ...DEFAULT_BACKDROP_SETTINGS };
@@ -62,7 +67,8 @@ function readInitialQuerySettings(): {
   }
   if (params.get('native') === '1') next.viewMode = 'native';
   const hideHud = params.get('controls') === '0';
-  return { settings: next, hideHud };
+  const renderMode = params.get('render') === '1';
+  return { settings: next, hideHud, renderMode };
 }
 
 function formatDuration(sec: number): string {
@@ -115,27 +121,37 @@ export function BackdropApp({
     units: [],
   });
 
-  // 视频录制状态
-  const [recording, setRecording] = useState(false);
-  const [recordFullRes, setRecordFullRes] = useState(false);
-  const [recordSeconds, setRecordSeconds] = useState(0);
+  // 逐帧高清视频导出配置与状态
+  const [renderMode] = useState(initial.renderMode);
+  const [exportResolution, setExportResolution] = useState<'5144x1344' | '2572x672'>(
+    '5144x1344',
+  );
+  const [exportFps, setExportFps] = useState<60 | 30>(60);
+  const [exportDurationSec, setExportDurationSec] = useState(30);
+  const [exportFromRight, setExportFromRight] = useState(false);
+  const [exportSyncRemote, setExportSyncRemote] = useState(true);
+  const [exportConfig, setExportConfig] = useState<{
+    width: number;
+    height: number;
+    fps: number;
+    totalFrames: number;
+  } | null>(null);
+  const [exportProgress, setExportProgress] =
+    useState<DeterministicExportProgress | null>(null);
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
 
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fgCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const exportPreviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const stage3DRef = useRef<ParadeStageHandle | null>(null);
   const festiveStateRef = useRef<FestiveCanvasState>(createFestiveCanvasState());
   const settingsRef = useRef<BackdropSettings>(settings);
   settingsRef.current = settings;
   const customBgUrlRef = useRef<string | null>(customBgUrl);
   customBgUrlRef.current = customBgUrl;
+  const exportAbortRef = useRef<AbortController | null>(null);
 
   const objectUrlsRef = useRef<string[]>([]);
-  const recorderRef = useRef<{
-    mediaRecorder: MediaRecorder;
-    stopLoop: () => void;
-    timerId: number;
-  } | null>(null);
 
   const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
@@ -174,34 +190,46 @@ export function BackdropApp({
     return () => window.removeEventListener('resize', updateScale);
   }, []);
 
-  // 2D 画布分辨率：日常预览 2572x672 兼顾性能，原生/录制模式切为 5144x1344
+  const isDeterministic = renderMode || exportConfig !== null;
   const isNativeCanvas =
     settings.viewMode === 'native' ||
     viewportSize.w >= 3800 ||
-    (recording && recordFullRes);
+    (exportConfig !== null && exportConfig.width >= STAGE_WIDTH);
 
-  const canvas2DW = isNativeCanvas ? STAGE_WIDTH : 2572;
-  const canvas2DH = isNativeCanvas ? STAGE_HEIGHT : 672;
+  const canvas2DW = exportConfig
+    ? exportConfig.width
+    : isNativeCanvas
+      ? STAGE_WIDTH
+      : 2572;
+  const canvas2DH = exportConfig
+    ? exportConfig.height
+    : isNativeCanvas
+      ? STAGE_HEIGHT
+      : 672;
 
-  // WebGL 像素比：使用实际 CSS 容器尺寸与 DPR 计算，避免超出原生 5144×1344 渲染开销
-  const displayWidth =
-    settings.viewMode === 'native'
+  // WebGL 像素比与展示尺寸：在逐帧导出或原生模式下严格 1:1 对齐目标像素，避免 CSS 缩放错位
+  const displayWidth = exportConfig
+    ? exportConfig.width
+    : settings.viewMode === 'native'
       ? STAGE_WIDTH
       : Math.max(320, Math.round(STAGE_WIDTH * fitScale));
-  const displayHeight =
-    settings.viewMode === 'native'
+  const displayHeight = exportConfig
+    ? exportConfig.height
+    : settings.viewMode === 'native'
       ? STAGE_HEIGHT
       : Math.max(84, Math.round(STAGE_HEIGHT * fitScale));
 
   const webglDpr = useMemo(() => {
-    if (isNativeCanvas) return 1;
+    if (exportConfig || isNativeCanvas) return 1;
     const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     const maxScale = STAGE_WIDTH / Math.max(1, displayWidth);
     return Math.min(maxScale, Math.max(1, dpr));
-  }, [isNativeCanvas, displayWidth]);
+  }, [exportConfig, isNativeCanvas, displayWidth]);
 
-  // 2D 背景与前景动画主循环
+  // 2D 背景与前景动画主循环（在确定性逐帧模式下暂停，由步进时钟精确驱动）
   useEffect(() => {
+    if (isDeterministic) return undefined;
+
     let rafId = 0;
     let lastTs = performance.now();
     let simTime = 0;
@@ -250,7 +278,7 @@ export function BackdropApp({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [isDeterministic]);
 
   // 快捷键控制
   useEffect(() => {
@@ -409,122 +437,263 @@ export function BackdropApp({
     URL.revokeObjectURL(url);
   };
 
-  // 内置 WebM 合成视频录制
-  const stopRecording = useCallback(() => {
-    const active = recorderRef.current;
-    if (!active) return;
-    active.stopLoop();
-    window.clearInterval(active.timerId);
-    if (active.mediaRecorder.state !== 'inactive') {
-      active.mediaRecorder.stop();
-    }
-    recorderRef.current = null;
-    setRecording(false);
+  const sleepTick = () => new Promise<void>((r) => setTimeout(r, 0));
+  const waitRaf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+  const resetFestiveStatePreservingBg = useCallback(() => {
+    const prev = festiveStateRef.current;
+    const fresh = createFestiveCanvasState();
+    fresh.bgImage = prev.bgImage;
+    fresh.bgImageSrc = prev.bgImageSrc;
+    fresh.bgLoaded = prev.bgLoaded;
+    festiveStateRef.current = fresh;
   }, []);
 
-  const startRecording = useCallback(() => {
-    if (recording) return;
+  const stepFrameCore = useCallback(async (simTimeSec: number, dtSec: number) => {
     const bgCanvas = bgCanvasRef.current;
     const fgCanvas = fgCanvasRef.current;
-    const webglCanvas = stage3DRef.current?.getCanvas();
-    if (!bgCanvas || !fgCanvas || !webglCanvas) {
-      setStatusMessage('画布尚未就绪，请稍后再试。');
-      return;
-    }
+    const curSettings = settingsRef.current;
 
-    const outW = recordFullRes ? STAGE_WIDTH : 2572;
-    const outH = recordFullRes ? STAGE_HEIGHT : 672;
-    const compositeCanvas = document.createElement('canvas');
-    compositeCanvas.width = outW;
-    compositeCanvas.height = outH;
-    const compCtx = compositeCanvas.getContext('2d');
-    if (!compCtx) return;
-
-    const mimeCandidates = [
-      'video/webm;codecs=vp9',
-      'video/webm;codecs=vp8',
-      'video/webm',
-    ];
-    const mimeType =
-      mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? '';
-
-    const stream = compositeCanvas.captureStream(30);
-    const chunks: BlobPart[] = [];
-
-    let mediaRecorder: MediaRecorder;
-    try {
-      mediaRecorder = new MediaRecorder(stream, {
-        ...(mimeType ? { mimeType } : {}),
-        videoBitsPerSecond: recordFullRes ? 28_000_000 : 12_000_000,
-      });
-    } catch (err) {
-      setStatusMessage(
-        `浏览器不支持此分辨率录制（建议改用半幅录制或用 OBS 捕获原生窗口）：${
-          err instanceof Error ? err.message : ''
-        }`,
-      );
-      return;
-    }
-
-    mediaRecorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-    };
-
-    mediaRecorder.onstop = () => {
-      const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `lion-backdrop-${outW}x${outH}-${Date.now()}.webm`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setStatusMessage(`已导出视频文件（${outW}×${outH} WebM）。`);
-    };
-
-    let running = true;
-    let raf = 0;
-    const composeTick = () => {
-      if (!running) return;
-      compCtx.clearRect(0, 0, outW, outH);
-      compCtx.drawImage(bgCanvas, 0, 0, outW, outH);
-      compCtx.drawImage(webglCanvas, 0, 0, outW, outH);
-      compCtx.drawImage(fgCanvas, 0, 0, outW, outH);
-      raf = requestAnimationFrame(composeTick);
-    };
-
-    setRecording(true);
-    setRecordSeconds(0);
-    const timerId = window.setInterval(() => {
-      setRecordSeconds((s) => s + 1);
-    }, 1000);
-
-    recorderRef.current = {
-      mediaRecorder,
-      timerId,
-      stopLoop: () => {
-        running = false;
-        cancelAnimationFrame(raf);
-      },
-    };
-
-    mediaRecorder.start(500);
-    raf = requestAnimationFrame(composeTick);
-    setStatusMessage(`正在录制 ${outW}×${outH} 视频彩幕...`);
-  }, [recordFullRes, recording]);
-
-  useEffect(() => {
-    return () => {
-      if (recorderRef.current) {
-        recorderRef.current.stopLoop();
-        window.clearInterval(recorderRef.current.timerId);
-        if (recorderRef.current.mediaRecorder.state !== 'inactive') {
-          recorderRef.current.mediaRecorder.stop();
-        }
+    if (bgCanvas) {
+      const bgCtx = bgCanvas.getContext('2d');
+      if (bgCtx) {
+        drawBackgroundFrame(
+          bgCtx,
+          bgCanvas.width,
+          bgCanvas.height,
+          simTimeSec,
+          dtSec,
+          festiveStateRef.current,
+          curSettings,
+          customBgUrlRef.current,
+        );
       }
-    };
+    }
+
+    stage3DRef.current?.advanceFrame(simTimeSec);
+    // 让 React 完成本帧可能新挂载的 3D 攻城狮单位并补绘一帧（不额外推进时间）
+    await sleepTick();
+    stage3DRef.current?.renderOnce();
+
+    if (fgCanvas) {
+      const fgCtx = fgCanvas.getContext('2d');
+      if (fgCtx) {
+        drawForegroundFrame(
+          fgCtx,
+          fgCanvas.width,
+          fgCanvas.height,
+          simTimeSec,
+          festiveStateRef.current,
+          curSettings,
+        );
+      }
+    }
   }, []);
 
-  // 暴露全局调试与自动化导出接口
+  const cancelDeterministicExport = useCallback(() => {
+    exportAbortRef.current?.abort();
+  }, []);
+
+  const startDeterministicExport = useCallback(
+    async (overrideOpts?: {
+      width?: number;
+      height?: number;
+      fps?: number;
+      durationSec?: number;
+      skipFilePicker?: boolean;
+    }): Promise<{
+      blob: Blob | null;
+      codec: string;
+      framesEncoded: number;
+    } | null> => {
+      if (exportConfig !== null) return null;
+
+      const outW =
+        overrideOpts?.width ?? (exportResolution === '5144x1344' ? STAGE_WIDTH : 2572);
+      const outH =
+        overrideOpts?.height ?? (exportResolution === '5144x1344' ? STAGE_HEIGHT : 672);
+      const fps = overrideOpts?.fps ?? exportFps;
+      const durationSec = Math.max(1, Math.min(300, overrideOpts?.durationSec ?? exportDurationSec));
+      const totalFrames = Math.max(1, Math.round(durationSec * fps));
+      const filename = `lion-backdrop-${outW}x${outH}-${fps}fps-${Date.now()}.webm`;
+
+      // 若支持 File System Access API，优先让用户选定磁盘保存位置实现流式写盘
+      let writableStream: FileSystemWritableFileStream | null = null;
+      const pickerWin = window as unknown as {
+        showSaveFilePicker?: (opts: unknown) => Promise<{
+          createWritable: () => Promise<FileSystemWritableFileStream>;
+        }>;
+      };
+      if (!overrideOpts?.skipFilePicker && typeof pickerWin.showSaveFilePicker === 'function') {
+        try {
+          const handle = await pickerWin.showSaveFilePicker({
+            suggestedName: filename,
+            types: [
+              {
+                description: 'WebM 高清视频',
+                accept: { 'video/webm': ['.webm'] },
+              },
+            ],
+          });
+          writableStream = await handle.createWritable();
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            setStatusMessage('已取消导出。');
+            return null;
+          }
+          writableStream = null;
+        }
+      }
+
+      // 如勾选“导出前同步远端最新数据”，在锁定画面前先同步一次
+      if (exportSyncRemote && onSyncServerUsers) {
+        setStatusMessage('正在同步远端最新后台数据...');
+        try {
+          const latest = await onSyncServerUsers();
+          if (latest.length > 0) {
+            revokeOwnedObjectUrls();
+            setAllUsers(latest);
+          }
+        } catch {
+          // 同步失败沿用当前列表继续
+        }
+      }
+
+      const controller = new AbortController();
+      exportAbortRef.current = controller;
+
+      setDrawerOpen(false);
+      setSettings((p) => ({ ...p, playing: true }));
+      setClearOnReset(exportFromRight);
+      setResetSignal((n) => n + 1);
+      setExportConfig({ width: outW, height: outH, fps, totalFrames });
+      setExportProgress({
+        frame: 0,
+        totalFrames,
+        percent: 0,
+        elapsedSec: 0,
+        etaSec: 0,
+        codecLabel: '准备编码器...',
+      });
+
+      // 等待 React 切换至精确像素画布、ResizeObserver 完成 WebGL 尺寸同步并预热头像图片
+      await waitRaf();
+      await waitRaf();
+      for (let w = 0; w < 25; w += 1) {
+        const glCanvas = stage3DRef.current?.getCanvas();
+        if (glCanvas && glCanvas.width === outW && glCanvas.height === outH) {
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      await new Promise((r) => setTimeout(r, 180));
+
+      resetFestiveStatePreservingBg();
+      stage3DRef.current?.resetClock(0);
+
+      const compositeCanvas = document.createElement('canvas');
+      compositeCanvas.width = outW;
+      compositeCanvas.height = outH;
+      const compCtx = compositeCanvas.getContext('2d');
+      if (!compCtx) {
+        setExportConfig(null);
+        setExportProgress(null);
+        return null;
+      }
+
+      try {
+        const result = await exportDeterministicVideo({
+          width: outW,
+          height: outH,
+          fps,
+          totalFrames,
+          writableStream,
+          signal: controller.signal,
+          renderFrame: async (frameIdx, simTimeSec, dtSec) => {
+            await stepFrameCore(simTimeSec, dtSec);
+            const bgCanvas = bgCanvasRef.current;
+            const fgCanvas = fgCanvasRef.current;
+            const webglCanvas = stage3DRef.current?.getCanvas();
+
+            compCtx.clearRect(0, 0, outW, outH);
+            if (bgCanvas) compCtx.drawImage(bgCanvas, 0, 0, outW, outH);
+            if (webglCanvas) compCtx.drawImage(webglCanvas, 0, 0, outW, outH);
+            if (fgCanvas) compCtx.drawImage(fgCanvas, 0, 0, outW, outH);
+
+            if (frameIdx % 4 === 0 && exportPreviewCanvasRef.current) {
+              const pCtx = exportPreviewCanvasRef.current.getContext('2d');
+              if (pCtx) {
+                pCtx.clearRect(
+                  0,
+                  0,
+                  exportPreviewCanvasRef.current.width,
+                  exportPreviewCanvasRef.current.height,
+                );
+                pCtx.drawImage(
+                  compositeCanvas,
+                  0,
+                  0,
+                  exportPreviewCanvasRef.current.width,
+                  exportPreviewCanvasRef.current.height,
+                );
+              }
+            }
+
+            return compositeCanvas;
+          },
+          onProgress: (p) => {
+            setExportProgress(p);
+          },
+        });
+
+        if (result.blob && !overrideOpts?.skipFilePicker) {
+          const url = URL.createObjectURL(result.blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        }
+
+        setStatusMessage(
+          `逐帧导出完成！${outW}×${outH} @ ${fps}fps，共 ${result.framesEncoded} 帧（${result.codec}）。`,
+        );
+        return {
+          blob: result.blob,
+          codec: result.codec,
+          framesEncoded: result.framesEncoded,
+        };
+      } catch (err) {
+        if (err instanceof Error && err.message === 'EXPORT_ABORTED') {
+          setStatusMessage('已中止逐帧导出。');
+        } else {
+          setStatusMessage(
+            `导出失败：${err instanceof Error ? err.message : '未知编码错误'}`,
+          );
+        }
+        return null;
+      } finally {
+        exportAbortRef.current = null;
+        setExportConfig(null);
+        setExportProgress(null);
+        setDrawerOpen(true);
+      }
+    },
+    [
+      exportConfig,
+      exportDurationSec,
+      exportFps,
+      exportFromRight,
+      exportResolution,
+      exportSyncRemote,
+      onSyncServerUsers,
+      resetFestiveStatePreservingBg,
+      revokeOwnedObjectUrls,
+      stepFrameCore,
+    ],
+  );
+
+  // 暴露全局调试与自动化导出接口（支持 CLI FFmpeg 管道逐帧驱动）
   useEffect(() => {
     const api = {
       importUsers: (rawList: unknown) => {
@@ -544,15 +713,73 @@ export function BackdropApp({
       launchFirework: (kind: 'lion_mascot' | 'text_2027', xRatio?: number) => {
         triggerSpecialFirework(festiveStateRef.current, kind, xRatio);
       },
-      getStats: () => ({
-        ...stats,
-        totalUsers: allUsers.length,
-        filteredUsers: activeUsers.length,
-      }),
+      prepareExport: async (opts?: { resetFromRight?: boolean }) => {
+        setSettings((p) => ({ ...p, playing: true }));
+        if (opts?.resetFromRight) {
+          setClearOnReset(true);
+          setResetSignal((n) => n + 1);
+        }
+        await waitRaf();
+        await waitRaf();
+        resetFestiveStatePreservingBg();
+        stage3DRef.current?.resetClock(0);
+        await stepFrameCore(0, 0);
+        return stage3DRef.current?.getLiveStats() ?? stats;
+      },
+      stepFrame: async (simTimeSec: number, dtSec: number) => {
+        await stepFrameCore(simTimeSec, dtSec);
+        return stage3DRef.current?.getLiveStats() ?? stats;
+      },
+      runDeterministicExportTest: async (opts?: {
+        width?: number;
+        height?: number;
+        fps?: number;
+        durationSec?: number;
+      }) => {
+        const res = await startDeterministicExport({
+          width: opts?.width ?? 5144,
+          height: opts?.height ?? 1344,
+          fps: opts?.fps ?? 60,
+          durationSec: opts?.durationSec ?? 1,
+          skipFilePicker: true,
+        });
+        if (!res || !res.blob) {
+          return { ok: false, error: 'no blob' };
+        }
+        const buf = new Uint8Array(await res.blob.arrayBuffer());
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < buf.length; i += chunkSize) {
+          binary += String.fromCharCode(...buf.subarray(i, i + chunkSize));
+        }
+        return {
+          ok: true,
+          bytes: buf.length,
+          codec: res.codec,
+          framesEncoded: res.framesEncoded,
+          base64: btoa(binary),
+        };
+      },
+      getStats: () => {
+        const live = stage3DRef.current?.getLiveStats() ?? stats;
+        return {
+          ...live,
+          totalUsers: allUsers.length,
+          filteredUsers: activeUsers.length,
+        };
+      },
     };
     (window as unknown as { __BACKDROP_STAGE__: typeof api }).__BACKDROP_STAGE__ =
       api;
-  }, [activeUsers.length, allUsers.length, applyImportedUsers, stats]);
+  }, [
+    activeUsers.length,
+    allUsers.length,
+    applyImportedUsers,
+    resetFestiveStatePreservingBg,
+    startDeterministicExport,
+    stats,
+    stepFrameCore,
+  ]);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -616,6 +843,7 @@ export function BackdropApp({
             resetSignal={resetSignal}
             clearOnReset={clearOnReset}
             pixelRatio={webglDpr}
+            deterministic={isDeterministic}
             onStatsUpdate={setStats}
           />
         </div>
@@ -642,22 +870,64 @@ export function BackdropApp({
       )}
 
       {/* 右上角极隐蔽触发按钮 */}
-      {!hideHud && !drawerOpen && (
+      {!hideHud && !drawerOpen && exportConfig === null && (
         <button
           type="button"
-          className={`hud-trigger ${recording ? 'is-recording' : ''}`}
+          className="hud-trigger"
           onClick={() => setDrawerOpen(true)}
           title="打开导播控制台（快捷键 M）"
         >
-          {recording ? (
-            <>
-              <span className="rec-dot" />
-              <span>REC {formatDuration(recordSeconds)}</span>
-            </>
-          ) : (
-            <span>导播台 (M)</span>
-          )}
+          <span>导播台 (M)</span>
         </button>
+      )}
+
+      {/* 逐帧导出进度弹窗 */}
+      {exportProgress && (
+        <div className="export-modal-overlay" role="dialog" aria-modal="true">
+          <div className="export-modal-card">
+            <div className="export-modal-head">
+              <div>
+                <h3>正在逐帧渲染 60fps 高清视频（无卡顿、像素级锐利）</h3>
+                <div className="export-modal-sub">
+                  输出规格：{exportConfig?.width}×{exportConfig?.height} @{' '}
+                  {exportConfig?.fps}fps · 编码器：{exportProgress.codecLabel}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={cancelDeterministicExport}
+              >
+                取消导出
+              </button>
+            </div>
+
+            <canvas
+              ref={exportPreviewCanvasRef}
+              width={643}
+              height={168}
+              className="export-preview-canvas"
+            />
+
+            <div className="export-progress-track">
+              <div
+                className="export-progress-fill"
+                style={{ width: `${exportProgress.percent}%` }}
+              />
+            </div>
+
+            <div className="export-meta-row">
+              <span>
+                第 {exportProgress.frame} / {exportProgress.totalFrames} 帧（
+                {exportProgress.percent}%）
+              </span>
+              <span>
+                已用 {formatDuration(exportProgress.elapsedSec)} · 预计剩余{' '}
+                {formatDuration(exportProgress.etaSec)}
+              </span>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 隐藏式导播控制面板 */}
@@ -1126,10 +1396,10 @@ export function BackdropApp({
               )}
             </div>
 
-            {/* 3. 5144×1344 视频录制与原生预览 */}
+            {/* 3. 逐帧高清视频导出（60fps 无卡顿） */}
             <div className="panel-card">
               <div className="panel-card-title">
-                <span>3. 视频导出与 5144×1344 原生预览</span>
+                <span>3. 逐帧高清视频导出（无卡顿）</span>
               </div>
 
               <div className="btn-row">
@@ -1157,38 +1427,122 @@ export function BackdropApp({
                 </button>
               </div>
 
+              <div className="btn-row">
+                <span style={{ fontSize: 12, color: '#fde68a' }}>分辨率：</span>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    exportResolution === '5144x1344' ? 'btn-active' : 'btn-ghost'
+                  }`}
+                  onClick={() => setExportResolution('5144x1344')}
+                >
+                  5144×1344 超清
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    exportResolution === '2572x672' ? 'btn-active' : 'btn-ghost'
+                  }`}
+                  onClick={() => setExportResolution('2572x672')}
+                >
+                  2572×672 极速
+                </button>
+              </div>
+
+              <div className="btn-row">
+                <span style={{ fontSize: 12, color: '#fde68a' }}>帧率：</span>
+                {([60, 30] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className={`btn btn-sm ${
+                      exportFps === f ? 'btn-active' : 'btn-ghost'
+                    }`}
+                    onClick={() => setExportFps(f)}
+                  >
+                    {f} FPS
+                  </button>
+                ))}
+              </div>
+
+              <div className="field-row">
+                <span>导出时长(秒)</span>
+                <input
+                  type="number"
+                  min={3}
+                  max={300}
+                  className="text-input"
+                  style={{ width: 84, textAlign: 'center' }}
+                  value={exportDurationSec}
+                  onChange={(e) =>
+                    setExportDurationSec(
+                      Math.max(3, Math.min(300, Number(e.target.value) || 30)),
+                    )
+                  }
+                />
+                <div className="btn-row">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setExportDurationSec(30)}
+                  >
+                    30s
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setExportDurationSec(60)}
+                  >
+                    60s
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() =>
+                      setExportDurationSec(
+                        Math.max(20, Math.min(180, Math.round(activeUsers.length * 2.8 + 8))),
+                      )
+                    }
+                  >
+                    自动一轮
+                  </button>
+                </div>
+              </div>
+
               <label className="toggle-item">
                 <input
                   type="checkbox"
-                  checked={recordFullRes}
-                  onChange={(e) => setRecordFullRes(e.target.checked)}
+                  checked={exportFromRight}
+                  onChange={(e) => setExportFromRight(e.target.checked)}
                 />
-                <span>以原生 5144×1344 分辨率录制 WebM（默认 2572×672）</span>
+                <span>从空屏右侧鱼贯入场（适合节目片头）</span>
               </label>
 
+              {onSyncServerUsers && (
+                <label className="toggle-item">
+                  <input
+                    type="checkbox"
+                    checked={exportSyncRemote}
+                    onChange={(e) => setExportSyncRemote(e.target.checked)}
+                  />
+                  <span>导出前自动同步远端最新后台数据</span>
+                </label>
+              )}
+
               <div className="btn-row">
-                {!recording ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={startRecording}
-                  >
-                    开始录制合成视频
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-danger"
-                    onClick={stopRecording}
-                  >
-                    停止并下载 ({formatDuration(recordSeconds)})
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={exportConfig !== null}
+                  onClick={() => void startDeterministicExport()}
+                >
+                  一键逐帧导出 {exportFps}fps 高清视频
+                </button>
               </div>
 
               <span className="hint-text">
-                如需后期直接用 MP4 播放，可在 OBS 中将浏览器分辨率设为
-                5144×1344 录制，或将下载的 .webm 用 ffmpeg 转为 H.264/H.265 MP4。
+                浏览器内采用 WebCodecs 离线逐帧编码（WebM），绝不掉帧；如需 H.264 MP4 可在本地运行{' '}
+                <code>npm run export:video</code> 直连远端生成。
               </span>
             </div>
           </div>
